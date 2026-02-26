@@ -67,10 +67,13 @@ export async function loginUser(payload) {
     body: JSON.stringify(body),
   });
 
-  let data;
+  let data = {};
   try {
     const text = await res.text();
-    data = text ? JSON.parse(text) : {};
+    if (text && text.trim()) {
+      const cleaned = text.trim().replace(/^\uFEFF/, "");
+      data = JSON.parse(cleaned);
+    }
   } catch {
     data = {};
   }
@@ -85,13 +88,33 @@ export async function loginUser(payload) {
     throw err;
   }
 
-  const token = data.token ?? data.accessToken ?? data.jwt ?? data.Token ?? data.access_token;
-  const user = data.user ?? data.User ?? data.data?.user ?? data.data?.userProfile;
-  if (!token || !user) {
+  const token =
+    data.token ??
+    data.accessToken ??
+    data.jwt ??
+    data.Token ??
+    data.access_token ??
+    data.data?.token ??
+    data.data?.accessToken ??
+    data.result?.token ??
+    data.body?.token;
+  let user =
+    data.user ??
+    data.User ??
+    data.data?.user ??
+    data.data?.User ??
+    data.data?.userProfile ??
+    data.result?.user ??
+    data.body?.user;
+  if (user && Array.isArray(user)) user = user[0];
+  if (typeof user === "object" && user !== null && !user.email && user.data) user = user.data;
+  const tokenFinal = token || (typeof user === "object" && user && (user.token || user.accessToken));
+
+  if (!tokenFinal || !user || typeof user !== "object") {
     const err = new Error("The server did not return a valid session. Please try again or contact support.");
     err.status = 502;
     throw err;
   }
 
-  return { ...data, token, user };
+  return { ...data, token: tokenFinal, user };
 }
