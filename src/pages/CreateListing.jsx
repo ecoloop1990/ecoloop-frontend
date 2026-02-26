@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import AvatarMenu from "../components/AvatarMenu";
 
 const IconGrid = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -13,9 +14,6 @@ const IconBox = () => (
 );
 const IconBarChart = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
-);
-const IconCart = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
 );
 const IconGear = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -53,7 +51,10 @@ function getFullNameAndInitials() {
   return { fullName, initials };
 }
 
+const AI_SCAN_PATH = "/seller/create-listing/scan";
+
 export default function CreateListing() {
+  const navigate = useNavigate();
   const fileInputRef = useRef(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [fileName, setFileName] = useState(null);
@@ -64,7 +65,6 @@ export default function CreateListing() {
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setFileName(file.name);
     setPreviewUrl(null);
     const type = (file.type || "").toLowerCase();
     const isImageByType = type.startsWith("image/");
@@ -72,26 +72,30 @@ export default function CreateListing() {
     const isImg = isImageByType || isImageByExt;
     setIsImage(isImg);
 
-    if (isImg) {
-      setPreviewLoading(true);
-      const reader = new FileReader();
-      reader.onload = () => {
-        setPreviewLoading(false);
-        if (typeof reader.result === "string") {
-          setPreviewUrl(reader.result);
-          try {
-            sessionStorage.setItem("ecoloop_create_listing_upload", reader.result);
-          } catch (_) {}
-        }
-      };
-      reader.onerror = () => {
-        setPreviewLoading(false);
-        setPreviewUrl(null);
-      };
-      reader.readAsDataURL(file);
-    } else {
+    if (!isImg) {
+      setFileName(null);
       setPreviewLoading(false);
+      e.target.value = "";
+      return;
     }
+
+    setFileName(file.name);
+    setPreviewLoading(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPreviewLoading(false);
+      if (typeof reader.result === "string") {
+        setPreviewUrl(reader.result);
+        try {
+          sessionStorage.setItem("ecoloop_create_listing_upload", reader.result);
+        } catch (_) {}
+      }
+    };
+    reader.onerror = () => {
+      setPreviewLoading(false);
+      setPreviewUrl(null);
+    };
+    reader.readAsDataURL(file);
     e.target.value = "";
   };
 
@@ -122,9 +126,6 @@ export default function CreateListing() {
           <Link to="/listings" className="seller-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
-          <Link to="/seller/orders" className="seller-nav-item">
-            <IconCart /> <span>Orders</span>
-          </Link>
         </nav>
         <div className="seller-sidebar-footer">
           <Link to="/seller/account" className="seller-nav-item">
@@ -134,8 +135,14 @@ export default function CreateListing() {
       </aside>
 
       <div className="seller-main-wrap seller-main-wrap-gray">
-        <header className="seller-topbar seller-topbar-gray">
-          <p className="seller-topbar-subtitle" />
+        <header className="seller-topbar seller-topbar-gray seller-topbar-with-breadcrumb">
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            <Link to="/listings">Marketplace</Link>
+            <span className="breadcrumb-sep">&gt;</span>
+            <Link to="/seller/create-listing">New Listing</Link>
+            <span className="breadcrumb-sep">&gt;</span>
+            <span className="breadcrumb-current">Upload</span>
+          </nav>
           <div className="seller-topbar-right">
             <button type="button" className="seller-topbar-icon-btn" aria-label="Notifications">
               <IconBell />
@@ -143,7 +150,7 @@ export default function CreateListing() {
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>
-            <div className="seller-topbar-avatar seller-topbar-avatar-initials" aria-hidden="true">{initials}</div>
+            <AvatarMenu accountPath="/seller/account" variant="seller-topbar" />
           </div>
         </header>
 
@@ -155,7 +162,7 @@ export default function CreateListing() {
             {STEPS.map((step, i) => (
               <div key={step.num} className="create-listing-step">
                 {i === 1 ? (
-                  <Link to="/seller/create-listing/scan" className="create-listing-step-link">
+                  <Link to={AI_SCAN_PATH} className="create-listing-step-link">
                     <div className={`create-listing-step-circle ${i === 0 ? "create-listing-step-circle-active" : ""}`}>
                       {step.num}
                     </div>
@@ -195,12 +202,12 @@ export default function CreateListing() {
               onKeyDown={(e) => e.key === "Enter" && !previewUrl && !fileName && fileInputRef.current?.click()}
               role="button"
               tabIndex={0}
-              aria-label="Upload image or file"
+              aria-label="Upload image"
             >
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/jpg,image/gif,image/webp,.pdf"
+                accept="image/*"
                 className="create-listing-file-input"
                 onChange={handleFileChange}
                 aria-hidden
@@ -219,8 +226,8 @@ export default function CreateListing() {
               ) : (
                 <>
                   <IconCamera />
-                  <p className="create-listing-upload-text">Upload image of material or scan using camera</p>
-                  <p className="create-listing-upload-hint">Supports JPG, PNG, PDF up to 10MB</p>
+                  <p className="create-listing-upload-text">Upload image of material</p>
+                  <p className="create-listing-upload-hint">Images only: JPG, PNG, GIF, WebP up to 10MB</p>
                 </>
               )}
               <div className="create-listing-upload-zone-actions">
@@ -243,10 +250,13 @@ export default function CreateListing() {
           </div>
 
           <div className="create-listing-actions">
-            <Link to="/seller/create-listing/material-details" className="create-listing-save-draft">Save Draft</Link>
-            <Link to="/seller/create-listing/scan" className="btn btn-primary create-listing-dashboard-btn">
-              Continue to Scan <IconArrowRight />
-            </Link>
+            <button
+              type="button"
+              className="btn btn-primary create-listing-dashboard-btn"
+              onClick={() => navigate(AI_SCAN_PATH)}
+            >
+              Continue to AI Scan <IconArrowRight />
+            </button>
           </div>
         </main>
       </div>

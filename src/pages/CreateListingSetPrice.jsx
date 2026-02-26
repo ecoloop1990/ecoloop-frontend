@@ -1,5 +1,9 @@
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+
+const ALLOW_NEGOTIATION_KEY = "ecoloop_create_listing_allow_negotiation";
+const PRICE_STORAGE_KEY = "ecoloop_create_listing_price";
 
 const IconGrid = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -12,9 +16,6 @@ const IconBox = () => (
 );
 const IconBarChart = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
-);
-const IconCart = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
 );
 const IconGear = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -59,6 +60,26 @@ const STEPS = [
 ];
 
 export default function CreateListingSetPrice() {
+  const [allowNegotiation, setAllowNegotiation] = useState(() => {
+    if (typeof sessionStorage === "undefined") return false;
+    return sessionStorage.getItem(ALLOW_NEGOTIATION_KEY) === "true";
+  });
+  const [price, setPrice] = useState(() => {
+    if (typeof sessionStorage === "undefined") return "165000";
+    return sessionStorage.getItem(PRICE_STORAGE_KEY) || "165000";
+  });
+
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem(ALLOW_NEGOTIATION_KEY, allowNegotiation ? "true" : "false");
+    }
+  }, [allowNegotiation]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && price !== "") {
+      sessionStorage.setItem(PRICE_STORAGE_KEY, price);
+    }
+  }, [price]);
+
   return (
     <div className="seller-layout seller-layout-create">
       <aside className="seller-sidebar seller-sidebar-white">
@@ -75,9 +96,6 @@ export default function CreateListingSetPrice() {
           <Link to="/listings" className="seller-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
-          <Link to="/seller/orders" className="seller-nav-item">
-            <IconCart /> <span>Orders</span>
-          </Link>
         </nav>
         <div className="seller-sidebar-footer">
           <Link to="/seller/account" className="seller-nav-item">
@@ -91,7 +109,9 @@ export default function CreateListingSetPrice() {
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <Link to="/listings">Marketplace</Link>
             <span className="breadcrumb-sep">&gt;</span>
-            <span className="breadcrumb-current">New Listing</span>
+            <Link to="/seller/create-listing">New Listing</Link>
+            <span className="breadcrumb-sep">&gt;</span>
+            <span className="breadcrumb-current">Set Price</span>
           </nav>
           <div className="seller-topbar-right">
             <button type="button" className="seller-topbar-icon-btn" aria-label="Notifications">
@@ -155,7 +175,8 @@ export default function CreateListingSetPrice() {
                 type="text"
                 className="set-price-input"
                 placeholder="0.00"
-                defaultValue="0.00"
+                value={price}
+                onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, "") || "")}
                 aria-label="Asking price"
               />
               <div className="material-details-select-wrap set-price-unit-wrap">
@@ -167,7 +188,13 @@ export default function CreateListingSetPrice() {
             </div>
             <p className="material-details-hint set-price-hint">You can also accept bids by setting this as a &quot;Starting Price&quot;.</p>
             <label className="set-price-checkbox-wrap">
-              <input type="checkbox" className="set-price-checkbox" />
+              <input
+                type="checkbox"
+                className="set-price-checkbox"
+                checked={allowNegotiation}
+                onChange={(e) => setAllowNegotiation(e.target.checked)}
+                aria-label="Allow potential buyers to negotiate or send counter-offers"
+              />
               <span className="set-price-checkbox-label">Allow potential buyers to negotiate or send counter-offers</span>
             </label>
           </div>
@@ -177,7 +204,7 @@ export default function CreateListingSetPrice() {
               <IconArrowLeft /> Back
             </Link>
             <Link to="/seller/create-listing/review" className="btn btn-primary material-details-continue-btn">
-              Continue to Review <IconArrowRight />
+              Continue to review <IconArrowRight />
             </Link>
           </div>
 

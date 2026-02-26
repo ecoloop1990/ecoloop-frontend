@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import bcrypt from "bcryptjs";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
-import { storeUser } from "../utils/auth";
+import { registerUser } from "../services/authApi";
+import { setAuthSession } from "../utils/auth";
+import { getFriendlyMessage } from "../utils/errorMessages";
+import { useToast } from "../contexts/ToastContext";
+import { REGISTER_SUCCESS } from "../utils/successMessages";
 
 const IconPerson = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -29,11 +32,41 @@ const IconLockOpen = () => (
   </svg>
 );
 
-const initialErrors = { fullName: "", email: "", password: "", confirmPassword: "", agreeTerms: "" };
+const initialErrors = { fullName: "", email: "", password: "", confirmPassword: "", agreeTerms: "", userType: "" };
+
+/** Map raw API/backend messages to user-friendly UI messages */
+function getUserFriendlyMessage(rawMessage, field) {
+  const msg = (rawMessage || "").toLowerCase();
+  // Field-specific mappings
+  if (field === "email" || msg.includes("email")) {
+    if (msg.includes("already") || msg.includes("exists") || msg.includes("taken")) return "This email is already registered. Please sign in or use a different email.";
+    if (msg.includes("invalid") || msg.includes("valid")) return "Please enter a valid email address.";
+  }
+  if (field === "name" || msg.includes("name")) {
+    if (msg.includes("required")) return "Full name is required.";
+    if (msg.includes("length") || msg.includes("short")) return "Please enter your full name.";
+  }
+  if (field === "password" || msg.includes("password")) {
+    if (msg.includes("match") || msg.includes("confirm")) return "Passwords do not match.";
+    if (msg.includes("length") || msg.includes("6") || msg.includes("minimum")) return "Password must be at least 6 characters.";
+    if (msg.includes("uppercase") || msg.includes("capital")) return "Password must include at least one capital letter.";
+    if (msg.includes("lowercase") || msg.includes("lower")) return "Password must include at least one lowercase letter.";
+    if (msg.includes("special") || msg.includes("symbol") || msg.includes("character")) return "Password must include at least one special character (e.g. ! @ # $).";
+    if (msg.includes("required")) return "Password is required.";
+  }
+  if (field === "confirmPassword") return "Passwords do not match. Please confirm your password.";
+  if (field === "role" || msg.includes("role")) return "Please select whether you are a Buyer or Seller/Producer.";
+  if (msg.includes("terms")) return "You must agree to the Terms and Conditions.";
+  // Generic API/status mappings (use shared friendly messages)
+  if (msg.includes("409") || msg.includes("conflict")) return "This email is already registered. Please sign in or use a different email.";
+  if (msg.includes("403") || msg.includes("forbidden")) return "Registration isn't available right now. If this keeps happening, please contact support.";
+  return getFriendlyMessage(null, rawMessage);
+}
 
 function Register() {
   const navigate = useNavigate();
-  const [userType, setUserType] = useState("seller");
+  const showToast = useToast();
+  const [userType, setUserType] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -43,14 +76,19 @@ function Register() {
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [errors, setErrors] = useState(initialErrors);
   const [submitting, setSubmitting] = useState(false);
+  const [apiError, setApiError] = useState("");
 
   const validate = () => {
     const next = { ...initialErrors };
     if (!fullName.trim()) next.fullName = "Full name is required.";
     if (!email.trim()) next.email = "Email address is required.";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Please enter a valid email address.";
+    if (!userType) next.userType = "Please select Buyer or Seller/Producer.";
     if (!password) next.password = "Password is required.";
     else if (password.length < 6) next.password = "Password must be at least 6 characters.";
+    else if (!/[A-Z]/.test(password)) next.password = "Password must include at least one capital letter.";
+    else if (!/[a-z]/.test(password)) next.password = "Password must include at least one lowercase letter.";
+    else if (!/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password)) next.password = "Password must include at least one special character (e.g. ! @ # $).";
     if (!confirmPassword) next.confirmPassword = "Please confirm your password.";
     else if (password !== confirmPassword) next.confirmPassword = "Passwords do not match.";
     if (!agreeTerms) next.agreeTerms = "You must agree to the Terms and Conditions.";
@@ -60,18 +98,41 @@ function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setApiError("");
     if (!validate()) return;
     setSubmitting(true);
     try {
       const name = fullName.trim();
-      const emailNorm = email.trim().toLowerCase();
-      const passwordHash = await bcrypt.hash(password, 10);
-      storeUser(emailNorm, { passwordHash, fullName: name, userType });
-      if (name) localStorage.setItem("ecoloop_fullName", name);
-      if (userType === "buyer") {
-        navigate("/buyer/dashboard");
-      } else {
-        navigate("/seller/dashboard");
+      const type = userType === "buyer" ? "buyer" : "seller";
+      const username = name.toLowerCase().replace(/\s+/g, "");
+      const data = await registerUser({
+        name,
+        email: email.trim(),
+        password,
+        confirmPassword,
+        role: type,
+        username: username || email.trim().toLowerCase().split("@")[0],
+        termsAccepted: agreeTerms,
+      });
+      setAuthSession(data.token, data.user);
+      showToast(REGISTER_SUCCESS);
+      const path = type === "buyer" ? "/buyer/dashboard" : "/seller/dashboard";
+      setTimeout(() => navigate(path), 800);
+    } catch (err) {
+      const rawMessage = err instanceof Error ? err.message : "Registration failed.";
+      setApiError(getUserFriendlyMessage(rawMessage));
+      if (err.details && Array.isArray(err.details)) {
+        const next = { ...initialErrors };
+        err.details.forEach((d) => {
+          const field = d.field;
+          const friendlyMsg = getUserFriendlyMessage(d.message || "", field);
+          if (field === "name") next.fullName = friendlyMsg;
+          else if (field === "email") next.email = friendlyMsg;
+          else if (field === "password") next.password = friendlyMsg;
+          else if (field === "confirmPassword") next.confirmPassword = friendlyMsg;
+          else if (field === "role") next.userType = friendlyMsg;
+        });
+        setErrors((prev) => ({ ...prev, ...next }));
       }
     } finally {
       setSubmitting(false);
@@ -105,9 +166,9 @@ function Register() {
           <p className="register-card-subtitle">Join EcoLoop today</p>
 
           <form className="register-form" onSubmit={handleSubmit} noValidate>
-            {Object.values(errors).some(Boolean) && (
+            {(Object.values(errors).some(Boolean) || apiError) && (
               <div className="register-form-errors" role="alert">
-                Please fill in all required fields and agree to the Terms and Conditions.
+                {apiError || "Please correct the errors below and try again."}
               </div>
             )}
             <label className="register-field">
@@ -119,7 +180,7 @@ function Register() {
                   name="fullName"
                   placeholder="John Doe"
                   value={fullName}
-                  onChange={(e) => { setFullName(e.target.value); setErrors((err) => ({ ...err, fullName: "" })); }}
+                  onChange={(e) => { setFullName(e.target.value); setErrors((err) => ({ ...err, fullName: "" })); setApiError(""); }}
                   aria-invalid={!!errors.fullName}
                   aria-describedby={errors.fullName ? "register-fullName-error" : undefined}
                 />
@@ -150,22 +211,26 @@ function Register() {
                 <button
                   type="button"
                   className={`register-type-btn ${userType === "buyer" ? "register-type-btn-active" : ""}`}
-                  onClick={() => setUserType("buyer")}
+                  onClick={() => { setUserType("buyer"); setErrors((err) => ({ ...err, userType: "" })); }}
                 >
                   Buyer
                 </button>
                 <button
                   type="button"
                   className={`register-type-btn ${userType === "seller" ? "register-type-btn-active" : ""}`}
-                  onClick={() => setUserType("seller")}
+                  onClick={() => { setUserType("seller"); setErrors((err) => ({ ...err, userType: "" })); }}
                 >
                   Seller/Producer
                 </button>
               </div>
+              {errors.userType && <span className="register-field-error">{errors.userType}</span>}
             </div>
 
             <div className="register-field">
               <span className="register-field-label">Password</span>
+              <p className="register-password-hint" aria-live="polite">
+                Must include: a capital letter, a lowercase letter, and a special character (e.g. ! @ # $).
+              </p>
               <span className="register-input-wrap">
                 <button
                   type="button"
