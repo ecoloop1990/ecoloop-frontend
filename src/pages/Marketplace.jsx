@@ -4,6 +4,7 @@ import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
 import imgHDPE from "../assets/services/hdpe.png";
 import { useToast } from "../contexts/ToastContext";
+import { MESSAGE_SENT } from "../utils/successMessages";
 import { sendContactMessage } from "../utils/contactMessages";
 import { getListings } from "../services/listingsApi";
 
@@ -258,7 +259,7 @@ export default function Marketplace() {
         fullName,
         body
       );
-      showToast("Message sent. The seller will see it in their Messages.");
+      showToast(MESSAGE_SENT);
       closeContact();
     } catch (e) {
       showToast("Could not send message. Try again.");

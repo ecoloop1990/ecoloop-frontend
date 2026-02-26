@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { getListings } from "../services/listingsApi";
+import { getFriendlyMessage } from "../utils/errorMessages";
 import AvatarMenu from "../components/AvatarMenu";
 import { STORAGE_KEYS } from "../utils/environmentalImpact";
 
@@ -183,7 +184,9 @@ export default function Inventory() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load listings");
+          const status = err && typeof err.status === "number" ? err.status : null;
+          const raw = err instanceof Error ? err.message : "Failed to load listings";
+          setError(getFriendlyMessage(status, raw, "listings"));
           setListings([]);
         }
       })

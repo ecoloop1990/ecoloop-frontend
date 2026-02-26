@@ -142,7 +142,7 @@ export async function updateTransactionStatus(id, status) {
   }
 
   return {
-    message: data.message || TRANSACTION_SUCCESS,
+    message: TRANSACTION_SUCCESS,
     transaction: data.transaction ?? data,
   };
 }
@@ -188,7 +188,7 @@ export async function createTransaction(payload) {
   }
 
   return {
-    message: data.message || TRANSACTION_SUCCESS,
+    message: TRANSACTION_SUCCESS,
     transaction: data.transaction ?? data,
   };
 }

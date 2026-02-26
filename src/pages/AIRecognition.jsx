@@ -4,6 +4,7 @@ import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
 import placeholderBottle from "../assets/inventory/hdpe-plastic.png";
 import { scanMaterialImage } from "../services/scanApi";
+import { getFriendlyMessage } from "../utils/errorMessages";
 
 const IconGrid = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -90,7 +91,8 @@ export default function AIRecognition() {
       const result = await scanMaterialImage(imageDataUrl);
       setScanResult(result);
     } catch (err) {
-      setScanError(err instanceof Error ? err.message : "Scan failed");
+      const status = err && typeof err.status === "number" ? err.status : null;
+      setScanError(getFriendlyMessage(status, err instanceof Error ? err.message : "Scan failed", "scan"));
     } finally {
       setScanLoading(false);
     }

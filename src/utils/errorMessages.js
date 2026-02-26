@@ -36,9 +36,23 @@ export function getFriendlyMessage(status, rawMessage = "", context = "") {
   }
 
   if (msg.includes("not found")) return NOT_FOUND;
-  if (msg.includes("network") || msg.includes("fetch")) {
+  if (msg.includes("network") || msg.includes("fetch") || msg.includes("failed to fetch")) {
     return "We couldn't reach the server. Check your internet connection and try again.";
   }
-
-  return rawMessage && rawMessage.length < 120 ? rawMessage : "Something went wrong. Please try again.";
+  if (msg.includes("api url") || msg.includes("vite_") || msg.includes("not configured")) {
+    return "The app isn't connected to the server yet. If you're setting things up, add the server URL to your .env file and restart. Otherwise, try again later.";
+  }
+  if (msg.includes("401") || msg.includes("unauthorized")) {
+    return "Your session may have expired. Please sign in again.";
+  }
+  if (msg.includes("403") || msg.includes("forbidden")) {
+    return "You don't have permission to do that. If you think this is a mistake, try signing in again or contact support.";
+  }
+  if (msg.includes("timeout") || msg.includes("timed out")) {
+    return "The request took too long. Please check your connection and try again.";
+  }
+  if (rawMessage && rawMessage.length > 0 && rawMessage.length < 100 && !rawMessage.includes(" at ") && !rawMessage.includes(".js:")) {
+    return rawMessage;
+  }
+  return "Something went wrong. Please try again.";
 }

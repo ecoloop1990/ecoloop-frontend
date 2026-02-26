@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { getListings } from "../services/listingsApi";
+import { getFriendlyMessage } from "../utils/errorMessages";
 import AvatarMenu from "../components/AvatarMenu";
 
 const IconGrid = () => (
@@ -130,7 +131,9 @@ export default function ListingsManagement() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load listings");
+          const status = err && typeof err.status === "number" ? err.status : null;
+          const raw = err instanceof Error ? err.message : "Failed to load listings";
+          setError(getFriendlyMessage(status, raw, "listings"));
           setListings(LISTINGS_FALLBACK);
           setTotalCount(0);
         }

@@ -35,7 +35,7 @@ const IconLockOpen = () => (
 const initialErrors = { fullName: "", email: "", password: "", confirmPassword: "", agreeTerms: "", userType: "" };
 
 /** Map raw API/backend messages to user-friendly UI messages */
-function getUserFriendlyMessage(rawMessage, field) {
+function getUserFriendlyMessage(rawMessage, field, status) {
   const msg = (rawMessage || "").toLowerCase();
   // Field-specific mappings
   if (field === "email" || msg.includes("email")) {
@@ -60,7 +60,7 @@ function getUserFriendlyMessage(rawMessage, field) {
   // Generic API/status mappings (use shared friendly messages)
   if (msg.includes("409") || msg.includes("conflict")) return "This email is already registered. Please sign in or use a different email.";
   if (msg.includes("403") || msg.includes("forbidden")) return "Registration isn't available right now. If this keeps happening, please contact support.";
-  return getFriendlyMessage(null, rawMessage);
+  return getFriendlyMessage(status ?? null, rawMessage);
 }
 
 function Register() {
@@ -119,13 +119,14 @@ function Register() {
       const path = type === "buyer" ? "/buyer/dashboard" : "/seller/dashboard";
       setTimeout(() => navigate(path), 800);
     } catch (err) {
+      const status = err && typeof err.status === "number" ? err.status : null;
       const rawMessage = err instanceof Error ? err.message : "Registration failed.";
-      setApiError(getUserFriendlyMessage(rawMessage));
+      setApiError(getUserFriendlyMessage(rawMessage, undefined, status));
       if (err.details && Array.isArray(err.details)) {
         const next = { ...initialErrors };
         err.details.forEach((d) => {
           const field = d.field;
-          const friendlyMsg = getUserFriendlyMessage(d.message || "", field);
+          const friendlyMsg = getUserFriendlyMessage(d.message || "", field, status);
           if (field === "name") next.fullName = friendlyMsg;
           else if (field === "email") next.email = friendlyMsg;
           else if (field === "password") next.password = friendlyMsg;

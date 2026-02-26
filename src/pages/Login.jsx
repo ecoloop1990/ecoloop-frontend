@@ -5,6 +5,7 @@ import { setAuthSession } from "../utils/auth";
 import { loginUser as loginUserApi } from "../services/authApi";
 import { useToast } from "../contexts/ToastContext";
 import { LOGIN_SUCCESS } from "../utils/successMessages";
+import { getFriendlyMessage } from "../utils/errorMessages";
 
 const IconEnvelope = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -51,31 +52,38 @@ function Login() {
       setError("Please enter your email and password.");
       return;
     }
+    const base = typeof import.meta !== "undefined" && import.meta.env?.VITE_SCAN_API_URL
+      ? String(import.meta.env.VITE_SCAN_API_URL).replace(/\/$/, "")
+      : "";
+    if (!base) {
+      setError(
+        "Backend URL is not set. Create a .env file in the project root with VITE_SCAN_API_URL=https://your-api-url.com (see .env.example). Restart the dev server after changing .env."
+      );
+      return;
+    }
     setSubmitting(true);
     try {
-      const base = typeof import.meta !== "undefined" && import.meta.env?.VITE_SCAN_API_URL
-        ? String(import.meta.env.VITE_SCAN_API_URL).replace(/\/$/, "")
-        : "";
-      if (!base) {
-        setError(
-          "Backend URL is not set. Create a .env file in the project root with VITE_SCAN_API_URL=https://your-api-url.com (see .env.example). Restart the dev server after changing .env."
-        );
+      const data = await loginUserApi({ email: emailTrim, password: pass });
+      const token = data.token ?? data.accessToken;
+      if (!token || !data.user) {
+        setError("The server did not return a valid session. Please try again or contact support.");
         return;
       }
-      const data = await loginUserApi({ email: emailTrim, password: pass });
-      if (data.token) setAuthSession(data.token, data.user);
+      setAuthSession(token, data.user);
       showToast(LOGIN_SUCCESS);
       const role = data.user?.role === "buyer" ? "buyer" : "seller";
       const path = role === "buyer" ? "/buyer/dashboard" : "/seller/dashboard";
       setTimeout(() => navigate(path), 600);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Login failed. Please try again.";
-      setError(message);
+      const status = err && typeof err.status === "number" ? err.status : null;
+      const raw = err instanceof Error ? err.message : "Login failed.";
+      setError(getFriendlyMessage(status, raw, "login"));
       if (err.details && Array.isArray(err.details)) {
         const next = { email: "", password: "" };
         err.details.forEach((d) => {
-          if (d.field === "email") next.email = d.message || "";
-          else if (d.field === "password") next.password = d.message || "";
+          const friendly = getFriendlyMessage(status, d.message || "", d.field);
+          if (d.field === "email") next.email = friendly;
+          else if (d.field === "password") next.password = friendly;
         });
         setErrors(next);
       }

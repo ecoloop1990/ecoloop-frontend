@@ -35,9 +35,13 @@ export const LISTING_UPDATED =
 export const TRANSACTION_SUCCESS =
   "Transaction recorded. You can track it from your dashboard.";
 
+/** After sending a message to a seller (e.g. from marketplace) */
+export const MESSAGE_SENT =
+  "Message sent. The seller will see it in their Messages.";
+
 /**
  * Get a friendly success message for a given context (e.g. after an API 200/201).
- * @param {string} context - One of: "login" | "register" | "listingPublished" | "draftSaved" | "profileUpdated" | "listingUpdated" | "transaction" | "generic"
+ * @param {string} context - One of: "login" | "register" | "listingPublished" | "draftSaved" | "profileUpdated" | "listingUpdated" | "transaction" | "messageSent" | "generic"
  * @returns {string} Message to show to the user
  */
 export function getSuccessMessage(context = "generic") {
@@ -49,7 +53,19 @@ export function getSuccessMessage(context = "generic") {
     profileUpdated: PROFILE_UPDATED,
     listingUpdated: LISTING_UPDATED,
     transaction: TRANSACTION_SUCCESS,
+    messageSent: MESSAGE_SENT,
     generic: SUCCESS_GENERIC,
   };
   return map[context] || SUCCESS_GENERIC;
+}
+
+/**
+ * For API 200/201 responses: always return a user-friendly message from our constants.
+ * Ignores raw API message so users never see technical or inconsistent backend text.
+ * @param {string} context - Same as getSuccessMessage
+ * @param {string} [rawApiMessage] - Unused; we always show our constant for consistency
+ * @returns {string} Message to show to the user
+ */
+export function getSuccessMessageForResponse(context, rawApiMessage) {
+  return getSuccessMessage(context);
 }

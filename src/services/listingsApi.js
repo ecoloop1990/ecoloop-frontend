@@ -5,7 +5,7 @@
 
 import { getAuthToken } from "../utils/auth";
 import { getFriendlyMessage } from "../utils/errorMessages";
-import { LISTING_UPDATED } from "../utils/successMessages";
+import { LISTING_PUBLISHED, LISTING_UPDATED } from "../utils/successMessages";
 
 function getApiBaseUrl() {
   return typeof import.meta !== "undefined" && import.meta.env?.VITE_SCAN_API_URL
@@ -140,7 +140,7 @@ export async function updateListingStatus(id, status) {
   }
 
   return {
-    message: data.message || LISTING_UPDATED,
+    message: LISTING_UPDATED,
     listing: data.listing ?? data,
   };
 }
@@ -228,7 +228,7 @@ export async function createListingManual(payload) {
     throw err;
   }
 
-  return data;
+  return { ...data, message: LISTING_PUBLISHED };
 }
 
 /**
@@ -296,5 +296,5 @@ export async function createListingAi(payload) {
     throw err;
   }
 
-  return data;
+  return { ...data, message: LISTING_PUBLISHED };
 }

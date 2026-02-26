@@ -12,6 +12,7 @@ import {
   STORAGE_KEYS,
 } from "../utils/environmentalImpact";
 import { DRAFT_SAVED } from "../utils/successMessages";
+import { getFriendlyMessage } from "../utils/errorMessages";
 
 function getFullNameAndInitials() {
   const fullName = typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Producer") : "Producer";
@@ -207,7 +208,8 @@ export default function CreateListingReview() {
         },
       });
     } catch (err) {
-      setPublishError(err instanceof Error ? err.message : "Failed to publish listing");
+      const status = err && typeof err.status === "number" ? err.status : null;
+      setPublishError(getFriendlyMessage(status, err instanceof Error ? err.message : "Failed to publish listing", "listing"));
     } finally {
       setPublishing(false);
     }
