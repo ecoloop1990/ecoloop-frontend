@@ -5,14 +5,9 @@
  */
 
 import { getAuthToken } from "../utils/auth";
+import { getApiBaseUrl } from "../utils/apiConfig";
 import { getFriendlyMessage } from "../utils/errorMessages";
 import { TRANSACTION_SUCCESS } from "../utils/successMessages";
-
-function getApiBaseUrl() {
-  return typeof import.meta !== "undefined" && import.meta.env?.VITE_SCAN_API_URL
-    ? String(import.meta.env.VITE_SCAN_API_URL).replace(/\/$/, "")
-    : "";
-}
 
 function authHeaders() {
   const token = getAuthToken();
@@ -33,10 +28,6 @@ function authHeaders() {
  */
 export async function getMyTransactions() {
   const base = getApiBaseUrl();
-  if (!base) {
-    throw new Error("API URL not configured. Set VITE_SCAN_API_URL in .env");
-  }
-
   const url = `${base}/api/v1/transactions/my-transactions`;
   const res = await fetch(url, {
     method: "GET",
@@ -71,9 +62,6 @@ export async function getMyTransactions() {
  */
 export async function getTransactionById(id) {
   const base = getApiBaseUrl();
-  if (!base) {
-    throw new Error("API URL not configured. Set VITE_SCAN_API_URL in .env");
-  }
   if (!id) {
     throw new Error("Transaction ID is required");
   }
@@ -113,9 +101,6 @@ export async function getTransactionById(id) {
  */
 export async function updateTransactionStatus(id, status) {
   const base = getApiBaseUrl();
-  if (!base) {
-    throw new Error("API URL not configured. Set VITE_SCAN_API_URL in .env");
-  }
   if (!id) {
     throw new Error("Transaction ID is required");
   }
@@ -160,10 +145,6 @@ export async function updateTransactionStatus(id, status) {
  */
 export async function createTransaction(payload) {
   const base = getApiBaseUrl();
-  if (!base) {
-    throw new Error("API URL not configured. Set VITE_SCAN_API_URL in .env");
-  }
-
   const body = {
     listingId: String(payload.listingId ?? "").trim(),
     quantity: Number(payload.quantity) || 0,

@@ -4,14 +4,9 @@
  */
 
 import { getAuthToken } from "../utils/auth";
+import { getApiBaseUrl } from "../utils/apiConfig";
 import { getFriendlyMessage } from "../utils/errorMessages";
 import { LISTING_PUBLISHED, LISTING_UPDATED } from "../utils/successMessages";
-
-function getApiBaseUrl() {
-  return typeof import.meta !== "undefined" && import.meta.env?.VITE_SCAN_API_URL
-    ? String(import.meta.env.VITE_SCAN_API_URL).replace(/\/$/, "")
-    : "";
-}
 
 function authHeaders() {
   const token = getAuthToken();
@@ -30,10 +25,6 @@ function authHeaders() {
  */
 export async function getListings() {
   const base = getApiBaseUrl();
-  if (!base) {
-    throw new Error("API URL not configured. Set VITE_SCAN_API_URL in .env");
-  }
-
   const url = `${base}/api/v1/listings/my-listings`;
   const res = await fetch(url, {
     method: "GET",
@@ -68,9 +59,6 @@ export async function getListings() {
  */
 export async function getListingById(id) {
   const base = getApiBaseUrl();
-  if (!base) {
-    throw new Error("API URL not configured. Set VITE_SCAN_API_URL in .env");
-  }
   if (!id) {
     throw new Error("Listing ID is required");
   }
@@ -111,9 +99,6 @@ export async function getListingById(id) {
  */
 export async function updateListingStatus(id, status) {
   const base = getApiBaseUrl();
-  if (!base) {
-    throw new Error("API URL not configured. Set VITE_SCAN_API_URL in .env");
-  }
   if (!id) {
     throw new Error("Listing ID is required");
   }
@@ -154,10 +139,6 @@ export async function updateListingStatus(id, status) {
  */
 export async function createListing(payload) {
   const base = getApiBaseUrl();
-  if (!base) {
-    throw new Error("API URL not configured. Set VITE_SCAN_API_URL in .env");
-  }
-
   const url = `${base}/api/v1/listings`;
   const res = await fetch(url, {
     method: "POST",
@@ -191,10 +172,6 @@ export async function createListing(payload) {
  */
 export async function createListingManual(payload) {
   const base = getApiBaseUrl();
-  if (!base) {
-    throw new Error("API URL not configured. Set VITE_SCAN_API_URL in .env");
-  }
-
   const url = `${base}/api/v1/listings/manual`;
   const body = {
     title: String(payload.title ?? "").trim(),
@@ -241,10 +218,6 @@ export async function createListingManual(payload) {
  */
 export async function createListingAi(payload) {
   const base = getApiBaseUrl();
-  if (!base) {
-    throw new Error("API URL not configured. Set VITE_SCAN_API_URL in .env");
-  }
-
   const form = new FormData();
   let imageValue = payload.image;
   if (imageValue instanceof File || imageValue instanceof Blob) {

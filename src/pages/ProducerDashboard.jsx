@@ -143,9 +143,8 @@ export default function ProducerDashboard() {
 
   useEffect(() => {
     let cancelled = false;
-    const base = typeof import.meta !== "undefined" && import.meta.env?.VITE_SCAN_API_URL ? String(import.meta.env.VITE_SCAN_API_URL).replace(/\/$/, "") : "";
     const token = typeof window !== "undefined" && window.localStorage && window.localStorage.getItem("ecoloop_token");
-    if (!base || !token) {
+    if (!token) {
       setMetricsLoading(false);
       return;
     }

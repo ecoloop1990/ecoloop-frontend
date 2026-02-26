@@ -142,9 +142,8 @@ export default function Messages() {
   useEffect(() => {
     if (!isProducer) return;
     let cancelled = false;
-    const base = typeof import.meta !== "undefined" && import.meta.env?.VITE_SCAN_API_URL ? String(import.meta.env.VITE_SCAN_API_URL).replace(/\/$/, "") : "";
     const token = typeof window !== "undefined" && window.localStorage?.getItem("ecoloop_token");
-    if (!base || !token) return;
+    if (!token) return;
     getListings()
       .then((res) => {
         if (cancelled) return;

@@ -42,7 +42,10 @@ export function getFriendlyMessage(status, rawMessage = "", context = "") {
   if (msg.includes("api url") || msg.includes("vite_") || msg.includes("not configured")) {
     return "The app isn't connected to the server yet. If you're setting things up, add the server URL to your .env file and restart. Otherwise, try again later.";
   }
-  if (msg.includes("401") || msg.includes("unauthorized")) {
+  if (s === 401 || msg.includes("401") || msg.includes("unauthorized")) {
+    if (context === "login") {
+      return "The email or password isn't correct. Please try again or use Forgot Password.";
+    }
     return "Your session may have expired. Please sign in again.";
   }
   if (msg.includes("403") || msg.includes("forbidden")) {
@@ -51,8 +54,8 @@ export function getFriendlyMessage(status, rawMessage = "", context = "") {
   if (msg.includes("timeout") || msg.includes("timed out")) {
     return "The request took too long. Please check your connection and try again.";
   }
-  if (rawMessage && rawMessage.length > 0 && rawMessage.length < 100 && !rawMessage.includes(" at ") && !rawMessage.includes(".js:")) {
-    return rawMessage;
+  if (context === "email" || context === "password") {
+    return INVALID_INPUT;
   }
   return "Something went wrong. Please try again.";
 }

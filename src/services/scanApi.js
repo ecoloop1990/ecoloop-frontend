@@ -13,12 +13,7 @@
  */
 
 import { getFriendlyMessage } from "../utils/errorMessages";
-
-const getScanApiBaseUrl = () => {
-  return typeof import.meta !== "undefined" && import.meta.env?.VITE_SCAN_API_URL
-    ? import.meta.env.VITE_SCAN_API_URL.replace(/\/$/, "")
-    : "";
-};
+import { getApiBaseUrl } from "../utils/apiConfig";
 
 /**
  * Call the backend to scan a material image.
@@ -28,11 +23,7 @@ const getScanApiBaseUrl = () => {
  * @throws {Error} on network or server error
  */
 export async function scanMaterialImage(imageDataUrl) {
-  const base = getScanApiBaseUrl();
-  if (!base) {
-    throw new Error("Scan API URL not configured. Set VITE_SCAN_API_URL in your .env file (see .env.example).");
-  }
-
+  const base = getApiBaseUrl();
   const pathsToTry = ["/api/v1/scan", "/api/scan"];
   let lastError = null;
 

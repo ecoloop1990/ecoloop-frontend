@@ -4,12 +4,7 @@
  */
 
 import { getFriendlyMessage } from "../utils/errorMessages";
-
-function getApiBaseUrl() {
-  return typeof import.meta !== "undefined" && import.meta.env?.VITE_SCAN_API_URL
-    ? String(import.meta.env.VITE_SCAN_API_URL).replace(/\/$/, "")
-    : "";
-}
+import { getApiBaseUrl } from "../utils/apiConfig";
 
 /**
  * Register a new user via backend.
@@ -20,10 +15,6 @@ function getApiBaseUrl() {
  */
 export async function registerUser(payload) {
   const base = getApiBaseUrl();
-  if (!base) {
-    throw new Error("API URL not configured. Set VITE_SCAN_API_URL in .env");
-  }
-
   const url = `${base}/api/v1/auth/register`;
   const body = {
     name: (payload.name || "").trim(),
@@ -64,10 +55,6 @@ export async function registerUser(payload) {
  */
 export async function loginUser(payload) {
   const base = getApiBaseUrl();
-  if (!base) {
-    throw new Error("API URL not configured. Set VITE_SCAN_API_URL in .env");
-  }
-
   const url = `${base}/api/v1/auth/login`;
   const body = {
     email: (payload.email || "").trim().toLowerCase(),
@@ -89,6 +76,14 @@ export async function loginUser(payload) {
     const err = new Error(msg);
     err.details = details;
     err.status = res.status;
+    throw err;
+  }
+
+  const token = data.token ?? data.accessToken;
+  if (!token || !data.user) {
+    const raw = data.error || data.message || "Invalid response";
+    const err = new Error(getFriendlyMessage(401, raw, "login"));
+    err.status = 401;
     throw err;
   }
 

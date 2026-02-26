@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import cardImg from "../assets/img2.svg";
+import { getApiBaseUrl } from "../utils/apiConfig";
 
 const HERO_STATS_FALLBACK = {
   tonsRecycled: 2500,
@@ -25,13 +26,7 @@ function LandingPageCard1() {
 
   useEffect(() => {
     let cancelled = false;
-    const base = typeof import.meta !== "undefined" && import.meta.env?.VITE_SCAN_API_URL
-      ? String(import.meta.env.VITE_SCAN_API_URL).replace(/\/$/, "")
-      : "";
-    if (!base) {
-      setStatsLoading(false);
-      return;
-    }
+    const base = getApiBaseUrl();
     fetch(`${base}/api/v1/public/stats`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Not found"))))
       .then((data) => {

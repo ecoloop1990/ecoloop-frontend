@@ -52,15 +52,6 @@ function Login() {
       setError("Please enter your email and password.");
       return;
     }
-    const base = typeof import.meta !== "undefined" && import.meta.env?.VITE_SCAN_API_URL
-      ? String(import.meta.env.VITE_SCAN_API_URL).replace(/\/$/, "")
-      : "";
-    if (!base) {
-      setError(
-        "Backend URL is not set. Create a .env file in the project root with VITE_SCAN_API_URL=https://your-api-url.com (see .env.example). Restart the dev server after changing .env."
-      );
-      return;
-    }
     setSubmitting(true);
     try {
       const data = await loginUserApi({ email: emailTrim, password: pass });
