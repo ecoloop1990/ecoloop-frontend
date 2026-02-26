@@ -218,204 +218,205 @@ export default function BuyerDashboard() {
         </div>
 
         {activeTab === TAB_OVERVIEW && (
-        <>
-        <h3 className="buyer-section-title">Quick Actions</h3>
-        <div className="buyer-quick-actions">
-          <Link to="/marketplace" className="buyer-quick-card">
-            <IconBag className="buyer-quick-icon buyer-quick-icon-green" />
-            <span>Browse Marketplace</span>
-          </Link>
-          <Link to="/buyer/orders" className="buyer-quick-card">
-            <IconBox className="buyer-quick-icon buyer-quick-icon-blue" />
-            <span>My Orders</span>
-          </Link>
-          <Link to="/buyer/pickup-routes" className="buyer-quick-card">
-            <IconMapPin className="buyer-quick-icon buyer-quick-icon-purple" />
-            <span>Pickup Routes</span>
-          </Link>
-          <Link to="/buyer/saved-sellers" className="buyer-quick-card">
-            <span className="buyer-quick-icon buyer-quick-icon-gold">★</span>
-            <span>Saved Sellers</span>
-          </Link>
-        </div>
-
-        <div className="buyer-two-col">
-          <div className="buyer-pickups">
-            <div className="buyer-pickups-header">
-              <div>
-                <h3 className="buyer-pickups-title">Pending Pickups</h3>
-                <p className="buyer-pickups-desc">Track and manage your committed material pickups.</p>
-              </div>
-              <Link to="/buyer/orders" className="buyer-pickups-link">View All Orders</Link>
+          <>
+            <h3 className="buyer-section-title">Quick Actions</h3>
+            <div className="buyer-quick-actions">
+              <Link to="/marketplace" className="buyer-quick-card">
+                <IconBag className="buyer-quick-icon buyer-quick-icon-green" />
+                <span>Browse Marketplace</span>
+              </Link>
+              <Link to="/buyer/orders" className="buyer-quick-card">
+                <IconBox className="buyer-quick-icon buyer-quick-icon-blue" />
+                <span>My Orders</span>
+              </Link>
+              <Link to="/buyer/pickup-routes" className="buyer-quick-card">
+                <IconMapPin className="buyer-quick-icon buyer-quick-icon-purple" />
+                <span>Pickup Routes</span>
+              </Link>
+              <Link to="/buyer/saved-sellers" className="buyer-quick-card">
+                <span className="buyer-quick-icon buyer-quick-icon-gold">★</span>
+                <span>Saved Sellers</span>
+              </Link>
             </div>
-            <div className="buyer-table-wrap">
-              <table className="buyer-table">
-                <thead>
-                  <tr>
-                    <th>MATERIAL</th>
-                    <th>QUANTITY</th>
-                    <th>SELLER</th>
-                    <th>LOCATION</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredPickups.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="buyer-table-empty">
-                        {searchQuery.trim() ? "No pending pickups match your search." : "No pending pickups."}
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredPickups.map((row, i) => (
-                      <tr key={i}>
-                        <td>{row.material}</td>
-                        <td>{row.quantity}</td>
-                        <td>
-                          <span className="buyer-table-seller">{row.seller}</span>
-                          <Stars value={row.rating} />
-                        </td>
-                        <td>{row.location}</td>
+
+            <div className="buyer-two-col">
+              <div className="buyer-pickups">
+                <div className="buyer-pickups-header">
+                  <div>
+                    <h3 className="buyer-pickups-title">Pending Pickups</h3>
+                    <p className="buyer-pickups-desc">Track and manage your committed material pickups.</p>
+                  </div>
+                  <Link to="/buyer/orders" className="buyer-pickups-link">View All Orders</Link>
+                </div>
+                <div className="buyer-table-wrap">
+                  <table className="buyer-table">
+                    <thead>
+                      <tr>
+                        <th>MATERIAL</th>
+                        <th>QUANTITY</th>
+                        <th>SELLER</th>
+                        <th>LOCATION</th>
                       </tr>
+                    </thead>
+                    <tbody>
+                      {filteredPickups.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="buyer-table-empty">
+                            {searchQuery.trim() ? "No pending pickups match your search." : "No pending pickups."}
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredPickups.map((row, i) => (
+                          <tr key={i}>
+                            <td>{row.material}</td>
+                            <td>{row.quantity}</td>
+                            <td>
+                              <span className="buyer-table-seller">{row.seller}</span>
+                              <Stars value={row.rating} />
+                            </td>
+                            <td>{row.location}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div className="buyer-right-col">
+                <div id="sustainability" className="buyer-pulse-card">
+                  <h4 className="buyer-pulse-title"><IconLeaf /> Sustainability Pulse</h4>
+                  <div className="buyer-pulse-value">850 <span className="buyer-pulse-unit">kg</span></div>
+                  <div className="buyer-pulse-label">SAVED THIS MONTH</div>
+                  <div className="buyer-pulse-desc">18.7 tons from landfill</div>
+                  <div className="buyer-pulse-score-label">GREEN SCORE</div>
+                  <div className="buyer-pulse-score-value">82</div>
+                  <div className="buyer-pulse-score-bar">
+                    <div className="buyer-pulse-score-fill" style={{ width: "82%" }} />
+                  </div>
+                  <div className="buyer-pulse-chart">
+                    <div className="buyer-pulse-chart-bars">
+                      {[40, 55, 45, 65, 70, 80, 82].map((h, i) => (
+                        <div key={i} className="buyer-pulse-chart-bar" style={{ height: `${h}%` }} />
+                      ))}
+                    </div>
+                    <div className="buyer-pulse-chart-labels">
+                      <span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span><span>Jan</span><span>Feb</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="buyer-supplier-card">
+                  <h4 className="buyer-supplier-title">Supplier Network</h4>
+                  <p className="buyer-supplier-desc">Proximity seller locations.</p>
+                  <div className="buyer-supplier-map">
+                    <img src="https://picsum.photos/seed/map/600/280" alt="Map" />
+                    <div className="buyer-supplier-pins" aria-hidden="true">
+                      <span className="buyer-pin" style={{ top: "30%", left: "25%" }} />
+                      <span className="buyer-pin" style={{ top: "45%", left: "50%" }} />
+                      <span className="buyer-pin" style={{ top: "60%", left: "70%" }} />
+                    </div>
+                  </div>
+                  <div className="buyer-supplier-meta">Metro Manila Region</div>
+                  <div className="buyer-supplier-count">5 active suppliers within 10km</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="buyer-recommended">
+              <h3 className="buyer-section-title">Recommended for You</h3>
+              <p className="buyer-section-desc">Based on your purchase history and preferences.</p>
+              <div className="buyer-recommended-grid">
+                {filteredRecommended.length === 0 ? (
+                  <p className="buyer-rec-empty">
+                    {searchQuery.trim() ? "No recommended items match your search." : "No recommendations yet."}
+                  </p>
+                ) : (
+                  filteredRecommended.map((item, i) => (
+                    <Link key={i} to="/marketplace" className="buyer-rec-card">
+                      <div className="buyer-rec-image-wrap">
+                        <img src={item.img} alt="" />
+                        <span className="buyer-rec-tag">{item.tag}</span>
+                      </div>
+                      <div className="buyer-rec-body">
+                        <h4 className="buyer-rec-title">{item.title}</h4>
+                        <div className="buyer-rec-qty-price">{item.qty} · {item.price}</div>
+                        <div className="buyer-rec-seller">{item.seller} <Stars value={item.rating} /></div>
+                        <div className="buyer-rec-location">{item.location}</div>
+                        <div className="buyer-rec-co2">{item.co2}</div>
+                      </div>
+                    </Link>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="buyer-analytics">
+              <h3 className="buyer-section-title">Spending Analytics</h3>
+              <p className="buyer-section-desc">Track your costs and savings compared to virgin materials.</p>
+              <div className="buyer-analytics-cards">
+                <div className="buyer-analytics-card buyer-analytics-card-green">
+                  <IconDollar />
+                  <span>Total Savings P19,580</span>
+                  <small>vs virgin materials</small>
+                </div>
+                <div className="buyer-analytics-card buyer-analytics-card-blue">
+                  <span className="buyer-analytics-pct">%</span>
+                  <span>Avg. Cost Reduction 38%</span>
+                  <small>across all materials</small>
+                </div>
+                <div className="buyer-analytics-card buyer-analytics-card-purple">
+                  <IconBox />
+                  <span>Materials Sourced 18.7 t</span>
+                  <small>this month</small>
+                </div>
+              </div>
+              <div className="buyer-chart-card">
+                <h4 className="buyer-chart-title">Monthly Spending Trends</h4>
+                <div className="buyer-chart-trends">
+                  <svg viewBox="0 0 400 120" className="buyer-trend-svg">
+                    <polyline points="0,100 50,85 100,90 150,70 200,55 250,45 300,50 350,40 400,25" fill="none" stroke="var(--green-primary)" strokeWidth="2"/>
+                    <polyline points="0,110 50,95 100,80 150,65 200,50 250,35 300,30 350,20 400,15" fill="none" stroke="#3b82f6" strokeWidth="2"/>
+                  </svg>
+                  <div className="buyer-chart-legend">
+                    <span className="buyer-legend-dot buyer-legend-green" /> Spending
+                    <span className="buyer-legend-dot buyer-legend-blue" /> Savings
+                  </div>
+                  <div className="buyer-chart-x-labels">
+                    <span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span><span>Jan</span><span>Feb</span>
+                  </div>
+                </div>
+              </div>
+              <div className="buyer-chart-card">
+                <h4 className="buyer-chart-title">Price Comparison: Recycled vs Virgin Materials</h4>
+                <div className="buyer-comparison">
+                  {filteredComparison.length === 0 ? (
+                    <p className="buyer-comparison-empty">
+                      {searchQuery.trim() ? "No materials match your search." : "No comparison data."}
+                    </p>
+                  ) : (
+                    filteredComparison.map((m, i) => (
+                      <div key={i} className="buyer-comparison-row">
+                        <span className="buyer-comparison-name">{m.name}</span>
+                        <div className="buyer-comparison-bars">
+                          <div className="buyer-comparison-bar-wrap">
+                            <div className="buyer-comparison-bar buyer-comparison-recycled" style={{ width: `${(m.recycled / 80) * 100}%` }} />
+                            <span className="buyer-comparison-val">{m.recycled} P/kg</span>
+                          </div>
+                          <div className="buyer-comparison-bar-wrap">
+                            <div className="buyer-comparison-bar buyer-comparison-virgin" style={{ width: `${(m.virgin / 80) * 100}%` }} />
+                            <span className="buyer-comparison-val">{m.virgin} P/kg</span>
+                          </div>
+                        </div>
+                      </div>
                     ))
                   )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div className="buyer-right-col">
-            <div id="sustainability" className="buyer-pulse-card">
-              <h4 className="buyer-pulse-title"><IconLeaf /> Sustainability Pulse</h4>
-              <div className="buyer-pulse-value">850 <span className="buyer-pulse-unit">kg</span></div>
-              <div className="buyer-pulse-label">SAVED THIS MONTH</div>
-              <div className="buyer-pulse-desc">18.7 tons from landfill</div>
-              <div className="buyer-pulse-score-label">GREEN SCORE</div>
-              <div className="buyer-pulse-score-value">82</div>
-              <div className="buyer-pulse-score-bar">
-                <div className="buyer-pulse-score-fill" style={{ width: "82%" }} />
-              </div>
-              <div className="buyer-pulse-chart">
-                <div className="buyer-pulse-chart-bars">
-                  {[40, 55, 45, 65, 70, 80, 82].map((h, i) => (
-                    <div key={i} className="buyer-pulse-chart-bar" style={{ height: `${h}%` }} />
-                  ))}
                 </div>
-                <div className="buyer-pulse-chart-labels">
-                  <span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span><span>Jan</span><span>Feb</span>
+                <div className="buyer-comparison-legend">
+                  <span><span className="buyer-legend-dot buyer-legend-green" /> Recycled P/kg</span>
+                  <span><span className="buyer-legend-dot buyer-legend-gray" /> Virgin P/kg</span>
                 </div>
               </div>
             </div>
-            <div className="buyer-supplier-card">
-              <h4 className="buyer-supplier-title">Supplier Network</h4>
-              <p className="buyer-supplier-desc">Proximity seller locations.</p>
-              <div className="buyer-supplier-map">
-                <img src="https://picsum.photos/seed/map/600/280" alt="Map" />
-                <div className="buyer-supplier-pins" aria-hidden="true">
-                  <span className="buyer-pin" style={{ top: "30%", left: "25%" }} />
-                  <span className="buyer-pin" style={{ top: "45%", left: "50%" }} />
-                  <span className="buyer-pin" style={{ top: "60%", left: "70%" }} />
-                </div>
-              </div>
-              <div className="buyer-supplier-meta">Metro Manila Region</div>
-              <div className="buyer-supplier-count">5 active suppliers within 10km</div>
-            </div>
-          </div>
-        </div>
-
-        <div className="buyer-recommended">
-          <h3 className="buyer-section-title">Recommended for You</h3>
-          <p className="buyer-section-desc">Based on your purchase history and preferences.</p>
-          <div className="buyer-recommended-grid">
-            {filteredRecommended.length === 0 ? (
-              <p className="buyer-rec-empty">
-                {searchQuery.trim() ? "No recommended items match your search." : "No recommendations yet."}
-              </p>
-            ) : (
-              filteredRecommended.map((item, i) => (
-                <Link key={i} to="/marketplace" className="buyer-rec-card">
-                  <div className="buyer-rec-image-wrap">
-                    <img src={item.img} alt="" />
-                    <span className="buyer-rec-tag">{item.tag}</span>
-                  </div>
-                  <div className="buyer-rec-body">
-                    <h4 className="buyer-rec-title">{item.title}</h4>
-                    <div className="buyer-rec-qty-price">{item.qty} · {item.price}</div>
-                    <div className="buyer-rec-seller">{item.seller} <Stars value={item.rating} /></div>
-                    <div className="buyer-rec-location">{item.location}</div>
-                    <div className="buyer-rec-co2">{item.co2}</div>
-                  </div>
-                </Link>
-              ))
-            )}
-          </div>
-        </div>
-
-        <div className="buyer-analytics">
-          <h3 className="buyer-section-title">Spending Analytics</h3>
-          <p className="buyer-section-desc">Track your costs and savings compared to virgin materials.</p>
-          <div className="buyer-analytics-cards">
-            <div className="buyer-analytics-card buyer-analytics-card-green">
-              <IconDollar />
-              <span>Total Savings P19,580</span>
-              <small>vs virgin materials</small>
-            </div>
-            <div className="buyer-analytics-card buyer-analytics-card-blue">
-              <span className="buyer-analytics-pct">%</span>
-              <span>Avg. Cost Reduction 38%</span>
-              <small>across all materials</small>
-            </div>
-            <div className="buyer-analytics-card buyer-analytics-card-purple">
-              <IconBox />
-              <span>Materials Sourced 18.7 t</span>
-              <small>this month</small>
-            </div>
-          </div>
-          <div className="buyer-chart-card">
-            <h4 className="buyer-chart-title">Monthly Spending Trends</h4>
-            <div className="buyer-chart-trends">
-              <svg viewBox="0 0 400 120" className="buyer-trend-svg">
-                <polyline points="0,100 50,85 100,90 150,70 200,55 250,45 300,50 350,40 400,25" fill="none" stroke="var(--green-primary)" strokeWidth="2"/>
-                <polyline points="0,110 50,95 100,80 150,65 200,50 250,35 300,30 350,20 400,15" fill="none" stroke="#3b82f6" strokeWidth="2"/>
-              </svg>
-              <div className="buyer-chart-legend">
-                <span className="buyer-legend-dot buyer-legend-green" /> Spending
-                <span className="buyer-legend-dot buyer-legend-blue" /> Savings
-              </div>
-              <div className="buyer-chart-x-labels">
-                <span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span><span>Jan</span><span>Feb</span>
-              </div>
-            </div>
-          </div>
-            <div className="buyer-chart-card">
-            <h4 className="buyer-chart-title">Price Comparison: Recycled vs Virgin Materials</h4>
-            <div className="buyer-comparison">
-              {filteredComparison.length === 0 ? (
-                <p className="buyer-comparison-empty">
-                  {searchQuery.trim() ? "No materials match your search." : "No comparison data."}
-                </p>
-              ) : (
-                filteredComparison.map((m, i) => (
-                <div key={i} className="buyer-comparison-row">
-                  <span className="buyer-comparison-name">{m.name}</span>
-                  <div className="buyer-comparison-bars">
-                    <div className="buyer-comparison-bar-wrap">
-                      <div className="buyer-comparison-bar buyer-comparison-recycled" style={{ width: `${(m.recycled / 80) * 100}%` }} />
-                      <span className="buyer-comparison-val">{m.recycled} P/kg</span>
-                    </div>
-                    <div className="buyer-comparison-bar-wrap">
-                      <div className="buyer-comparison-bar buyer-comparison-virgin" style={{ width: `${(m.virgin / 80) * 100}%` }} />
-                      <span className="buyer-comparison-val">{m.virgin} P/kg</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="buyer-comparison-legend">
-              <span><span className="buyer-legend-dot buyer-legend-green" /> Recycled P/kg</span>
-              <span><span className="buyer-legend-dot buyer-legend-gray" /> Virgin P/kg</span>
-            </div>
-          </div>
-        </div>
-        </>
+          </>
         )}
 
         {activeTab === TAB_PICKUP_ROUTE && (

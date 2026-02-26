@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { getAuthToken } from "../utils/auth";
 import { useToast } from "../contexts/ToastContext";
+import withAuthCheck from "./AuthCheckHoc";
 
 function Navbar() {
   const isLoggedIn = Boolean(getAuthToken());
@@ -36,12 +37,16 @@ function Navbar() {
           </span>
         )}
       </nav>
-      <div className="navbar-actions">
-        <Link to="/login" className="btn btn-outline">Sign in</Link>
-        <Link to="/register" className="btn btn-primary">Sign up</Link>
-      </div>
+<NavButtons />
     </header>
   );
 }
+
+const NavButtons = withAuthCheck(() => {
+  return (      <div className="navbar-actions">
+    <Link to="/login" className="btn btn-outline">Sign in</Link>
+    <Link to="/register" className="btn btn-primary">Sign up</Link>
+  </div>)
+}, false)
 
 export default Navbar;

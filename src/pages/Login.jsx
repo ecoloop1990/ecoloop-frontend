@@ -5,6 +5,7 @@ import { setAuthSession } from "../utils/auth";
 import { loginUser as loginUserApi } from "../services/authApi";
 import { useToast } from "../contexts/ToastContext";
 import { LOGIN_SUCCESS } from "../utils/successMessages";
+import * as yup from "yup";
 
 const IconEnvelope = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -31,38 +32,54 @@ const IconEyeOff = () => (
   </svg>
 );
 
+// Yup validation schema
+const loginSchema = yup.object().shape({
+  email: yup
+    .string()
+    .required("Email is required.")
+    .email("Enter a valid email."),
+  password: yup.string().required("Password is required."),
+});
+
 function Login() {
   const navigate = useNavigate();
   const showToast = useToast();
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [form, setForm] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({ email: "", password: "" });
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  // Handle changes and clear errors just for changed field
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+    setError("");
+    setErrors((prev) => ({ ...prev, [name]: "" }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setErrors({ email: "", password: "" });
-    const emailTrim = email.trim();
-    const pass = password;
-    if (!emailTrim || !pass) {
-      setError("Please enter your email and password.");
-      return;
-    }
-    setSubmitting(true);
+
     try {
-      const base = typeof import.meta !== "undefined" && import.meta.env?.VITE_SCAN_API_URL
-        ? String(import.meta.env.VITE_SCAN_API_URL).replace(/\/$/, "")
-        : "";
-      if (!base) {
-        setError(
-          "Backend URL is not set. Create a .env file in the project root with VITE_SCAN_API_URL=https://your-api-url.com (see .env.example). Restart the dev server after changing .env."
-        );
+      await loginSchema.validate(form, { abortEarly: false });
+    } catch (validationErr) {
+      if (validationErr.inner && Array.isArray(validationErr.inner)) {
+        const fieldErrors = { email: "", password: "" };
+        validationErr.inner.forEach((err) => {
+          if (err.path && !fieldErrors[err.path]) fieldErrors[err.path] = err.message;
+        });
+        setErrors(fieldErrors);
         return;
       }
-      const data = await loginUserApi({ email: emailTrim, password: pass });
+    }
+
+    setSubmitting(true);
+    try {
+      const { email, password } = form;
+      const data = await loginUserApi({ email: email.trim(), password });
       if (data.token) setAuthSession(data.token, data.user);
       showToast(LOGIN_SUCCESS);
       const role = data.user?.role === "buyer" ? "buyer" : "seller";
@@ -90,98 +107,98 @@ function Login() {
         <div className="auth-card-container">
           <div className="register-page-left">
             <Link to="/" className="register-logo">
-          <img src={ecoLoopLogo} alt="EcoLoop" />
-        </Link>
-        <div className="register-hero">
-          <h1 className="register-headline">Turn Waste into Opportunity</h1>
-          <p className="register-desc">
-            Connect, trade, and grow sustainably with verified eco-businesses. Join the circular economy today.
-          </p>
-        </div>
-        <div className="login-cta-bar">
-          <div className="login-cta-avatars">
-            <img src="https://randomuser.me/api/portraits/women/32.jpg" alt="" className="login-avatar" />
-            <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="" className="login-avatar" />
-            <img src="https://randomuser.me/api/portraits/women/65.jpg" alt="" className="login-avatar" />
-          </div>
-        </div>
+              <img src={ecoLoopLogo} alt="EcoLoop" />
+            </Link>
+            <div className="register-hero">
+              <h1 className="register-headline">Turn Waste into Opportunity</h1>
+              <p className="register-desc">
+                Connect, trade, and grow sustainably with verified eco-businesses. Join the circular economy today.
+              </p>
+            </div>
+            <div className="login-cta-bar">
+              <div className="login-cta-avatars">
+                <img src="https://randomuser.me/api/portraits/women/32.jpg" alt="" className="login-avatar" />
+                <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="" className="login-avatar" />
+                <img src="https://randomuser.me/api/portraits/women/65.jpg" alt="" className="login-avatar" />
+              </div>
+            </div>
           </div>
         </div>
 
         <div className="auth-card-container">
           <div className="register-page-right">
             <div className="register-card login-card">
-          <h2 className="login-card-title">Welcome Back</h2>
-          <p className="register-card-subtitle">Sign in to your account</p>
+              <h2 className="login-card-title">Welcome Back</h2>
+              <p className="register-card-subtitle">Sign in to your account</p>
 
-          <form className="login-form" onSubmit={handleSubmit} noValidate>
-            {error && (
-              <div className="register-form-errors login-form-error" role="alert">
-                {error}
-              </div>
-            )}
-            <label className="register-field">
-              <span className="register-field-label">Email Address</span>
-              <span className="register-input-wrap">
-                <span className="register-input-icon" aria-hidden="true"><IconEnvelope /></span>
-                <input
-                  type="email"
-                  name="email"
-                  placeholder="name@company.com"
-                  value={email}
-                  onChange={(e) => { setEmail(e.target.value); setError(""); setErrors((p) => ({ ...p, email: "" })); }}
-                  autoComplete="email"
-                  aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? "login-email-error" : undefined}
-                />
-              </span>
-              {errors.email && <span id="login-email-error" className="register-field-error">{errors.email}</span>}
-            </label>
+              <form className="login-form" onSubmit={handleSubmit} noValidate>
+                {error && (
+                  <div className="register-form-errors login-form-error" role="alert">
+                    {error}
+                  </div>
+                )}
+                <label className="register-field">
+                  <span className="register-field-label">Email Address</span>
+                  <span className="register-input-wrap">
+                    <span className="register-input-icon" aria-hidden="true"><IconEnvelope /></span>
+                    <input
+                      type="email"
+                      name="email"
+                      placeholder="name@company.com"
+                      value={form.email}
+                      onChange={handleInputChange}
+                      autoComplete="email"
+                      aria-invalid={!!errors.email}
+                      aria-describedby={errors.email ? "login-email-error" : undefined}
+                    />
+                  </span>
+                  {errors.email && <span id="login-email-error" className="register-field-error">{errors.email}</span>}
+                </label>
 
-            <div className="register-field">
-              <span className="register-field-label">Password</span>
-              <span className="register-input-wrap">
-                <span className="register-input-icon" aria-hidden="true"><IconLock /></span>
-                <input
-                  id="login-password"
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  placeholder="••••••••"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => { setPassword(e.target.value); setError(""); setErrors((p) => ({ ...p, password: "" })); }}
-                  aria-invalid={!!errors.password}
-                  aria-describedby={errors.password ? "login-password-error" : undefined}
-                />
-                <button
-                  type="button"
-                  className="register-password-toggle"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setShowPassword((p) => !p);
-                  }}
-                  title={showPassword ? "Hide password" : "Show password"}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? <IconEyeOff /> : <IconEye />}
+                <div className="register-field">
+                  <span className="register-field-label">Password</span>
+                  <span className="register-input-wrap">
+                    <span className="register-input-icon" aria-hidden="true"><IconLock /></span>
+                    <input
+                      id="login-password"
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      placeholder="••••••••"
+                      autoComplete="current-password"
+                      value={form.password}
+                      onChange={handleInputChange}
+                      aria-invalid={!!errors.password}
+                      aria-describedby={errors.password ? "login-password-error" : undefined}
+                    />
+                    <button
+                      type="button"
+                      className="register-password-toggle"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setShowPassword((p) => !p);
+                      }}
+                      title={showPassword ? "Hide password" : "Show password"}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? <IconEyeOff /> : <IconEye />}
+                    </button>
+                  </span>
+                  {errors.password && <span id="login-password-error" className="register-field-error">{errors.password}</span>}
+                </div>
+
+                <div className="login-forgot-wrap">
+                  <Link to="/forgot-password" className="login-forgot-link">Forgot Password?</Link>
+                </div>
+
+                <button type="submit" className="register-submit login-submit" disabled={submitting}>
+                  {submitting ? "Signing in…" : "Sign In"}
                 </button>
-              </span>
-              {errors.password && <span id="login-password-error" className="register-field-error">{errors.password}</span>}
-            </div>
+              </form>
 
-            <div className="login-forgot-wrap">
-              <Link to="/forgot-password" className="login-forgot-link">Forgot Password?</Link>
-            </div>
-
-            <button type="submit" className="register-submit login-submit" disabled={submitting}>
-              {submitting ? "Signing in…" : "Sign In"}
-            </button>
-          </form>
-
-          <p className="register-signin login-signup">
-            Don't have an account? <Link to="/register" className="register-signin-link">Sign Up</Link>
-          </p>
+              <p className="register-signin login-signup">
+                Don't have an account? <Link to="/register" className="register-signin-link">Sign Up</Link>
+              </p>
             </div>
           </div>
         </div>

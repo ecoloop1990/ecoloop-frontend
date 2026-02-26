@@ -6,6 +6,7 @@ import { setAuthSession } from "../utils/auth";
 import { getFriendlyMessage } from "../utils/errorMessages";
 import { useToast } from "../contexts/ToastContext";
 import { REGISTER_SUCCESS } from "../utils/successMessages";
+import * as yup from "yup";
 
 const IconPerson = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -32,12 +33,12 @@ const IconLockOpen = () => (
   </svg>
 );
 
+// Each error is a string, initially empty
 const initialErrors = { fullName: "", email: "", password: "", confirmPassword: "", agreeTerms: "", userType: "" };
 
-/** Map raw API/backend messages to user-friendly UI messages */
+// For mapping backend errors as before
 function getUserFriendlyMessage(rawMessage, field) {
   const msg = (rawMessage || "").toLowerCase();
-  // Field-specific mappings
   if (field === "email" || msg.includes("email")) {
     if (msg.includes("already") || msg.includes("exists") || msg.includes("taken")) return "This email is already registered. Please sign in or use a different email.";
     if (msg.includes("invalid") || msg.includes("valid")) return "Please enter a valid email address.";
@@ -57,63 +58,119 @@ function getUserFriendlyMessage(rawMessage, field) {
   if (field === "confirmPassword") return "Passwords do not match. Please confirm your password.";
   if (field === "role" || msg.includes("role")) return "Please select whether you are a Buyer or Seller/Producer.";
   if (msg.includes("terms")) return "You must agree to the Terms and Conditions.";
-  // Generic API/status mappings (use shared friendly messages)
   if (msg.includes("409") || msg.includes("conflict")) return "This email is already registered. Please sign in or use a different email.";
   if (msg.includes("403") || msg.includes("forbidden")) return "Registration isn't available right now. If this keeps happening, please contact support.";
   return getFriendlyMessage(null, rawMessage);
 }
 
+// ------------- Yup schema ------------- //
+const validationSchema = yup.object({
+  fullName: yup.string().trim().required("Full name is required."),
+  email: yup
+    .string()
+    .trim()
+    .email("Please enter a valid email address.")
+    .required("Email address is required."),
+  userType: yup.string().oneOf(["buyer", "seller"], "Please select Buyer or Seller/Producer.").required("Please select Buyer or Seller/Producer."),
+  password: yup
+    .string()
+    .required("Password is required.")
+    .min(6, "Password must be at least 6 characters.")
+    .matches(/[A-Z]/, "Password must include at least one capital letter.")
+    .matches(/[a-z]/, "Password must include at least one lowercase letter.")
+    .matches(/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/, "Password must include at least one special character (e.g. ! @ # $)."),
+  confirmPassword: yup
+    .string()
+    .oneOf([yup.ref("password"), null], "Passwords do not match.")
+    .required("Please confirm your password."),
+  agreeTerms: yup.bool().oneOf([true], "You must agree to the Terms and Conditions."),
+});
+
+// ------------- The Component ------------- //
 function Register() {
   const navigate = useNavigate();
   const showToast = useToast();
-  const [userType, setUserType] = useState("");
+
+  // One piece of state representing the whole form
+  const [form, setForm] = useState({
+    fullName: "",
+    email: "",
+    userType: "", // 'buyer' or 'seller'
+    password: "",
+    confirmPassword: "",
+    agreeTerms: false,
+  });
+
+  const [errors, setErrors] = useState(initialErrors);
+  const [apiError, setApiError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [agreeTerms, setAgreeTerms] = useState(false);
-  const [errors, setErrors] = useState(initialErrors);
-  const [submitting, setSubmitting] = useState(false);
-  const [apiError, setApiError] = useState("");
 
-  const validate = () => {
-    const next = { ...initialErrors };
-    if (!fullName.trim()) next.fullName = "Full name is required.";
-    if (!email.trim()) next.email = "Email address is required.";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Please enter a valid email address.";
-    if (!userType) next.userType = "Please select Buyer or Seller/Producer.";
-    if (!password) next.password = "Password is required.";
-    else if (password.length < 6) next.password = "Password must be at least 6 characters.";
-    else if (!/[A-Z]/.test(password)) next.password = "Password must include at least one capital letter.";
-    else if (!/[a-z]/.test(password)) next.password = "Password must include at least one lowercase letter.";
-    else if (!/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password)) next.password = "Password must include at least one special character (e.g. ! @ # $).";
-    if (!confirmPassword) next.confirmPassword = "Please confirm your password.";
-    else if (password !== confirmPassword) next.confirmPassword = "Passwords do not match.";
-    if (!agreeTerms) next.agreeTerms = "You must agree to the Terms and Conditions.";
-    setErrors(next);
-    return !Object.values(next).some(Boolean);
+  // --- Input Change Handler --- //
+  const handleInputChange = (e) => {
+    const { name, value, type, checked } = e.target;
+
+    // Update form state
+    setForm((f) => ({
+      ...f,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+
+    // Reset error only for this field (and global error)
+    setErrors((prev) => ({ ...prev, [name]: "" }));
+    setApiError("");
   };
 
+  // --- Button handler for userType --- //
+  const handleUserTypeSelect = (type) => {
+    setForm((prev) => ({ ...prev, userType: type }));
+    setErrors((prev) => ({ ...prev, userType: "" }));
+    setApiError("");
+  };
+
+  // --- Validate the form using Yup --- //
+  const validate = async () => {
+    try {
+      await validationSchema.validate(form, { abortEarly: false });
+      setErrors(initialErrors);
+      return true;
+    } catch (err) {
+      if (err.inner && Array.isArray(err.inner)) {
+        // Compose errors by field
+        const errorMap = { ...initialErrors };
+        err.inner.forEach((e) => {
+          if (e.path && !errorMap[e.path]) errorMap[e.path] = e.message;
+        });
+        setErrors(errorMap);
+      }
+      return false;
+    }
+  };
+
+  // --- On submit --- //
   const handleSubmit = async (e) => {
     e.preventDefault();
     setApiError("");
-    if (!validate()) return;
+    const isValid = await validate();
+    if (!isValid) return;
+
     setSubmitting(true);
     try {
-      const name = fullName.trim();
-      const type = userType === "buyer" ? "buyer" : "seller";
+      const name = form.fullName.trim();
+      const type = form.userType === "buyer" ? "buyer" : "seller";
       const username = name.toLowerCase().replace(/\s+/g, "");
+      
       const data = await registerUser({
         name,
-        email: email.trim(),
-        password,
-        confirmPassword,
-        role: type,
-        username: username || email.trim().toLowerCase().split("@")[0],
-        termsAccepted: agreeTerms,
+        email: form.email.trim(),
+        password: form.password,
+        confirmPassword: form.confirmPassword,
+        userType: type,
+        username: username || form.email.trim().toLowerCase().split("@")[0],
+        termsAccepted: form.agreeTerms,
       });
+      
       setAuthSession(data.token, data.user);
       showToast(REGISTER_SUCCESS);
       const path = type === "buyer" ? "/buyer/dashboard" : "/seller/dashboard";
@@ -122,17 +179,18 @@ function Register() {
       const rawMessage = err instanceof Error ? err.message : "Registration failed.";
       setApiError(getUserFriendlyMessage(rawMessage));
       if (err.details && Array.isArray(err.details)) {
-        const next = { ...initialErrors };
+        const nextErrs = { ...initialErrors };
         err.details.forEach((d) => {
           const field = d.field;
           const friendlyMsg = getUserFriendlyMessage(d.message || "", field);
-          if (field === "name") next.fullName = friendlyMsg;
-          else if (field === "email") next.email = friendlyMsg;
-          else if (field === "password") next.password = friendlyMsg;
-          else if (field === "confirmPassword") next.confirmPassword = friendlyMsg;
-          else if (field === "role") next.userType = friendlyMsg;
+          if (field === "name") nextErrs.fullName = friendlyMsg;
+          else if (field === "email") nextErrs.email = friendlyMsg;
+          else if (field === "password") nextErrs.password = friendlyMsg;
+          else if (field === "confirmPassword") nextErrs.confirmPassword = friendlyMsg;
+          else if (field === "role") nextErrs.userType = friendlyMsg;
+          else if (field === "agreeTerms" || field === "termsAccepted") nextErrs.agreeTerms = friendlyMsg;
         });
-        setErrors((prev) => ({ ...prev, ...next }));
+        setErrors((prev) => ({ ...prev, ...nextErrs }));
       }
     } finally {
       setSubmitting(false);
@@ -145,176 +203,176 @@ function Register() {
         <div className="auth-card-container">
           <div className="register-page-left">
             <Link to="/" className="register-logo">
-          <img src={ecoLoopLogo} alt="EcoLoop" />
-        </Link>
-        <div className="register-hero">
-          <h1 className="register-headline">Turn Waste into Opportunity</h1>
-          <p className="register-desc">
-            Connect, trade, and grow sustainably with verified eco-businesses. Join the world's most trusted circular economy marketplace.
-          </p>
-        </div>
-        <p className="register-footer">
-          © 2026 EcoLoop Inc. • <Link to="/privacy">Privacy Policy</Link>
-        </p>
+              <img src={ecoLoopLogo} alt="EcoLoop" />
+            </Link>
+            <div className="register-hero">
+              <h1 className="register-headline">Turn Waste into Opportunity</h1>
+              <p className="register-desc">
+                Connect, trade, and grow sustainably with verified eco-businesses. Join the world's most trusted circular economy marketplace.
+              </p>
+            </div>
+            <p className="register-footer">
+              © 2026 EcoLoop Inc. • <Link to="/privacy">Privacy Policy</Link>
+            </p>
           </div>
         </div>
 
         <div className="auth-card-container">
           <div className="register-page-right">
             <div className="register-card">
-          <h2 className="register-card-title">Create Account</h2>
-          <p className="register-card-subtitle">Join EcoLoop today</p>
+              <h2 className="register-card-title">Create Account</h2>
+              <p className="register-card-subtitle">Join EcoLoop today</p>
 
-          <form className="register-form" onSubmit={handleSubmit} noValidate>
-            {(Object.values(errors).some(Boolean) || apiError) && (
-              <div className="register-form-errors" role="alert">
-                {apiError || "Please correct the errors below and try again."}
-              </div>
-            )}
-            <label className="register-field">
-              <span className="register-field-label">Full Name</span>
-              <span className="register-input-wrap">
-                <span className="register-input-icon" aria-hidden="true"><IconPerson /></span>
-                <input
-                  type="text"
-                  name="fullName"
-                  placeholder="John Doe"
-                  value={fullName}
-                  onChange={(e) => { setFullName(e.target.value); setErrors((err) => ({ ...err, fullName: "" })); setApiError(""); }}
-                  aria-invalid={!!errors.fullName}
-                  aria-describedby={errors.fullName ? "register-fullName-error" : undefined}
-                />
-              </span>
-              {errors.fullName && <span id="register-fullName-error" className="register-field-error">{errors.fullName}</span>}
-            </label>
+              <form className="register-form" onSubmit={handleSubmit} noValidate>
+                {(Object.values(errors).some(Boolean) || apiError) && (
+                  <div className="register-form-errors" role="alert">
+                    {apiError || "Please correct the errors below and try again."}
+                  </div>
+                )}
+                <label className="register-field">
+                  <span className="register-field-label">Full Name</span>
+                  <span className="register-input-wrap">
+                    <span className="register-input-icon" aria-hidden="true"><IconPerson /></span>
+                    <input
+                      type="text"
+                      name="fullName"
+                      placeholder="John Doe"
+                      value={form.fullName}
+                      onChange={handleInputChange}
+                      aria-invalid={!!errors.fullName}
+                      aria-describedby={errors.fullName ? "register-fullName-error" : undefined}
+                    />
+                  </span>
+                  {errors.fullName && <span id="register-fullName-error" className="register-field-error">{errors.fullName}</span>}
+                </label>
 
-            <label className="register-field">
-              <span className="register-field-label">Email Address</span>
-              <span className="register-input-wrap">
-                <span className="register-input-icon" aria-hidden="true"><IconEnvelope /></span>
-                <input
-                  type="email"
-                  name="email"
-                  placeholder="john@example.com"
-                  value={email}
-                  onChange={(e) => { setEmail(e.target.value); setErrors((err) => ({ ...err, email: "" })); }}
-                  aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? "register-email-error" : undefined}
-                />
-              </span>
-              {errors.email && <span id="register-email-error" className="register-field-error">{errors.email}</span>}
-            </label>
+                <label className="register-field">
+                  <span className="register-field-label">Email Address</span>
+                  <span className="register-input-wrap">
+                    <span className="register-input-icon" aria-hidden="true"><IconEnvelope /></span>
+                    <input
+                      type="email"
+                      name="email"
+                      placeholder="john@example.com"
+                      value={form.email}
+                      onChange={handleInputChange}
+                      aria-invalid={!!errors.email}
+                      aria-describedby={errors.email ? "register-email-error" : undefined}
+                    />
+                  </span>
+                  {errors.email && <span id="register-email-error" className="register-field-error">{errors.email}</span>}
+                </label>
 
-            <div className="register-field">
-              <span className="register-field-label">I am a...</span>
-              <div className="register-type-toggle">
-                <button
-                  type="button"
-                  className={`register-type-btn ${userType === "buyer" ? "register-type-btn-active" : ""}`}
-                  onClick={() => { setUserType("buyer"); setErrors((err) => ({ ...err, userType: "" })); }}
-                >
-                  Buyer
+                <div className="register-field">
+                  <span className="register-field-label">I am a...</span>
+                  <div className="register-type-toggle">
+                    <button
+                      type="button"
+                      className={`register-type-btn ${form.userType === "buyer" ? "register-type-btn-active" : ""}`}
+                      onClick={() => handleUserTypeSelect("buyer")}
+                    >
+                      Buyer
+                    </button>
+                    <button
+                      type="button"
+                      className={`register-type-btn ${form.userType === "seller" ? "register-type-btn-active" : ""}`}
+                      onClick={() => handleUserTypeSelect("seller")}
+                    >
+                      Seller/Producer
+                    </button>
+                  </div>
+                  {errors.userType && <span className="register-field-error">{errors.userType}</span>}
+                </div>
+
+                <div className="register-field">
+                  <span className="register-field-label">Password</span>
+                  <p className="register-password-hint" aria-live="polite">
+                    Must include: a capital letter, a lowercase letter, and a special character (e.g. ! @ # $).
+                  </p>
+                  <span className="register-input-wrap">
+                    <button
+                      type="button"
+                      className="register-password-toggle"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setShowPassword((p) => !p);
+                      }}
+                      title={showPassword ? "Hide password" : "Show password"}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? <IconLockOpen /> : <IconLock />}
+                    </button>
+                    <input
+                      id="register-password"
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      placeholder="••••••••"
+                      autoComplete="new-password"
+                      value={form.password}
+                      onChange={handleInputChange}
+                      aria-invalid={!!errors.password}
+                      aria-describedby={errors.password ? "register-password-error" : undefined}
+                    />
+                  </span>
+                  {errors.password && <span id="register-password-error" className="register-field-error">{errors.password}</span>}
+                </div>
+
+                <div className="register-field">
+                  <span className="register-field-label">Confirm Password</span>
+                  <span className="register-input-wrap">
+                    <button
+                      type="button"
+                      className="register-password-toggle"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setShowConfirmPassword((p) => !p);
+                      }}
+                      title={showConfirmPassword ? "Hide password" : "Show password"}
+                      aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                    >
+                      {showConfirmPassword ? <IconLockOpen /> : <IconLock />}
+                    </button>
+                    <input
+                      id="register-confirm-password"
+                      type={showConfirmPassword ? "text" : "password"}
+                      name="confirmPassword"
+                      placeholder="••••••••"
+                      autoComplete="new-password"
+                      value={form.confirmPassword}
+                      onChange={handleInputChange}
+                      aria-invalid={!!errors.confirmPassword}
+                      aria-describedby={errors.confirmPassword ? "register-confirmPassword-error" : undefined}
+                    />
+                  </span>
+                  {errors.confirmPassword && <span id="register-confirmPassword-error" className="register-field-error">{errors.confirmPassword}</span>}
+                </div>
+
+                <label className="register-field register-terms-wrap">
+                  <input
+                    type="checkbox"
+                    name="agreeTerms"
+                    className="register-terms-checkbox"
+                    aria-describedby="register-terms-desc"
+                    checked={form.agreeTerms}
+                    onChange={handleInputChange}
+                    aria-invalid={!!errors.agreeTerms}
+                  />
+                  <span id="register-terms-desc" className="register-terms-label">
+                    I agree to the <Link to="/terms" className="register-terms-link">Terms and Conditions</Link>
+                  </span>
+                </label>
+                {errors.agreeTerms && <span className="register-field-error register-field-error-checkbox">{errors.agreeTerms}</span>}
+
+                <button type="submit" className="register-submit" disabled={submitting}>
+                  {submitting ? "Creating account…" : "Create Account"}
                 </button>
-                <button
-                  type="button"
-                  className={`register-type-btn ${userType === "seller" ? "register-type-btn-active" : ""}`}
-                  onClick={() => { setUserType("seller"); setErrors((err) => ({ ...err, userType: "" })); }}
-                >
-                  Seller/Producer
-                </button>
-              </div>
-              {errors.userType && <span className="register-field-error">{errors.userType}</span>}
-            </div>
+              </form>
 
-            <div className="register-field">
-              <span className="register-field-label">Password</span>
-              <p className="register-password-hint" aria-live="polite">
-                Must include: a capital letter, a lowercase letter, and a special character (e.g. ! @ # $).
+              <p className="register-signin">
+                Already have an account? <Link to="/login" className="register-signin-link">Sign In</Link>
               </p>
-              <span className="register-input-wrap">
-                <button
-                  type="button"
-                  className="register-password-toggle"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setShowPassword((p) => !p);
-                  }}
-                  title={showPassword ? "Hide password" : "Show password"}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? <IconLockOpen /> : <IconLock />}
-                </button>
-                <input
-                  id="register-password"
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  placeholder="••••••••"
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => { setPassword(e.target.value); setErrors((err) => ({ ...err, password: "" })); }}
-                  aria-invalid={!!errors.password}
-                  aria-describedby={errors.password ? "register-password-error" : undefined}
-                />
-              </span>
-              {errors.password && <span id="register-password-error" className="register-field-error">{errors.password}</span>}
-            </div>
-
-            <div className="register-field">
-              <span className="register-field-label">Confirm Password</span>
-              <span className="register-input-wrap">
-                <button
-                  type="button"
-                  className="register-password-toggle"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setShowConfirmPassword((p) => !p);
-                  }}
-                  title={showConfirmPassword ? "Hide password" : "Show password"}
-                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                >
-                  {showConfirmPassword ? <IconLockOpen /> : <IconLock />}
-                </button>
-                <input
-                  id="register-confirm-password"
-                  type={showConfirmPassword ? "text" : "password"}
-                  name="confirmPassword"
-                  placeholder="••••••••"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => { setConfirmPassword(e.target.value); setErrors((err) => ({ ...err, confirmPassword: "" })); }}
-                  aria-invalid={!!errors.confirmPassword}
-                  aria-describedby={errors.confirmPassword ? "register-confirmPassword-error" : undefined}
-                />
-              </span>
-              {errors.confirmPassword && <span id="register-confirmPassword-error" className="register-field-error">{errors.confirmPassword}</span>}
-            </div>
-
-            <label className="register-field register-terms-wrap">
-              <input
-                type="checkbox"
-                name="agreeTerms"
-                className="register-terms-checkbox"
-                aria-describedby="register-terms-desc"
-                checked={agreeTerms}
-                onChange={(e) => { setAgreeTerms(e.target.checked); setErrors((err) => ({ ...err, agreeTerms: "" })); }}
-                aria-invalid={!!errors.agreeTerms}
-              />
-              <span id="register-terms-desc" className="register-terms-label">
-                I agree to the <Link to="/terms" className="register-terms-link">Terms and Conditions</Link>
-              </span>
-            </label>
-            {errors.agreeTerms && <span className="register-field-error register-field-error-checkbox">{errors.agreeTerms}</span>}
-
-            <button type="submit" className="register-submit" disabled={submitting}>
-              {submitting ? "Creating account…" : "Create Account"}
-            </button>
-          </form>
-
-          <p className="register-signin">
-            Already have an account? <Link to="/login" className="register-signin-link">Sign In</Link>
-          </p>
             </div>
           </div>
         </div>

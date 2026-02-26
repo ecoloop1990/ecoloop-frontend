@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import cardImg from "../assets/img2.svg";
+import withAuthCheck from "./AuthCheckHoc";
 
 const HERO_STATS_FALLBACK = {
   tonsRecycled: 2500,
@@ -64,10 +65,9 @@ function LandingPageCard1() {
           your metal scraps, plastic remnants, and wood offcuts into valuable
           resources while reducing environmental impact.
         </p>
-        <div className="hero-cta">
-          <Link to="/register" className="btn btn-primary">Get Started</Link>
-          <Link to="/register" className="btn btn-outline-light">Sign up</Link>
-        </div>
+    
+        <NavButton />
+
         <div className="hero-stats">
           <button
             type="button"
@@ -101,5 +101,13 @@ function LandingPageCard1() {
     </section>
   );
 }
+
+
+const NavButton = withAuthCheck(() => {
+  return <div className="hero-cta">
+    <Link to="/register" className="btn btn-primary">Get Started</Link>
+    <Link to="/register" className="btn btn-outline-light">Sign up</Link>
+  </div>
+}, false)
 
 export default LandingPageCard1;
