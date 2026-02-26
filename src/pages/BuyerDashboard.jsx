@@ -60,6 +60,35 @@ function Stars({ value }) {
   );
 }
 
+/** Parse quantity string from pickups (e.g. "1200 kg", "2.4 Tons") to tons. */
+function quantityToTons(qtyStr) {
+  if (!qtyStr || typeof qtyStr !== "string") return 0;
+  const s = qtyStr.trim().toLowerCase();
+  const num = parseFloat(s.replace(/[^0-9.]/g, "")) || 0;
+  if (s.includes("ton")) return num;
+  if (s.includes("kg")) return num / 1000;
+  return num;
+}
+
+const CO2_KG_PER_TON = 500;
+const PULSE_BARS_DEFAULT = [40, 55, 45, 65, 70, 80, 82];
+
+function getPulseBarsFromPickups(pickups) {
+  const withTons = pickups.map((p) => ({ ...p, quantityNum: quantityToTons(p.quantity) }));
+  const total = withTons.reduce((sum, p) => sum + p.quantityNum, 0);
+  if (total <= 0) return PULSE_BARS_DEFAULT;
+  const bars = withTons.slice(0, 7).map((p) => (p.quantityNum / total) * 100);
+  while (bars.length < 7) bars.push(0);
+  return bars.slice(0, 7);
+}
+
+function computeBuyerPulseMetrics(pickups) {
+  const totalTons = pickups.reduce((sum, p) => sum + quantityToTons(p.quantity), 0);
+  const co2SavedKg = totalTons * CO2_KG_PER_TON;
+  const greenScore = totalTons <= 0 ? 0 : Math.min(100, Math.round(40 + Math.min(totalTons, 10) * 5 + Math.min(co2SavedKg / 1000, 5) * 4));
+  return { totalTons, co2SavedKg, greenScore };
+}
+
 const PENDING_PICKUPS = [
   { material: "Industrial Polyethylene (HDPE)", quantity: "1200 kg", seller: "GreenTech Manufacturing", rating: 4.5, location: "Tondo, Manila - 3.5 km" },
   { material: "Scrap Aluminum Mix", quantity: "900 kg", seller: "Metro Metals Corp", rating: 4.0, location: "Quezon - 5.8 km" },
@@ -97,6 +126,8 @@ export default function BuyerDashboard() {
   const filteredPickups = PENDING_PICKUPS.filter((row) =>
     matchesSearch(searchQuery, row.material, row.quantity, row.seller, row.location)
   );
+  const pulseMetrics = computeBuyerPulseMetrics(PENDING_PICKUPS);
+  const pulseBars = getPulseBarsFromPickups(PENDING_PICKUPS);
   const filteredRecommended = RECOMMENDED.filter((item) =>
     matchesSearch(searchQuery, item.title, item.qty, item.price, item.seller, item.location, item.co2)
   );
@@ -285,18 +316,28 @@ export default function BuyerDashboard() {
           <div className="buyer-right-col">
             <div id="sustainability" className="buyer-pulse-card">
               <h4 className="buyer-pulse-title"><IconLeaf /> Sustainability Pulse</h4>
-              <div className="buyer-pulse-value">850 <span className="buyer-pulse-unit">kg</span></div>
-              <div className="buyer-pulse-label">SAVED THIS MONTH</div>
-              <div className="buyer-pulse-desc">18.7 tons from landfill</div>
+              <div className="buyer-pulse-value">
+                {pulseMetrics.co2SavedKg >= 1000
+                  ? (pulseMetrics.co2SavedKg / 1000).toFixed(1) + " t"
+                  : Math.round(pulseMetrics.co2SavedKg) + " kg"}
+                <span className="buyer-pulse-unit"> CO₂ saved</span>
+              </div>
+              <div className="buyer-pulse-label">FROM PURCHASES</div>
+              <div className="buyer-pulse-desc">
+                {pulseMetrics.totalTons >= 1
+                  ? pulseMetrics.totalTons.toFixed(1) + " tons"
+                  : (pulseMetrics.totalTons * 1000).toFixed(0) + " kg"}{" "}
+                from landfill (items you bought)
+              </div>
               <div className="buyer-pulse-score-label">GREEN SCORE</div>
-              <div className="buyer-pulse-score-value">82</div>
+              <div className="buyer-pulse-score-value">{pulseMetrics.greenScore}</div>
               <div className="buyer-pulse-score-bar">
-                <div className="buyer-pulse-score-fill" style={{ width: "82%" }} />
+                <div className="buyer-pulse-score-fill" style={{ width: `${pulseMetrics.greenScore}%` }} />
               </div>
               <div className="buyer-pulse-chart">
                 <div className="buyer-pulse-chart-bars">
-                  {[40, 55, 45, 65, 70, 80, 82].map((h, i) => (
-                    <div key={i} className="buyer-pulse-chart-bar" style={{ height: `${h}%` }} />
+                  {pulseBars.map((h, i) => (
+                    <div key={i} className="buyer-pulse-chart-bar" style={{ height: `${Math.max(h, 4)}%` }} title={`${h.toFixed(0)}%`} />
                   ))}
                 </div>
                 <div className="buyer-pulse-chart-labels">

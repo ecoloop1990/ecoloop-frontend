@@ -7078,6 +7078,7 @@ button.producer-metric-card:hover {
   text-decoration: none;
   border-radius: 8px;
   transition: background 0.2s, color 0.2s;
+  cursor: pointer;
 }
 
 .buyer-nav-item:hover {
