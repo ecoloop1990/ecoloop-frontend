@@ -54,6 +54,10 @@ export function getFriendlyMessage(status, rawMessage = "", context = "") {
   if (msg.includes("timeout") || msg.includes("timed out")) {
     return "The request took too long. Please check your connection and try again.";
   }
+  if (msg.includes("valid session") || msg.includes("did not return")) {
+    return rawMessage && rawMessage.length < 200 ? rawMessage : "The server did not return a valid session. Please try again or contact support.";
+  }
+  if (s === 502) return SERVER_ERROR;
   if (context === "email" || context === "password") {
     return INVALID_INPUT;
   }

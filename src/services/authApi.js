@@ -67,7 +67,13 @@ export async function loginUser(payload) {
     body: JSON.stringify(body),
   });
 
-  const data = await res.json().catch(() => ({}));
+  let data;
+  try {
+    const text = await res.text();
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = {};
+  }
 
   if (!res.ok) {
     const details = Array.isArray(data.details) ? data.details : [];
@@ -79,13 +85,13 @@ export async function loginUser(payload) {
     throw err;
   }
 
-  const token = data.token ?? data.accessToken;
-  if (!token || !data.user) {
-    const raw = data.error || data.message || "Invalid response";
-    const err = new Error(getFriendlyMessage(401, raw, "login"));
-    err.status = 401;
+  const token = data.token ?? data.accessToken ?? data.jwt ?? data.Token ?? data.access_token;
+  const user = data.user ?? data.User ?? data.data?.user ?? data.data?.userProfile;
+  if (!token || !user) {
+    const err = new Error("The server did not return a valid session. Please try again or contact support.");
+    err.status = 502;
     throw err;
   }
 
-  return data;
+  return { ...data, token, user };
 }
