@@ -74,19 +74,21 @@ const CO2_KG_PER_TON = 500;
 const PULSE_BARS_DEFAULT = [40, 55, 45, 65, 70, 80, 82];
 
 function getPulseBarsFromPickups(pickups) {
-  const withTons = pickups.map((p) => ({ ...p, quantityNum: quantityToTons(p.quantity) }));
-  const total = withTons.reduce((sum, p) => sum + p.quantityNum, 0);
-  if (total <= 0) return PULSE_BARS_DEFAULT;
-  const bars = withTons.slice(0, 7).map((p) => (p.quantityNum / total) * 100);
+  const list = Array.isArray(pickups) ? pickups : [];
+  const withTons = list.map((p) => ({ ...p, quantityNum: quantityToTons(p && p.quantity) }));
+  const total = withTons.reduce((sum, p) => sum + (p.quantityNum || 0), 0);
+  if (total <= 0 || !Number.isFinite(total)) return PULSE_BARS_DEFAULT;
+  const bars = withTons.slice(0, 7).map((p) => ((p.quantityNum || 0) / total) * 100);
   while (bars.length < 7) bars.push(0);
   return bars.slice(0, 7);
 }
 
 function computeBuyerPulseMetrics(pickups) {
-  const totalTons = pickups.reduce((sum, p) => sum + quantityToTons(p.quantity), 0);
-  const co2SavedKg = totalTons * CO2_KG_PER_TON;
-  const greenScore = totalTons <= 0 ? 0 : Math.min(100, Math.round(40 + Math.min(totalTons, 10) * 5 + Math.min(co2SavedKg / 1000, 5) * 4));
-  return { totalTons, co2SavedKg, greenScore };
+  const list = Array.isArray(pickups) ? pickups : [];
+  const totalTons = list.reduce((sum, p) => sum + quantityToTons(p && p.quantity), 0);
+  const co2SavedKg = Number(totalTons) * CO2_KG_PER_TON;
+  const greenScore = totalTons <= 0 ? 0 : Math.min(100, Math.max(0, Math.round(40 + Math.min(totalTons, 10) * 5 + Math.min(co2SavedKg / 1000, 5) * 4)));
+  return { totalTons: Number(totalTons) || 0, co2SavedKg: Number(co2SavedKg) || 0, greenScore };
 }
 
 const PENDING_PICKUPS = [
@@ -332,12 +334,12 @@ export default function BuyerDashboard() {
               <div className="buyer-pulse-score-label">GREEN SCORE</div>
               <div className="buyer-pulse-score-value">{pulseMetrics.greenScore}</div>
               <div className="buyer-pulse-score-bar">
-                <div className="buyer-pulse-score-fill" style={{ width: `${pulseMetrics.greenScore}%` }} />
+                <div className="buyer-pulse-score-fill" style={{ width: `${Math.min(100, Math.max(0, pulseMetrics.greenScore))}%` }} />
               </div>
               <div className="buyer-pulse-chart">
                 <div className="buyer-pulse-chart-bars">
-                  {pulseBars.map((h, i) => (
-                    <div key={i} className="buyer-pulse-chart-bar" style={{ height: `${Math.max(h, 4)}%` }} title={`${h.toFixed(0)}%`} />
+                  {(pulseBars || PULSE_BARS_DEFAULT).map((h, i) => (
+                    <div key={i} className="buyer-pulse-chart-bar" style={{ height: `${Math.max(Number(h) || 0, 4)}%` }} title={`${(Number(h) || 0).toFixed(0)}%`} />
                   ))}
                 </div>
                 <div className="buyer-pulse-chart-labels">
@@ -435,20 +437,21 @@ export default function BuyerDashboard() {
                 </p>
               ) : (
                 filteredComparison.map((m, i) => (
-                <div key={i} className="buyer-comparison-row">
-                  <span className="buyer-comparison-name">{m.name}</span>
-                  <div className="buyer-comparison-bars">
-                    <div className="buyer-comparison-bar-wrap">
-                      <div className="buyer-comparison-bar buyer-comparison-recycled" style={{ width: `${(m.recycled / 80) * 100}%` }} />
-                      <span className="buyer-comparison-val">{m.recycled} P/kg</span>
-                    </div>
-                    <div className="buyer-comparison-bar-wrap">
-                      <div className="buyer-comparison-bar buyer-comparison-virgin" style={{ width: `${(m.virgin / 80) * 100}%` }} />
-                      <span className="buyer-comparison-val">{m.virgin} P/kg</span>
+                  <div key={i} className="buyer-comparison-row">
+                    <span className="buyer-comparison-name">{m.name}</span>
+                    <div className="buyer-comparison-bars">
+                      <div className="buyer-comparison-bar-wrap">
+                        <div className="buyer-comparison-bar buyer-comparison-recycled" style={{ width: `${(m.recycled / 80) * 100}%` }} />
+                        <span className="buyer-comparison-val">{m.recycled} P/kg</span>
+                      </div>
+                      <div className="buyer-comparison-bar-wrap">
+                        <div className="buyer-comparison-bar buyer-comparison-virgin" style={{ width: `${(m.virgin / 80) * 100}%` }} />
+                        <span className="buyer-comparison-val">{m.virgin} P/kg</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
             <div className="buyer-comparison-legend">
               <span><span className="buyer-legend-dot buyer-legend-green" /> Recycled P/kg</span>
