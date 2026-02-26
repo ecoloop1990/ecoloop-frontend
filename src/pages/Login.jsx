@@ -62,7 +62,7 @@ function Login() {
       }
       setAuthSession(token, data.user);
       showToast(LOGIN_SUCCESS);
-      const role = data.user?.role === "buyer" ? "buyer" : "seller";
+      const role = (data.user?.userType || data.user?.role) === "buyer" ? "buyer" : "seller";
       const path = role === "buyer" ? "/buyer/dashboard" : "/seller/dashboard";
       setTimeout(() => navigate(path), 600);
     } catch (err) {
