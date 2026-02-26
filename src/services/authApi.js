@@ -49,9 +49,12 @@ export async function registerUser(payload) {
 
 /**
  * Login via backend.
+ * Backend contract (so Network tab shows correct status):
+ * - Correct credentials: respond 200 with { token, user, message }. CORS must allow frontend origin so the response is readable.
+ * - Wrong credentials: respond 401 (not 200) with e.g. { error: "Invalid email or password" }. Then failed attempts show as 401 in Network tab.
  * @param {{ email: string, password: string }} payload
- * @returns {Promise<{ message: string, user: { id: string, name: string, email: string, role: string, username: string, createdAt?: string, updatedAt?: string }, token: string }>}
- * @throws {Error} with .details for validation errors
+ * @returns {Promise<{ message: string, user: object, token: string }>}
+ * @throws {Error} on 4xx/5xx or when 200 response has no token/user
  */
 export async function loginUser(payload) {
   const base = getApiBaseUrl();
@@ -68,10 +71,12 @@ export async function loginUser(payload) {
   });
 
   let data = {};
+  let rawText = "";
+  const isOpaque = res.type === "opaque";
   try {
-    const text = await res.text();
-    if (text && text.trim()) {
-      const cleaned = text.trim().replace(/^\uFEFF/, "");
+    rawText = await res.text();
+    if (rawText && rawText.trim()) {
+      const cleaned = rawText.trim().replace(/^\uFEFF/, "");
       data = JSON.parse(cleaned);
     }
   } catch {
@@ -97,7 +102,9 @@ export async function loginUser(payload) {
     data.data?.token ??
     data.data?.accessToken ??
     data.result?.token ??
-    data.body?.token;
+    data.body?.token ??
+    data.payload?.token ??
+    data.response?.token;
   let user =
     data.user ??
     data.User ??
@@ -105,13 +112,21 @@ export async function loginUser(payload) {
     data.data?.User ??
     data.data?.userProfile ??
     data.result?.user ??
-    data.body?.user;
+    data.body?.user ??
+    data.payload?.user ??
+    data.response?.user;
   if (user && Array.isArray(user)) user = user[0];
   if (typeof user === "object" && user !== null && !user.email && user.data) user = user.data;
   const tokenFinal = token || (typeof user === "object" && user && (user.token || user.accessToken));
 
   if (!tokenFinal || !user || typeof user !== "object") {
-    const err = new Error("The server did not return a valid session. Please try again or contact support.");
+    const keys = typeof data === "object" && data !== null ? Object.keys(data) : [];
+    const isEmpty = keys.length === 0 && !rawText.trim();
+    const isCorsBlock = isOpaque || isEmpty;
+    const msg = isCorsBlock
+      ? "Login got 200 but the app could not read the response (CORS). Your backend must allow your frontend origin: add Access-Control-Allow-Origin with your frontend URL (e.g. https://your-app.onrender.com or http://localhost:5173)."
+      : "The server did not return a valid session. Please try again or contact support.";
+    const err = new Error(msg);
     err.status = 502;
     throw err;
   }

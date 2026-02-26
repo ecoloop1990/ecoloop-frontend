@@ -57,6 +57,9 @@ export function getFriendlyMessage(status, rawMessage = "", context = "") {
   if (msg.includes("valid session") || msg.includes("did not return")) {
     return rawMessage && rawMessage.length < 200 ? rawMessage : "The server did not return a valid session. Please try again or contact support.";
   }
+  if (msg.includes("cors") || msg.includes("access-control") || msg.includes("could not read the response") || msg.includes("allow your frontend origin")) {
+    return rawMessage && rawMessage.length < 500 ? rawMessage : SERVER_ERROR;
+  }
   if (s === 502) return SERVER_ERROR;
   if (context === "email" || context === "password") {
     return INVALID_INPUT;

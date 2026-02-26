@@ -2,7 +2,7 @@
  * Backend API base URL. Used by auth, listings, transactions, scan.
  * Set VITE_SCAN_API_URL in .env for local dev; production build falls back to this URL so Render works without env.
  */
-const DEFAULT_API_URL = "https://ecoloop-backend.onrender.com";
+const DEFAULT_API_URL = "https://ecoloop-backend-1rqo.onrender.com";
 
 export function getApiBaseUrl() {
   const fromEnv =
