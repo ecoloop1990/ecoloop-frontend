@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
+import NotificationsBell from "../components/NotificationsBell";
 
 const IconGrid = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -144,9 +145,7 @@ export default function CreateListing() {
             <span className="breadcrumb-current">Upload</span>
           </nav>
           <div className="seller-topbar-right">
-            <button type="button" className="seller-topbar-icon-btn" aria-label="Notifications">
-              <IconBell />
-            </button>
+            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>

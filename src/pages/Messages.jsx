@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
+import NotificationsBell from "../components/NotificationsBell";
 import { getListings } from "../services/listingsApi";
 import { getProducerLevelFromListings } from "../utils/producerLevel";
 import { getConversationsForProducer } from "../utils/contactMessages";
@@ -216,9 +217,7 @@ export default function Messages() {
             <span className="breadcrumb-current">Messages</span>
           </nav>
           <div className="seller-topbar-right">
-            <button type="button" className="seller-topbar-icon-btn" aria-label="Notifications">
-              <IconBell />
-            </button>
+            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>

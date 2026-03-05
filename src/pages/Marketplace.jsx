@@ -2,12 +2,14 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
+import NotificationsBell from "../components/NotificationsBell";
 import imgHDPE from "../assets/services/hdpe.png";
 import { useToast } from "../contexts/ToastContext";
 import { MESSAGE_SENT } from "../utils/successMessages";
 import { sendContactMessage } from "../utils/contactMessages";
 import { getListings } from "../services/listingsApi";
 import { saveBuyerSearch, saveBuyerListingClick } from "../utils/buyerBehavior";
+import { getAuthUser } from "../utils/auth";
 
 function getFullNameAndInitials() {
   const fullName = typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "User") : "User";
@@ -197,6 +199,9 @@ const LISTINGS = [
 
 export default function Marketplace() {
   const { fullName, initials } = getFullNameAndInitials();
+  const user = getAuthUser();
+  const userTypeRaw = (user?.userType ?? user?.role ?? "").toString().toLowerCase();
+  const isBuyer = userTypeRaw === "buyer";
   const showToast = useToast();
   const [contactModal, setContactModal] = useState(null);
   const [contactMessage, setContactMessage] = useState("");
@@ -285,24 +290,43 @@ export default function Marketplace() {
           <img src={ecoLoopLogo} alt="Eco loop" />
         </Link>
         <nav className="marketplace-sidebar-nav">
-          <Link to="/seller/dashboard" className="marketplace-nav-item">
-            <IconGrid /> <span>Dashboard</span>
-          </Link>
-          <Link to="/seller/create-listing" className="marketplace-nav-item">
-            <IconPlusSquare /> <span>Create Listing</span>
-          </Link>
-          <Link to="/seller/inventory" className="marketplace-nav-item">
-            <IconBox /> <span>Inventory</span>
-          </Link>
-          <Link to="/marketplace" className="marketplace-nav-item marketplace-nav-item-active">
-            <IconShoppingBag /> <span>Marketplace</span>
-          </Link>
-          <Link to="/seller/orders" className="marketplace-nav-item">
-            <IconCart /> <span>Orders</span>
-          </Link>
+          {isBuyer ? (
+            <>
+              <Link to="/buyer/dashboard" className="marketplace-nav-item">
+                <IconGrid /> <span>Dashboard</span>
+              </Link>
+              <Link to="/marketplace" className="marketplace-nav-item marketplace-nav-item-active">
+                <IconShoppingBag /> <span>Marketplace</span>
+              </Link>
+              <Link to="/buyer/orders" className="marketplace-nav-item">
+                <IconCart /> <span>Orders</span>
+              </Link>
+              <Link to="/buyer/messages" className="marketplace-nav-item">
+                <IconBell /> <span>Messages</span>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/seller/dashboard" className="marketplace-nav-item">
+                <IconGrid /> <span>Dashboard</span>
+              </Link>
+              <Link to="/seller/create-listing" className="marketplace-nav-item">
+                <IconPlusSquare /> <span>Create Listing</span>
+              </Link>
+              <Link to="/seller/inventory" className="marketplace-nav-item">
+                <IconBox /> <span>Inventory</span>
+              </Link>
+              <Link to="/marketplace" className="marketplace-nav-item marketplace-nav-item-active">
+                <IconShoppingBag /> <span>Marketplace</span>
+              </Link>
+              <Link to="/seller/orders" className="marketplace-nav-item">
+                <IconCart /> <span>Orders</span>
+              </Link>
+            </>
+          )}
         </nav>
         <div className="marketplace-sidebar-footer">
-          <Link to="/seller/account" className="marketplace-nav-item">
+          <Link to={isBuyer ? "/buyer/account" : "/seller/account"} className="marketplace-nav-item">
             <IconUserGear /> <span>Account Settings</span>
           </Link>
         </div>
@@ -314,13 +338,11 @@ export default function Marketplace() {
             <span className="breadcrumb-current">Marketplace</span>
           </nav>
           <div className="seller-topbar-right">
-            <button type="button" className="seller-topbar-icon-btn" aria-label="Notifications">
-              <IconBell />
-            </button>
+            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>
-            <AvatarMenu accountPath="/seller/account" variant="seller-topbar" />
+            <AvatarMenu accountPath={isBuyer ? "/buyer/account" : "/seller/account"} variant="seller-topbar" />
           </div>
         </header>
 

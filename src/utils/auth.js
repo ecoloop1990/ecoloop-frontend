@@ -7,13 +7,24 @@
 const TOKEN_KEY = "ecoloop_token";
 const USER_KEY = "ecoloop_user";
 
-/** Store auth after successful register or login (backend API). */
+/**
+ * Normalize role so stored user always has userType "buyer" | "seller".
+ * Uses user.role or user.userType from API; defaults to "seller" if missing.
+ */
+function normalizeUserType(user) {
+  const raw = (user?.userType ?? user?.role ?? "").toString().toLowerCase();
+  return raw === "buyer" ? "buyer" : "seller";
+}
+
+/** Store auth after successful register or login (backend API). Ensures user has userType for role-based redirects. */
 export function setAuthSession(token, user) {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
   if (user) {
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-    if (user.name) localStorage.setItem("ecoloop_fullName", user.name);
+    const userType = normalizeUserType(user);
+    const normalized = { ...user, userType, role: userType };
+    localStorage.setItem(USER_KEY, JSON.stringify(normalized));
+    if (normalized.name) localStorage.setItem("ecoloop_fullName", normalized.name);
   } else {
     localStorage.removeItem(USER_KEY);
   }

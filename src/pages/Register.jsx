@@ -117,7 +117,7 @@ function Register() {
         username: username || email.trim().toLowerCase().split("@")[0],
         termsAccepted: agreeTerms,
       });
-      setAuthSession(data.token, data.user);
+      setAuthSession(data.token, { ...data.user, userType: type, role: type });
       showToast(REGISTER_SUCCESS);
       const path = type === "buyer" ? "/buyer/dashboard" : "/seller/dashboard";
       setTimeout(() => navigate(path), 800);

@@ -60,9 +60,9 @@ function Login() {
         setError("The server did not return a valid session. Please try again or contact support.");
         return;
       }
-      setAuthSession(token, data.user);
+      const role = (data.user?.userType ?? data.user?.role ?? "") === "buyer" ? "buyer" : "seller";
+      setAuthSession(token, { ...data.user, userType: role, role });
       showToast(LOGIN_SUCCESS);
-      const role = (data.user?.userType || data.user?.role) === "buyer" ? "buyer" : "seller";
       const path = role === "buyer" ? "/buyer/dashboard" : "/seller/dashboard";
       setTimeout(() => navigate(path), 600);
     } catch (err) {
@@ -135,7 +135,7 @@ function Login() {
                 />
               </span>
               {errors.email && <span id="login-email-error" className="register-field-error">{errors.email}</span>}
-            </label>
+        </label>
 
             <div className="register-field">
               <span className="register-field-label">Password</span>

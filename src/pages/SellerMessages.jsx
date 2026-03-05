@@ -1,10 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
 import { getListings } from "../services/listingsApi";
 import { getProducerLevelFromListings } from "../utils/producerLevel";
-import { getConversationsForProducer } from "../utils/contactMessages";
+import { addMessageToConversation, getConversationsForProducer } from "../utils/contactMessages";
+import { useToast } from "../contexts/ToastContext";
+import NotificationsBell from "../components/NotificationsBell";
 
 const IconGrid = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -126,13 +128,25 @@ export default function SellerMessages() {
   const { pathname } = useLocation();
   const isProducer = true;
   const { fullName, initials } = getFullNameAndInitials();
+  const showToast = useToast();
   const [producerLevel, setProducerLevel] = useState(DEFAULT_LEVEL);
   const [selectedConvId, setSelectedConvId] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [draft, setDraft] = useState("");
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const fileInputRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   const producerConversations = useMemo(() => {
     if (!isProducer || !fullName) return [];
     return getConversationsForProducer(fullName);
   }, [isProducer, fullName]);
+
+  useEffect(() => {
+    if (!selectedConvId && producerConversations.length) {
+      setSelectedConvId(producerConversations[0].id);
+    }
+  }, [producerConversations, selectedConvId]);
 
   const selectedConv = useMemo(() => {
     if (!selectedConvId) return null;
@@ -153,7 +167,39 @@ export default function SellerMessages() {
     return () => { cancelled = true; };
   }, [isProducer]);
 
-  const conversations = producerConversations.length ? producerConversations : CONVERSATIONS;
+  const conversationsRaw = producerConversations.length ? producerConversations : CONVERSATIONS;
+  const conversations = useMemo(() => {
+    // Normalize stored conversations into the UI shape used below.
+    const list = conversationsRaw.map((c) => {
+      const msgs = Array.isArray(c.messages) ? c.messages : [];
+      const last = msgs.length ? msgs[msgs.length - 1] : null;
+      return {
+        id: c.id,
+        name: c.buyerName || c.name || "Buyer",
+        last: last?.body || c.listingTitle || c.last || "—",
+        lastMessageTime: last?.createdAt,
+        time: c.time || "",
+        unread: 0,
+        online: c.online,
+        rating: c.rating,
+        location: c.location,
+        listingTitle: c.listingTitle,
+        listingId: c.listingId,
+        messages: msgs.map((m) => ({ from: m.from === "seller" ? "me" : "them", text: m.body, time: m.createdAt })),
+      };
+    });
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((c) => String(c.name).toLowerCase().includes(q) || String(c.last).toLowerCase().includes(q) || String(c.listingTitle || "").toLowerCase().includes(q));
+  }, [conversationsRaw, searchQuery]);
+
+  const handleSend = () => {
+    if (!selectedConv || !draft.trim()) return;
+    addMessageToConversation(selectedConv.id, "seller", draft);
+    setDraft("");
+    setEmojiOpen(false);
+    showToast("Message sent.");
+  };
 
   return (
     <div className={isProducer ? "messages-layout messages-layout-producer" : "messages-layout"}>
@@ -173,11 +219,17 @@ export default function SellerMessages() {
               <Link to="/listings" className="producer-nav-item">
                 <IconList /> <span>Listings</span>
               </Link>
+              <Link to="/seller/scan" className="producer-nav-item">
+                <IconCamera /> <span>Scan</span>
+              </Link>
               <Link to="/seller/transactions" className="producer-nav-item">
                 <IconArrows /> <span>Transactions</span>
               </Link>
-              <Link to="/seller/account" className="producer-nav-item producer-nav-item-active">
+              <Link to="/seller/messages" className="producer-nav-item producer-nav-item-active">
                 <IconCheckCircle /> <span>Messages</span>
+              </Link>
+              <Link to="/seller/account" className="producer-nav-item">
+                <IconGear /> <span>Account Settings</span>
               </Link>
             </>
           ) : (
@@ -219,18 +271,21 @@ export default function SellerMessages() {
       </aside>
 
       <div className="messages-main">
-        <header className={isProducer ? "producer-topbar messages-topbar" : "buyer-topbar messages-topbar"}>
-          <div className="messages-breadcrumb">
-            <span>{isProducer ? "Producer" : "Buyer"} &gt; Messages</span>
-          </div>
-          <div className="messages-topbar-actions">
-            <button type="button" className="messages-icon-btn" aria-label="Search">
+        <header className="seller-topbar seller-topbar-gray seller-topbar-with-breadcrumb messages-topbar">
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            <Link to="/seller/dashboard">Dashboard</Link>
+            <span className="breadcrumb-sep">&gt;</span>
+            <span className="breadcrumb-current">Messages</span>
+          </nav>
+          <div className="seller-topbar-right">
+            <button type="button" className="seller-topbar-icon-btn" aria-label="Search" onClick={() => searchInputRef.current?.focus()}>
               <IconSearch />
             </button>
-            <button type="button" className="messages-icon-btn" aria-label="Notifications">
-              <IconBell />
-            </button>
-            <AvatarMenu accountPath={isProducer ? "/seller/account" : "/buyer/account"} variant={isProducer ? "seller-topbar" : "buyer-topbar"} />
+            <NotificationsBell />
+            <div className="seller-topbar-user">
+              <span className="seller-topbar-user-name">{fullName}</span>
+            </div>
+            <AvatarMenu accountPath="/seller/account" variant="seller-topbar" />
           </div>
         </header>
 
@@ -244,7 +299,14 @@ export default function SellerMessages() {
             </div>
             <div className="messages-search-wrap">
               <IconSearch />
-              <input type="search" placeholder="Search buyers, materials, or listing ID" className="messages-search-input" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                placeholder="Search buyers, materials, or listing ID"
+                className="messages-search-input"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
             </div>
             <ul className="messages-conv-list">
               {conversations.map((c) => {
@@ -351,17 +413,45 @@ export default function SellerMessages() {
                 </div>
 
                 <footer className="messages-thread-footer">
-                  <button type="button" className="messages-thread-attach-btn" aria-label="Attach file">
+                  <button type="button" className="messages-thread-attach-btn" aria-label="Attach file" onClick={() => fileInputRef.current?.click()}>
                     <IconPaperclip />
                   </button>
-                  <input type="text" className="messages-thread-input" placeholder="Write a message..." />
-                  <button type="button" className="messages-thread-emoji-btn" aria-label="Add emoji">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    style={{ display: "none" }}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        setDraft((d) => (d ? d + " " : "") + `📎 ${f.name}`);
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                  <input
+                    type="text"
+                    className="messages-thread-input"
+                    placeholder="Write a message..."
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleSend(); } }}
+                  />
+                  <button type="button" className="messages-thread-emoji-btn" aria-label="Add emoji" onClick={() => setEmojiOpen((v) => !v)}>
                     <IconSmile />
                   </button>
-                  <button type="button" className="messages-thread-send-btn" aria-label="Send message">
+                  <button type="button" className="messages-thread-send-btn" aria-label="Send message" onClick={handleSend} disabled={!draft.trim()}>
                     <IconSend />
                   </button>
                 </footer>
+                {emojiOpen && (
+                  <div className="messages-emoji-row">
+                    {["😊", "👍", "✅", "📦", "🕒"].map((e) => (
+                      <button key={e} type="button" className="messages-emoji-btn" onClick={() => setDraft((d) => d + e)}>
+                        {e}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </>
             ) : (
               <div className="messages-thread-empty">

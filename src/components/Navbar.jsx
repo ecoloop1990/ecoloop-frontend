@@ -10,7 +10,7 @@ function Navbar() {
   const handleMarketplaceClick = (e) => {
     if (isLoggedIn) return;
     e.preventDefault();
-    showToast("Please sign in or sign up to access the marketplace.");
+    showToast("Please Sign Up or Sign In to view our Marketplace");
   };
 
   return (
@@ -30,7 +30,7 @@ function Navbar() {
             tabIndex={0}
             onClick={handleMarketplaceClick}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleMarketplaceClick(e); } }}
-            aria-label="Marketplace – sign in or sign up to access"
+            aria-label="Marketplace – sign up or sign in to access"
           >
             Marketplace
           </span>

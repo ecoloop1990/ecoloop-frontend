@@ -8,6 +8,7 @@ import { getAuthUser, updateStoredUserProfile } from "../utils/auth";
 import { PROFILE_UPDATED } from "../utils/successMessages";
 import Avatar from "../components/Avatar";
 import AvatarMenu from "../components/AvatarMenu";
+import NotificationsBell from "../components/NotificationsBell";
 
 const PROFILE_STORAGE_KEY = "ecoloop_profile";
 
@@ -59,9 +60,6 @@ const IconBuilding = () => (
 );
 const IconLock = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-);
-const IconCameraSmall = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
 );
 const IconCheck = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
@@ -187,8 +185,14 @@ export default function AccountSettings() {
               <Link to="/listings" className="producer-nav-item">
                 <IconList /> <span>Listings</span>
               </Link>
+              <Link to="/seller/scan" className="producer-nav-item">
+                <IconCamera /> <span>Scan</span>
+              </Link>
               <Link to="/seller/transactions" className="producer-nav-item">
                 <IconArrows /> <span>Transactions</span>
+              </Link>
+              <Link to="/seller/messages" className="producer-nav-item">
+                <IconMessage /> <span>Messages</span>
               </Link>
               <Link to="/seller/account" className="producer-nav-item producer-nav-item-active">
                 <IconGear /> <span>Account Settings</span>
@@ -215,9 +219,7 @@ export default function AccountSettings() {
             <span className="breadcrumb-current">Account Settings</span>
           </nav>
           <div className="seller-topbar-right">
-            <button type="button" className="seller-topbar-icon-btn" aria-label="Notifications">
-              <IconBell />
-            </button>
+            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
               <span className="seller-topbar-user-role">{roleLabel}</span>
@@ -232,17 +234,28 @@ export default function AccountSettings() {
 
           <div className="account-settings-content">
             <nav className="account-settings-subnav" aria-label="Account sections">
-              {ACCOUNT_SUB_NAV.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`account-settings-subnav-item ${activeSub === item.id ? "account-settings-subnav-item-active" : ""}`}
-                  onClick={() => setActiveSub(item.id)}
-                >
-                  <item.icon />
-                  <span>{item.label}</span>
-                </button>
-              ))}
+              {ACCOUNT_SUB_NAV.map((item) =>
+                item.id === "privacy" ? (
+                  <Link
+                    key={item.id}
+                    to="/terms?from=account"
+                    className="account-settings-subnav-item"
+                  >
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </Link>
+                ) : (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`account-settings-subnav-item ${activeSub === item.id ? "account-settings-subnav-item-active" : ""}`}
+                    onClick={() => setActiveSub(item.id)}
+                  >
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </button>
+                )
+              )}
             </nav>
 
             <div className="account-settings-panel">
@@ -257,14 +270,6 @@ export default function AccountSettings() {
                   <div className="account-settings-profile-row">
                     <div className="account-settings-avatar-wrap">
                       <Avatar variant="seller-topbar" className="account-settings-profile-avatar" />
-                      <span className="account-settings-avatar-camera" aria-hidden="true">
-                        <IconCameraSmall />
-                      </span>
-                    </div>
-                    <div className="account-settings-avatar-actions">
-                      <button type="button" className="account-settings-btn-upload">Upload Photo</button>
-                      <button type="button" className="account-settings-btn-remove">Remove</button>
-                      <p className="account-settings-avatar-hint">JPG, PNG or GIF. Max size 2MB.</p>
                     </div>
                   </div>
                   <div className="account-settings-fields">

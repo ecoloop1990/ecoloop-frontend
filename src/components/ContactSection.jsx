@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getAuthToken } from "../utils/auth";
 import { useToast } from "../contexts/ToastContext";
+
+const CONTACT_EMAIL = "hello@ecoloopas.com";
 
 const IconGrid = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -30,11 +33,34 @@ const IconYouTube = () => (
 function ContactSection() {
   const isLoggedIn = Boolean(getAuthToken());
   const showToast = useToast();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [looking, setLooking] = useState("");
+  const [message, setMessage] = useState("");
+  const [submitted, setSubmitted] = useState(false);
 
   const handleMarketplaceClick = (e) => {
     if (isLoggedIn) return;
     e.preventDefault();
-    showToast("Please sign in or sign up to access the marketplace.");
+    showToast("Please Sign Up or Sign In to view our Marketplace");
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const subject = encodeURIComponent(
+      `Contact from EcoLoop: ${looking.trim() || "General enquiry"}`
+    );
+    const body = encodeURIComponent(
+      `Name: ${name.trim() || "—"}\nEmail: ${email.trim() || "—"}\nLooking for: ${looking.trim() || "—"}\n\nMessage:\n${message.trim() || "—"}`
+    );
+    const mailto = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
+    window.location.href = mailto;
+    setSubmitted(true);
+    showToast("Message submitted successfully! We'll get back to you soon.");
+    setName("");
+    setEmail("");
+    setLooking("");
+    setMessage("");
   };
 
   return (
@@ -62,22 +88,53 @@ function ContactSection() {
           <div className="contact-form-wrap">
             <h2 className="contact-form-title">Say Hi!</h2>
             <p className="contact-form-sub">We would like to hear from you.</p>
-            <form className="contact-form" onSubmit={(e) => e.preventDefault()}>
+            {submitted && (
+              <p className="contact-form-success" role="status">
+                Thank you! Your message has been submitted successfully. We&apos;ll get back to you soon.
+              </p>
+            )}
+            <form className="contact-form" onSubmit={handleSubmit}>
               <label className="contact-label">
                 My name is
-                <input type="text" name="name" placeholder="Full Name" />
+                <input
+                  type="text"
+                  name="name"
+                  placeholder="Full Name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
+                />
               </label>
               <label className="contact-label">
                 My Email is
-                <input type="email" name="email" placeholder="your@email.com" />
+                <input
+                  type="email"
+                  name="email"
+                  placeholder="your@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                />
               </label>
               <label className="contact-label">
-                I'm looking for
-                <input type="text" name="looking" placeholder="What you love" />
+                I&apos;m looking for
+                <input
+                  type="text"
+                  name="looking"
+                  placeholder="What you love"
+                  value={looking}
+                  onChange={(e) => setLooking(e.target.value)}
+                />
               </label>
               <label className="contact-label">
                 Your message
-                <textarea name="message" rows={4} placeholder="I want to say that...." />
+                <textarea
+                  name="message"
+                  rows={4}
+                  placeholder="I want to say that...."
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                />
               </label>
               <button type="submit" className="contact-send-btn">Send Message</button>
             </form>

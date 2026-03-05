@@ -21,6 +21,7 @@ import BuyerOrders from "./pages/BuyerOrders";
 import BuyerMessages from "./pages/BuyerMessages";
 import SellerMessages from "./pages/SellerMessages";
 import AccountSettings from "./pages/AccountSettings";
+import SellerTransactions from "./pages/SellerTransactions";
 
 function App() {
   return (
@@ -43,6 +44,7 @@ function App() {
         <Route path="/seller/inventory" element={<Inventory />} />
         <Route path="/seller/account" element={<AccountSettings />} />
         <Route path="/seller/scan" element={<AIRecognition />} />
+        <Route path="/seller/transactions" element={<SellerTransactions />} />
         <Route path="/seller/listing-published" element={<ListingPublished />} />
         <Route path="/seller/create-listing/review" element={<CreateListingReview />} />
         <Route path="/seller/create-listing/price" element={<CreateListingSetPrice />} />

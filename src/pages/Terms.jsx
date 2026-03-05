@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 
 const SECTIONS = [
@@ -16,6 +16,9 @@ const SECTIONS = [
 ];
 
 export default function Terms() {
+  const [searchParams] = useSearchParams();
+  const fromAccount = searchParams.get("from") === "account";
+
   return (
     <div className="terms-page">
       <header className="terms-header">
@@ -149,16 +152,19 @@ export default function Terms() {
             </p>
           </section>
 
-          <div className="terms-acceptance">
-            <label className="terms-checkbox-wrap">
-              <input type="checkbox" className="terms-checkbox" />
-              <span className="terms-checkbox-label">I agree to the Terms & Conditions and Privacy Policy</span>
-            </label>
-            <Link to="/register" className="btn btn-primary terms-accept-btn">
-              Sign Up & Accept
-            </Link>
-            <p className="terms-updated">Last updated: October 24, 2025</p>
-          </div>
+          {!fromAccount && (
+            <div className="terms-acceptance">
+              <label className="terms-checkbox-wrap">
+                <input type="checkbox" className="terms-checkbox" />
+                <span className="terms-checkbox-label">I agree to the Terms & Conditions and Privacy Policy</span>
+              </label>
+              <Link to="/register" className="btn btn-primary terms-accept-btn">
+                Sign Up & Accept
+              </Link>
+              <p className="terms-updated">Last updated: October 24, 2025</p>
+            </div>
+          )}
+          {fromAccount && <p className="terms-updated">Last updated: October 24, 2025</p>}
         </main>
       </div>
 

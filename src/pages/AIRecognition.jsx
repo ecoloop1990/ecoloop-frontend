@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
+import NotificationsBell from "../components/NotificationsBell";
 import placeholderBottle from "../assets/inventory/hdpe-plastic.png";
 import { scanMaterialImage } from "../services/scanApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
@@ -23,6 +24,9 @@ const IconArrows = () => (
 );
 const IconCheckCircle = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+);
+const IconMessage = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 );
 const IconGear = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -130,22 +134,31 @@ export default function AIRecognition() {
 
   return (
     <div className="seller-layout ai-recognition-layout">
-      <aside className="marketplace-sidebar ai-scan-sidebar">
-        <Link to="/" className="marketplace-sidebar-logo">
+      <aside className="producer-sidebar ai-scan-sidebar">
+        <Link to="/" className="producer-sidebar-logo">
           <img src={ecoLoopLogo} alt="Eco loop" />
         </Link>
-        <nav className="marketplace-sidebar-nav">
-          <Link to="/seller/dashboard" className="marketplace-nav-item">
+        <nav className="producer-sidebar-nav">
+          <Link to="/seller/dashboard" className="producer-nav-item">
             <IconGrid /> <span>Dashboard</span>
           </Link>
-          <Link to="/seller/inventory" className="marketplace-nav-item">
+          <Link to="/seller/inventory" className="producer-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
-          <Link to="/listings" className="marketplace-nav-item">
+          <Link to="/listings" className="producer-nav-item">
             <IconList /> <span>Listings</span>
           </Link>
-          <Link to="/seller/transactions" className="marketplace-nav-item">
+          <Link to="/seller/scan" className="producer-nav-item producer-nav-item-active">
+            <IconCamera /> <span>Scan</span>
+          </Link>
+          <Link to="/seller/transactions" className="producer-nav-item">
             <IconArrows /> <span>Transactions</span>
+          </Link>
+          <Link to="/seller/messages" className="producer-nav-item">
+            <IconMessage /> <span>Messages</span>
+          </Link>
+          <Link to="/seller/account" className="producer-nav-item">
+            <IconGear /> <span>Account Settings</span>
           </Link>
         </nav>
         <div className="ai-scan-storage">
@@ -154,11 +167,6 @@ export default function AIRecognition() {
             <div className="ai-scan-storage-bar" style={{ width: "65%" }} />
           </div>
           <div className="ai-scan-storage-text">650/1000 Tons</div>
-        </div>
-        <div className="marketplace-sidebar-footer">
-          <Link to="/seller/account" className="marketplace-nav-item">
-            <IconGear /> <span>Account Settings</span>
-          </Link>
         </div>
       </aside>
 
@@ -170,9 +178,7 @@ export default function AIRecognition() {
             <span className="breadcrumb-current">AI Recognition</span>
           </nav>
           <div className="seller-topbar-right">
-            <button type="button" className="seller-topbar-icon-btn" aria-label="Notifications">
-              <IconBell />
-            </button>
+            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>

@@ -614,9 +614,17 @@ img {
 .contact-form-sub {
   color: #2d6a32;
   margin: 0 0 1.5rem;
+}
+
+.contact-form-success {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
   font-size: 0.95rem;
-  font-weight: 400;
-  opacity: 0.9;
+  font-weight: 500;
+  color: #155724;
+  background-color: #d4edda;
+  border: 1px solid #c3e6cb;
+  border-radius: 8px;
 }
 
 .contact-form .contact-label {
@@ -2469,6 +2477,30 @@ button {
   gap: 1rem;
 }
 
+.seller-topbar-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  min-width: 280px;
+}
+
+.seller-topbar-search-input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 0.9rem;
+  color: #111827;
+  background: transparent;
+}
+
+.seller-topbar-search svg {
+  color: #9ca3af;
+}
+
 .seller-topbar-icon-btn {
   width: 40px;
   height: 40px;
@@ -2480,6 +2512,414 @@ button {
   color: var(--gray-text);
   cursor: pointer;
   border-radius: 8px;
+}
+
+/* Notifications bell dropdown (all pages) */
+.notifications-bell-wrap {
+  position: relative;
+}
+
+.notifications-bell-btn .notifications-bell-icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notifications-bell-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--white);
+  background: var(--green-primary);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notifications-bell-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 320px;
+  max-width: calc(100vw - 2rem);
+  background: var(--white);
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.notifications-bell-dropdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.notifications-bell-dropdown-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.notifications-bell-mark-all {
+  font-size: 0.8rem;
+  color: var(--green-primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.2rem 0;
+}
+
+.notifications-bell-mark-all:hover {
+  text-decoration: underline;
+}
+
+.notifications-bell-dropdown-list {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.notifications-bell-empty {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+.notifications-bell-item {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #f3f4f6;
+  cursor: default;
+}
+
+.notifications-bell-item:hover {
+  background: #f9fafb;
+}
+
+.notifications-bell-item-read {
+  opacity: 0.85;
+}
+
+.notifications-bell-item-title {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+.notifications-bell-item-message {
+  display: block;
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-top: 0.2rem;
+}
+
+.notifications-bell-dropdown-footer {
+  padding: 0.5rem 1rem;
+  border-top: 1px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.notifications-bell-link {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--green-primary);
+  text-decoration: none;
+}
+
+.notifications-bell-link:hover {
+  text-decoration: underline;
+}
+
+/* Seller Transactions page */
+.seller-transactions-main {
+  padding: 1.5rem;
+}
+
+.seller-transactions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.seller-transactions-title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.seller-transactions-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: none;
+  background: #22c55e;
+  color: #fff;
+  padding: 0.75rem 1.1rem;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seller-transactions-export:hover {
+  background: #16a34a;
+}
+
+.seller-transactions-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.seller-transactions-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  flex: 1;
+  max-width: 520px;
+}
+
+.seller-transactions-filter-input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 0.9rem;
+  background: transparent;
+}
+
+.seller-transactions-status {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  background: #fff;
+  font-weight: 600;
+  color: #111827;
+}
+
+.seller-transactions-card {
+  background: #fff;
+  border-radius: 14px;
+  border: 2px solid rgba(34, 197, 94, 0.35);
+  overflow: hidden;
+}
+
+.seller-transactions-error {
+  padding: 0.75rem 1rem;
+  background: #fef2f2;
+  color: #991b1b;
+  border-bottom: 1px solid #fee2e2;
+}
+
+.seller-transactions-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.seller-transactions-table th {
+  text-align: left;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: #6b7280;
+  padding: 0.9rem 1rem;
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.seller-transactions-table td {
+  padding: 0.95rem 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  color: #111827;
+  font-size: 0.9rem;
+}
+
+.seller-transactions-empty {
+  text-align: center;
+  padding: 1.5rem !important;
+  color: #6b7280;
+}
+
+.seller-transactions-buyer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.seller-transactions-buyer-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #f3f4f6;
+  color: #111827;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.75rem;
+}
+
+.seller-transactions-money {
+  font-weight: 700;
+  color: #16a34a;
+}
+
+.seller-transactions-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.seller-transactions-status-pending { background: #fef3c7; color: #92400e; }
+.seller-transactions-status-accepted { background: #d1fae5; color: #065f46; }
+.seller-transactions-status-completed { background: #dbeafe; color: #1e40af; }
+.seller-transactions-status-rejected { background: #fee2e2; color: #991b1b; }
+
+.seller-transactions-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.seller-transactions-action {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #6b7280;
+}
+
+.seller-transactions-action:hover {
+  color: #111827;
+  border-color: #d1d5db;
+  background: #f9fafb;
+}
+
+.seller-transactions-action-ok:hover { color: #16a34a; border-color: rgba(34,197,94,0.45); }
+.seller-transactions-action-bad:hover { color: #dc2626; border-color: rgba(220,38,38,0.35); }
+
+.seller-transactions-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  background: #fff;
+}
+
+.seller-transactions-summary {
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+.seller-transactions-pagination {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.seller-transactions-page {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  cursor: pointer;
+  font-weight: 700;
+  color: #111827;
+}
+
+.seller-transactions-page.active {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #fff;
+}
+
+.seller-transactions-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 1.2rem;
+}
+
+.seller-transactions-metric {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 1rem;
+}
+
+.seller-transactions-metric-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: #6b7280;
+  font-weight: 800;
+  margin-bottom: 0.35rem;
+}
+
+.seller-transactions-metric-value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+.seller-transactions-impact {
+  margin-top: auto;
+  padding: 1rem;
+}
+
+.seller-transactions-impact-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: #6b7280;
+  font-weight: 800;
+  margin-bottom: 0.4rem;
+}
+
+.seller-transactions-impact-value {
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: #16a34a;
+}
+
+.seller-transactions-impact-unit {
+  font-size: 0.85rem;
+  color: #6b7280;
+  font-weight: 700;
+}
+
+.seller-transactions-modal-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+  color: #374151;
+  font-size: 0.9rem;
 }
 
 .seller-topbar-icon-btn:hover {
@@ -2804,6 +3244,13 @@ button {
 .listings-action-btn:hover {
   background-color: #f3f4f6;
   color: var(--green-mid);
+}
+
+.listings-action-btn-disabled,
+.listings-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .listings-pagination {
@@ -3562,6 +4009,26 @@ button.producer-metric-card:hover {
 
 .inventory-search-input::placeholder {
   color: #9ca3af;
+}
+
+.inventory-search-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 1.25rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--white);
+  background-color: var(--green-primary);
+  border: 1px solid var(--green-primary);
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.inventory-search-btn:hover {
+  background-color: var(--green-mid);
+  border-color: var(--green-mid);
 }
 
 .inventory-filters-btn {
@@ -8661,15 +9128,15 @@ button.producer-metric-card:hover {
 /* ========== About Page ========== */
 .about-page {
   min-height: 100vh;
-  background: #1a1a1a;
+  background: var(--white);
 }
 
 /* About hero */
 .about-hero {
   position: relative;
   width: 100%;
-  min-height: 42vh;
-  max-height: 520px;
+  min-height: 84vh;
+  max-height: 1040px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -8707,9 +9174,9 @@ button.producer-metric-card:hover {
 .about-hero-title {
   font-size: clamp(2rem, 5vw, 3rem);
   font-weight: 700;
-  color: var(--white);
+  color: var(--green-primary);
   margin: 0 0 0.5rem;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
 .about-hero-tagline {
@@ -8743,7 +9210,7 @@ button.producer-metric-card:hover {
 .about-text {
   font-size: 1rem;
   line-height: 1.65;
-  color: #e5e7eb;
+  color: #1a3a1a;
   margin: 0;
   max-width: 720px;
 }
@@ -8754,16 +9221,31 @@ button.producer-metric-card:hover {
   text-align: center;
 }
 
-/* Who We Are & Vision: dark */
-.about-who,
+.about-text-green {
+  color: var(--green-primary);
+  font-weight: 600;
+}
+
+/* Who We Are, How It Works & Vision: same as home page */
+.about-who {
+  background: var(--white);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
 .about-how,
 .about-vision {
-  background: #1a1a1a;
+  background: var(--white);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
 }
 
 /* Our Mission: dark olive green */
 .about-mission {
-  background: #2e3a2e;
+  background: rgba(206, 232, 203, 0.5);
+}
+
+.about-mission .about-heading,
+.about-mission h2.about-heading.about-heading-white {
+  color: #1a3a1a;
 }
 
 .about-mission-cards {
@@ -8774,7 +9256,7 @@ button.producer-metric-card:hover {
 }
 
 .about-mission-card {
-  background: #e5e7eb;
+  background: var(--white);
   border-radius: 16px;
   padding: 1.75rem;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
@@ -8800,13 +9282,13 @@ button.producer-metric-card:hover {
 .about-mission-title {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #333;
+  color: #1a3a1a;
   margin: 0 0 0.5rem;
 }
 
 .about-mission-desc {
   font-size: 0.9rem;
-  color: #4b5563;
+  color: #1a3a1a;
   line-height: 1.5;
   margin: 0;
 }
@@ -8817,6 +9299,10 @@ button.producer-metric-card:hover {
   grid-template-columns: repeat(4, 1fr);
   gap: 1.5rem;
   margin-top: 2rem;
+}
+
+.about-how .about-heading {
+  color: #1a3a1a;
 }
 
 .about-how-step {
@@ -8843,13 +9329,13 @@ button.producer-metric-card:hover {
 .about-how-title {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--white);
+  color: #1a3a1a;
   margin: 0 0 0.4rem;
 }
 
 .about-how-desc {
   font-size: 0.85rem;
-  color: #d1d5db;
+  color: #1a3a1a;
   line-height: 1.45;
   margin: 0;
 }
@@ -8857,12 +9343,13 @@ button.producer-metric-card:hover {
 /* CTA box */
 .about-cta-wrap {
   padding: 3rem 1.5rem;
+  background: #e0f7d7;
 }
 
 .about-cta-box {
   max-width: 640px;
   margin: 0 auto;
-  background: #1a5c1a;
+  background: inherit;
   border-radius: 20px;
   padding: 3rem 2rem;
   text-align: center;
@@ -8871,13 +9358,13 @@ button.producer-metric-card:hover {
 .about-cta-heading {
   font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 700;
-  color: var(--white);
+  color: #1a3a1a;
   margin: 0 0 0.5rem;
 }
 
 .about-cta-sub {
   font-size: 1rem;
-  color: rgba(255, 255, 255, 0.9);
+  color: #1a3a1a;
   margin: 0 0 1.5rem;
 }
 
@@ -8888,7 +9375,7 @@ button.producer-metric-card:hover {
   color: var(--white);
   font-weight: 600;
   font-size: 1rem;
-  border-radius: 12px;
+  border-radius: 9999px;
   text-decoration: none;
   transition: background 0.2s, transform 0.1s;
 }
@@ -8896,149 +9383,6 @@ button.producer-metric-card:hover {
 .about-cta-btn:hover {
   background: var(--green-bright);
   color: var(--white);
-}
-
-/* Contact: two columns */
-.about-contact {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: 480px;
-}
-
-.about-contact-form-col {
-  background: #d9f2d9;
-  padding: 2.5rem 2rem;
-}
-
-.about-contact-form-title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #1f2937;
-  margin: 0 0 0.25rem;
-}
-
-.about-contact-form-sub {
-  font-size: 0.95rem;
-  color: #4b5563;
-  margin: 0 0 1.5rem;
-}
-
-.about-contact-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.about-contact-label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: #374151;
-}
-
-.about-contact-input,
-.about-contact-textarea {
-  padding: 0.65rem 1rem;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  font-size: 1rem;
-  background: var(--white);
-}
-
-.about-contact-input:focus,
-.about-contact-textarea:focus {
-  outline: none;
-  border-color: var(--green-primary);
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
-}
-
-.about-contact-textarea {
-  resize: vertical;
-  min-height: 100px;
-}
-
-.about-contact-submit {
-  align-self: flex-end;
-  padding: 0.65rem 1.5rem;
-  background: var(--green-primary);
-  color: var(--white);
-  font-weight: 600;
-  font-size: 0.95rem;
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.about-contact-submit:hover {
-  background: var(--green-bright);
-}
-
-.about-contact-info-col {
-  background: linear-gradient(135deg, #1a5c1a 0%, #0d3d0d 100%);
-  padding: 2.5rem 2rem;
-  position: relative;
-  overflow: hidden;
-}
-
-.about-contact-info-col::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0L60 30L30 60L0 30z' fill='%2322c55e' fill-opacity='0.06'/%3E%3C/svg%3E");
-  opacity: 0.8;
-  pointer-events: none;
-}
-
-.about-contact-info-title,
-.about-contact-info-sub,
-.about-contact-details,
-.about-contact-detail,
-.about-contact-socials {
-  position: relative;
-  z-index: 1;
-}
-
-.about-contact-info-title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--white);
-  margin: 0 0 0.25rem;
-}
-
-.about-contact-info-sub {
-  font-size: 0.95rem;
-  color: rgba(255, 255, 255, 0.9);
-  margin: 0 0 1.25rem;
-}
-
-.about-contact-details {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.about-contact-detail {
-  font-size: 1rem;
-  color: var(--white);
-  margin: 0;
-}
-
-.about-contact-socials {
-  display: flex;
-  gap: 1rem;
-  margin-top: 1.5rem;
-}
-
-.about-contact-socials a {
-  color: var(--white);
-  opacity: 0.9;
-}
-
-.about-contact-socials a:hover {
-  opacity: 1;
 }
 
 @media (max-width: 900px) {
@@ -9053,10 +9397,6 @@ button.producer-metric-card:hover {
 
 @media (max-width: 640px) {
   .about-how-steps {
-    grid-template-columns: 1fr;
-  }
-
-  .about-contact {
     grid-template-columns: 1fr;
   }
 }

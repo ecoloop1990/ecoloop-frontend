@@ -14,11 +14,27 @@
 
 import { getFriendlyMessage } from "../utils/errorMessages";
 import { getApiBaseUrl } from "../utils/apiConfig";
+import { getAuthToken } from "../utils/auth";
+
+async function dataUrlToBlob(dataUrl) {
+  const res = await fetch(dataUrl);
+  return await res.blob();
+}
+
+function normalizeScanResponse(data) {
+  return {
+    materialType: data?.materialType ?? "Unknown",
+    subtype: data?.subtype ?? "—",
+    confidence: typeof data?.confidence === "number" ? data.confidence : 0,
+    recycled: Boolean(data?.recycled),
+  };
+}
 
 /**
  * Call the backend to scan a material image.
  * Tries /api/v1/scan first (same prefix as auth/listings), then /api/scan.
- * @param {string} imageDataUrl - Data URL of the image (e.g. from sessionStorage or FileReader)
+ * Supports both JSON data-url and multipart/form-data (binary) depending on backend implementation.
+ * @param {string|File|Blob} imageDataUrl - Data URL string or File/Blob
  * @returns {Promise<{ materialType: string, subtype: string, confidence: number, recycled: boolean }>}
  * @throws {Error} on network or server error
  */
@@ -30,9 +46,41 @@ export async function scanMaterialImage(imageDataUrl) {
   for (const path of pathsToTry) {
     try {
       const url = `${base}${path}`;
+      const token = getAuthToken();
+
+      // 1) Try multipart/form-data (common for image scan endpoints).
+      if (
+        (typeof imageDataUrl === "string" && imageDataUrl.startsWith("data:")) ||
+        imageDataUrl instanceof Blob ||
+        imageDataUrl instanceof File
+      ) {
+        const form = new FormData();
+        if (typeof imageDataUrl === "string") {
+          const blob = await dataUrlToBlob(imageDataUrl);
+          form.append("image", blob, "image.jpg");
+        } else {
+          form.append("image", imageDataUrl);
+        }
+
+        const headers = {};
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+
+        const res = await fetch(url, { method: "POST", headers, body: form });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          return normalizeScanResponse(data);
+        }
+        // If multipart isn't supported, fall back to JSON attempt below.
+      }
+
+      // 2) Try JSON data-url (legacy contract).
+      if (typeof imageDataUrl !== "string") {
+        lastError = new Error("Invalid image");
+        continue;
+      }
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ image: imageDataUrl }),
       });
 
@@ -40,16 +88,12 @@ export async function scanMaterialImage(imageDataUrl) {
         const text = await res.text();
         const raw = text || (res.status === 422 || res.status === 400 ? "Invalid image" : "");
         lastError = new Error(getFriendlyMessage(res.status, raw));
+        lastError.status = res.status;
         continue;
       }
 
-      const data = await res.json();
-      return {
-        materialType: data.materialType ?? "Unknown",
-        subtype: data.subtype ?? "—",
-        confidence: typeof data.confidence === "number" ? data.confidence : 0,
-        recycled: Boolean(data.recycled),
-      };
+      const data = await res.json().catch(() => ({}));
+      return normalizeScanResponse(data);
     } catch (err) {
       lastError = err;
       if (err instanceof TypeError && err.message === "Failed to fetch") {

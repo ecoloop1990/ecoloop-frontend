@@ -24,6 +24,10 @@ function saveConversations(conversations) {
   } catch (_) {}
 }
 
+export function getAllConversations() {
+  return getConversations();
+}
+
 /**
  * Find or create a conversation for this listing + seller + buyer.
  * @param {{ listingId: string|number, listingTitle: string, sellerName: string }} listing
@@ -55,6 +59,18 @@ function getOrCreateConversation(listing, buyerName) {
 }
 
 /**
+ * Create or fetch a conversation for a buyer and seller.
+ * @param {{ listingId: string|number, listingTitle: string, sellerName: string, buyerName: string }} params
+ * @returns {{ id: string, listingId, listingTitle, sellerName, buyerName, messages: Array }}
+ */
+export function createConversation(params) {
+  return getOrCreateConversation(
+    { listingId: params.listingId, listingTitle: params.listingTitle, sellerName: params.sellerName },
+    params.buyerName
+  );
+}
+
+/**
  * Buyer sends a message from Marketplace. Adds to conversation and saves.
  * @param {{ listingId, listingTitle, sellerName }} listing
  * @param {string} buyerName
@@ -83,10 +99,39 @@ export function sendContactMessage(listing, buyerName, body) {
 }
 
 /**
+ * Add a message to an existing conversation and save.
+ * @param {string} convId
+ * @param {"buyer"|"seller"} from
+ * @param {string} body
+ * @returns {{ from: string, body: string, createdAt: string } | null}
+ */
+export function addMessageToConversation(convId, from, body) {
+  const trimmed = (body || "").trim();
+  if (!trimmed) return null;
+  const conversations = getConversations();
+  const conv = conversations.find((c) => String(c.id) === String(convId));
+  if (!conv) return null;
+  conv.messages = Array.isArray(conv.messages) ? conv.messages : [];
+  const msg = { from: from === "seller" ? "seller" : "buyer", body: trimmed, createdAt: new Date().toISOString() };
+  conv.messages.push(msg);
+  saveConversations(conversations);
+  return msg;
+}
+
+/**
  * Get all conversations for the producer (seller). Used on Messages page when isProducer.
  * @param {string} sellerName - current user's name (ecoloop_fullName or company name)
  */
 export function getConversationsForProducer(sellerName) {
   const all = getConversations();
   return all.filter((c) => c.sellerName === sellerName);
+}
+
+/**
+ * Get all conversations for the buyer (buyerName).
+ * @param {string} buyerName
+ */
+export function getConversationsForBuyer(buyerName) {
+  const all = getConversations();
+  return all.filter((c) => c.buyerName === buyerName);
 }

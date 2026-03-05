@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import FooterSection from "../components/FooterSection";
+import ContactSection from "../components/ContactSection";
 import aboutHeroImage from "../assets/about-hero.png";
 
 const IconLeaf = () => (
@@ -48,22 +49,6 @@ const IconShield = () => (
     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
   </svg>
 );
-const IconFacebook = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-  </svg>
-);
-const IconLinkedIn = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-  </svg>
-);
-const IconTwitter = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-  </svg>
-);
-
 const MISSION_CARDS = [
   {
     icon: IconLeaf,
@@ -83,10 +68,10 @@ const MISSION_CARDS = [
 ];
 
 const HOW_IT_WORKS = [
-  { icon: IconDoc, title: "Producers list materials", description: "Easily upload or share profile and quantities" },
-  { icon: IconChart, title: "AI analyzes waste", description: "Smart recognition for optimal matching." },
-  { icon: IconSearch, title: "Buyers discover matches", description: "Find raw materials for needed raw materials." },
-  { icon: IconShield, title: "Secure transactions", description: "Verified payment and logistics support." },
+  { icon: IconDoc, title: "Producers list materials", description: "Easy upload of waste profiles and quantities" },
+  { icon: IconChart, title: "AI analyzes waste", description: "Smart categorization for optimal matching" },
+  { icon: IconSearch, title: "Buyers discover matches", description: "Real-time alerts for needed raw materials" },
+  { icon: IconShield, title: "Secure transactions", description: "Trusted checkout and logistics support" },
 ];
 
 export default function About() {
@@ -110,14 +95,14 @@ export default function About() {
           </div>
           <div className="about-hero-content">
             <h1 className="about-hero-title">About EcoLoop</h1>
-            <p className="about-hero-tagline">Connecting waste to resources through technology and sustainable trade.</p>
+            <p className="about-hero-tagline">EcoLoop connects SME factories across Africa with verified buyers who turn your metal scraps, plastic remnants, and wood offcuts into valuable resources while reducing environmental impact.</p>
           </div>
         </section>
         {/* 1. Who We Are */}
         <section className="about-section about-who">
           <h2 className="about-heading about-heading-green">Who We Are</h2>
           <p className="about-text about-text-center">
-            EcoLoop is a digital marketplace that connects industrial waste producers with recyclers and artisans. The platform uses AI-powered recognition and smart matching to promote sustainability and reduce environmental impact. We bridge the gap between waste and resources, fostering a cleaner future for global industry.
+            EcoLoop is a digital marketplace that connects industrial waste producers with recyclers and artisans. The platform uses <span className="about-text-green">AI-powered recognition</span> and smart matching to promote sustainability and reduce environmental impact. We bridge the gap between waste and resources, fostering a cleaner future for global industry.
           </p>
         </section>
 
@@ -142,7 +127,7 @@ export default function About() {
 
         {/* 3. How It Works */}
         <section className="about-section about-how">
-          <h2 className="about-heading about-heading-white">How It Works</h2>
+          <h2 className="about-heading about-heading-green">How It Works</h2>
           <div className="about-how-steps">
             {HOW_IT_WORKS.map((step, i) => {
               const StepIcon = step.icon;
@@ -163,7 +148,9 @@ export default function About() {
         <section className="about-section about-vision">
           <h2 className="about-heading about-heading-green">Our Vision</h2>
           <p className="about-text about-text-center">
-            To become a leading sustainable waste marketplace powered by intelligent technology.
+            To become a leading sustainable waste marketplace powered
+            <br />
+            by intelligent technology.
           </p>
         </section>
 
@@ -176,49 +163,8 @@ export default function About() {
           </div>
         </section>
 
-        {/* 6. Contact Us */}
-        <section className="about-contact">
-          <div className="about-contact-inner">
-            <div className="about-contact-form-col">
-              <h2 className="about-contact-form-title">Say Hi!</h2>
-              <p className="about-contact-form-sub">We'd like to talk with you.</p>
-              <form className="about-contact-form" onSubmit={(e) => e.preventDefault()}>
-                <label className="about-contact-label">
-                  My name is
-                  <input type="text" placeholder="Full Name" className="about-contact-input" />
-                </label>
-                <label className="about-contact-label">
-                  My Email is
-                  <input type="email" placeholder="your@email.com" className="about-contact-input" />
-                </label>
-                <label className="about-contact-label">
-                  I'm looking for
-                  <input type="text" placeholder="What you love" className="about-contact-input" />
-                </label>
-                <label className="about-contact-label">
-                  Your message
-                  <textarea placeholder="I want to say that..." rows={4} className="about-contact-textarea" />
-                </label>
-                <button type="submit" className="about-contact-submit">Send Message</button>
-              </form>
-            </div>
-            <div className="about-contact-info-col">
-              <h2 className="about-contact-info-title">Contact Information</h2>
-              <p className="about-contact-info-sub">Fill up the form and our Team will get back to you within 24 hours.</p>
-              <div className="about-contact-details">
-                <p className="about-contact-detail">Lagos, Nigeria</p>
-                <p className="about-contact-detail">(+234) 772 100 200</p>
-                <p className="about-contact-detail">hello@ecoloopas.com</p>
-                <p className="about-contact-detail">Ecoloop waste management</p>
-              </div>
-              <div className="about-contact-socials">
-                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><IconFacebook /></a>
-                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><IconLinkedIn /></a>
-                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter"><IconTwitter /></a>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* 6. Contact – same as landing page */}
+        <ContactSection />
       </main>
       <FooterSection />
     </>

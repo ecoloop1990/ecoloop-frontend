@@ -4,6 +4,7 @@ import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { getListings } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
 import AvatarMenu from "../components/AvatarMenu";
+import NotificationsBell from "../components/NotificationsBell";
 import { STORAGE_KEYS } from "../utils/environmentalImpact";
 
 const DRAFTS_STORAGE_KEY = "ecoloop_inventory_drafts";
@@ -156,6 +157,7 @@ export default function Inventory() {
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
 
   const handleEditDraft = (draftId) => {
     const rawDraft = drafts.find((d) => d.id === draftId);
@@ -207,7 +209,8 @@ export default function Inventory() {
     return true;
   });
 
-  const searchLower = searchQuery.trim().toLowerCase();
+  const runSearch = () => setAppliedSearch(searchQuery.trim());
+  const searchLower = appliedSearch.toLowerCase();
   const filteredItems = searchLower
     ? filteredByTab.filter((item) => item.name.toLowerCase().includes(searchLower) || (item.location && item.location.toLowerCase().includes(searchLower)))
     : filteredByTab;
@@ -236,8 +239,14 @@ export default function Inventory() {
           <Link to="/listings" className="producer-nav-item">
             <IconList /> <span>Listings</span>
           </Link>
+          <Link to="/seller/scan" className="producer-nav-item">
+            <IconCamera /> <span>Scan</span>
+          </Link>
           <Link to="/seller/transactions" className="producer-nav-item">
             <IconArrows /> <span>Transactions</span>
+          </Link>
+          <Link to="/seller/messages" className="producer-nav-item">
+            <IconMessage /> <span>Messages</span>
           </Link>
           <Link to="/seller/account" className="producer-nav-item">
             <IconGear /> <span>Account Settings</span>
@@ -253,9 +262,7 @@ export default function Inventory() {
             <span className="breadcrumb-current">Inventory</span>
           </nav>
           <div className="seller-topbar-right">
-            <button type="button" className="seller-topbar-icon-btn" aria-label="Notifications">
-              <IconBell />
-            </button>
+            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>
@@ -277,8 +284,17 @@ export default function Inventory() {
                 aria-label="Search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); runSearch(); } }}
               />
             </div>
+            <button
+              type="button"
+              className="inventory-search-btn"
+              onClick={runSearch}
+              aria-label="Search"
+            >
+              Search
+            </button>
             <button type="button" className="inventory-filters-btn">
               <IconFilter /> More Filters
             </button>
