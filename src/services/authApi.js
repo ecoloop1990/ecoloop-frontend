@@ -16,12 +16,13 @@ import { getApiBaseUrl } from "../utils/apiConfig";
 export async function registerUser(payload) {
   const base = getApiBaseUrl();
   const url = `${base}/api/v1/auth/register`;
+  const userType = payload.role === "buyer" ? "buyer" : "seller";
   const body = {
     name: (payload.name || "").trim(),
     email: (payload.email || "").trim().toLowerCase(),
     password: payload.password,
     confirmPassword: payload.confirmPassword,
-    role: payload.role === "buyer" ? "buyer" : "seller",
+    userType,
     username: (payload.username || "").trim().toLowerCase().replace(/\s+/g, ""),
     termsAccepted: Boolean(payload.termsAccepted),
   };
