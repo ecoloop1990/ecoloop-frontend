@@ -206,8 +206,9 @@ export default function About() {
               <h2 className="about-contact-info-title">Contact Information</h2>
               <p className="about-contact-info-sub">Fill up the form and our Team will get back to you within 24 hours.</p>
               <div className="about-contact-details">
-                <p className="about-contact-detail">(+40) 772 100 200</p>
-                <p className="about-contact-detail">hello@ecoloop.com</p>
+                <p className="about-contact-detail">Lagos, Nigeria</p>
+                <p className="about-contact-detail">(+234) 772 100 200</p>
+                <p className="about-contact-detail">hello@ecoloopas.com</p>
                 <p className="about-contact-detail">Ecoloop waste management</p>
               </div>
               <div className="about-contact-socials">

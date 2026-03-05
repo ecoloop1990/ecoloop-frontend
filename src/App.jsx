@@ -18,7 +18,8 @@ import Marketplace from "./pages/Marketplace";
 import AIRecognition from "./pages/AIRecognition";
 import BuyerDashboard from "./pages/BuyerDashboard";
 import BuyerOrders from "./pages/BuyerOrders";
-import Messages from "./pages/Messages";
+import BuyerMessages from "./pages/BuyerMessages";
+import SellerMessages from "./pages/SellerMessages";
 import AccountSettings from "./pages/AccountSettings";
 
 function App() {
@@ -31,14 +32,14 @@ function App() {
         <Route path="/buyer/dashboard" element={<BuyerDashboard />} />
         <Route path="/buyer/orders" element={<BuyerOrders />} />
         <Route path="/buyer/account" element={<AccountSettings />} />
-        <Route path="/buyer/messages" element={<Messages />} />
+        <Route path="/buyer/messages" element={<BuyerMessages />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
         <Route path="/listings" element={<ListingsManagement />} />
         <Route path="/marketplace" element={<Marketplace />} />
         <Route path="/seller/dashboard" element={<ProducerDashboard />} />
-        <Route path="/seller/messages" element={<Messages />} />
+        <Route path="/seller/messages" element={<SellerMessages />} />
         <Route path="/seller/inventory" element={<Inventory />} />
         <Route path="/seller/account" element={<AccountSettings />} />
         <Route path="/seller/scan" element={<AIRecognition />} />

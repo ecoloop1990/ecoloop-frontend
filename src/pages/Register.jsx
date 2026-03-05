@@ -34,12 +34,15 @@ const IconLockOpen = () => (
 
 const initialErrors = { fullName: "", email: "", password: "", confirmPassword: "", agreeTerms: "", userType: "" };
 
+const USER_ALREADY_EXISTS_MSG = "User already exists, please Sign in";
+
 /** Map raw API/backend messages to user-friendly UI messages */
 function getUserFriendlyMessage(rawMessage, field, status) {
   const msg = (rawMessage || "").toLowerCase();
+  if (status === 409 || msg.includes("already exists") || msg.includes("user already exists")) return USER_ALREADY_EXISTS_MSG;
   // Field-specific mappings
   if (field === "email" || msg.includes("email")) {
-    if (msg.includes("already") || msg.includes("exists") || msg.includes("taken")) return "This email is already registered. Please sign in or use a different email.";
+    if (msg.includes("already") || msg.includes("exists") || msg.includes("taken")) return USER_ALREADY_EXISTS_MSG;
     if (msg.includes("invalid") || msg.includes("valid")) return "Please enter a valid email address.";
   }
   if (field === "name" || msg.includes("name")) {
@@ -58,7 +61,7 @@ function getUserFriendlyMessage(rawMessage, field, status) {
   if (field === "role" || msg.includes("role")) return "Please select whether you are a Buyer or Seller/Producer.";
   if (msg.includes("terms")) return "You must agree to the Terms and Conditions.";
   // Generic API/status mappings (use shared friendly messages)
-  if (msg.includes("409") || msg.includes("conflict")) return "This email is already registered. Please sign in or use a different email.";
+  if (msg.includes("409") || msg.includes("conflict")) return USER_ALREADY_EXISTS_MSG;
   if (msg.includes("403") || msg.includes("forbidden")) return "Registration isn't available right now. If this keeps happening, please contact support.";
   return getFriendlyMessage(status ?? null, rawMessage);
 }

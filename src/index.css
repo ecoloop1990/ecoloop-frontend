@@ -7205,6 +7205,28 @@ button.producer-metric-card:hover {
   color: #9ca3af;
 }
 
+.buyer-search-clear {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  background: #e5e7eb;
+  color: #6b7280;
+  font-size: 1.1rem;
+  line-height: 1;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.buyer-search-clear:hover {
+  background: #d1d5db;
+  color: #374151;
+}
+
 .buyer-dashboard-topbar {
   margin-bottom: 1.5rem;
 }
@@ -7237,6 +7259,16 @@ button.producer-metric-card:hover {
 }
 
 .buyer-stat-card-link:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.buyer-stat-card-clickable {
+  cursor: pointer;
+  color: inherit;
+  transition: box-shadow 0.2s ease;
+}
+
+.buyer-stat-card-clickable:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
@@ -7497,6 +7529,24 @@ button.producer-metric-card:hover {
   padding: 1.5rem !important;
 }
 
+.buyer-table-status {
+  display: inline-block;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.buyer-table-status-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.buyer-table-status-completed {
+  background: #d1fae5;
+  color: #065f46;
+}
+
 .buyer-stars {
   display: inline-flex;
   align-items: center;
@@ -7549,6 +7599,23 @@ button.producer-metric-card:hover {
 .buyer-pulse-title svg {
   width: 18px;
   height: 18px;
+}
+
+.buyer-pulse-based-on {
+  font-size: 0.75rem;
+  opacity: 0.9;
+  margin: 0 0 0.5rem;
+}
+
+.buyer-pulse-error {
+  font-size: 0.8rem;
+  color: #fca5a5;
+  margin: 0 0 0.5rem;
+}
+
+.buyer-pulse-loading {
+  font-size: 1rem;
+  opacity: 0.9;
 }
 
 .buyer-pulse-value {
@@ -7680,6 +7747,12 @@ button.producer-metric-card:hover {
   border-radius: 50%;
   transform: translate(-50%, -50%);
   box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+.buyer-supplier-error {
+  font-size: 0.8rem;
+  color: #dc2626;
+  margin: 0.5rem 0 0;
 }
 
 .buyer-supplier-meta {
@@ -7884,7 +7957,13 @@ button.producer-metric-card:hover {
   font-size: 1rem;
   font-weight: 700;
   color: #1f2937;
-  margin: 0 0 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.buyer-chart-desc {
+  font-size: 0.85rem;
+  color: #6b7280;
+  margin: 0 0 0.75rem;
 }
 
 .buyer-chart-trends {

@@ -36,9 +36,10 @@ function FooterSection() {
         </div>
         <div className="footer-links-col">
           <h4>Contact Us</h4>
-          <p>info@ecoloop.com</p>
-          <p>+1 (555) 123-4567</p>
-          <p>123 Main Street, New York, NY</p>
+          <p>Lagos, Nigeria</p>
+          <p>(+234) 772 100 200</p>
+          <p>hello@ecoloopas.com</p>
+          <p>Ecoloop waste management</p>
         </div>
       </div>
       <div className="footer-bottom">

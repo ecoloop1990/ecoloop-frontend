@@ -7,6 +7,7 @@ import { useToast } from "../contexts/ToastContext";
 import { MESSAGE_SENT } from "../utils/successMessages";
 import { sendContactMessage } from "../utils/contactMessages";
 import { getListings } from "../services/listingsApi";
+import { saveBuyerSearch, saveBuyerListingClick } from "../utils/buyerBehavior";
 
 function getFullNameAndInitials() {
   const fullName = typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "User") : "User";
@@ -104,6 +105,7 @@ function apiListingToMarketplaceCard(listing, defaultImg) {
   return {
     id,
     category,
+    materialType: materialType || title,
     title,
     img: listing.imageUrl || listing.image || defaultImg,
     price: priceStr,
@@ -225,6 +227,13 @@ export default function Marketplace() {
     return () => { cancelled = true; };
   }, []);
 
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) return;
+    const t = setTimeout(() => saveBuyerSearch(q), 800);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
   const allListings = apiListings.length > 0 ? [...apiListings, ...LISTINGS] : LISTINGS;
   const filteredListings = allListings.filter((item) => {
     const matchCategory = activeFilterId === "all" || (item.category && item.category === activeFilterId);
@@ -240,6 +249,7 @@ export default function Marketplace() {
   });
 
   const openContact = (item) => {
+    saveBuyerListingClick({ id: item.id, title: item.title, materialType: item.materialType, category: item.category });
     setContactModal(item);
     setContactMessage("");
   };
@@ -348,7 +358,11 @@ export default function Marketplace() {
 
           <div className="marketplace-grid">
             {filteredListings.map((item) => (
-              <article key={item.id} className="marketplace-card">
+              <article
+                key={item.id}
+                className="marketplace-card"
+                onClick={() => saveBuyerListingClick({ id: item.id, title: item.title, materialType: item.materialType, category: item.category })}
+              >
                 <div className="marketplace-card-image-wrap">
                   <img src={item.img} alt="" className="marketplace-card-image" />
                   <span className="marketplace-card-price">{item.price}</span>

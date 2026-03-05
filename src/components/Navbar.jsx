@@ -10,7 +10,7 @@ function Navbar() {
   const handleMarketplaceClick = (e) => {
     if (isLoggedIn) return;
     e.preventDefault();
-    showToast("Sign Up or Log In");
+    showToast("Please sign in or sign up to access the marketplace.");
   };
 
   return (

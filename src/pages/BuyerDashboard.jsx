@@ -1,7 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
+import { getMyTransactions } from "../services/transactionsApi";
+import { getMarketplaceListings, getListingsFeed } from "../services/listingsApi";
+import { getCo2Savings } from "../utils/environmentalImpact";
+import { saveBuyerSearch, getBuyerPreferredTerms, scoreRecommendation } from "../utils/buyerBehavior";
 
 const IconGrid = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -60,14 +64,29 @@ function Stars({ value }) {
   );
 }
 
-/** Parse quantity string from pickups (e.g. "1200 kg", "2.4 Tons") to tons. */
+/** Parse quantity from pickups/transactions: string (e.g. "1200 kg", "2.4 Tons") or number (kg). */
 function quantityToTons(qtyStr) {
-  if (!qtyStr || typeof qtyStr !== "string") return 0;
+  if (qtyStr == null || qtyStr === "") return 0;
+  if (typeof qtyStr === "number" && Number.isFinite(qtyStr)) return qtyStr / 1000;
+  if (typeof qtyStr !== "string") return 0;
   const s = qtyStr.trim().toLowerCase();
   const num = parseFloat(s.replace(/[^0-9.]/g, "")) || 0;
   if (s.includes("ton")) return num;
   if (s.includes("kg")) return num / 1000;
   return num;
+}
+
+/** Map API transaction to pickup-like shape for pulse: { quantity } (quantity as string "X kg" or number kg). */
+function completedTransactionsToPickups(transactions) {
+  const list = Array.isArray(transactions) ? transactions : [];
+  return list
+    .filter((t) => String(t?.status || "").toUpperCase() === "COMPLETED")
+    .map((t) => {
+      const q = t.quantity;
+      if (typeof q === "number" && Number.isFinite(q)) return { quantity: `${q} kg` };
+      if (typeof q === "string" && q.trim()) return { quantity: q.trim() };
+      return { quantity: "0 kg" };
+    });
 }
 
 const CO2_KG_PER_TON = 500;
@@ -91,26 +110,226 @@ function computeBuyerPulseMetrics(pickups) {
   return { totalTons: Number(totalTons) || 0, co2SavedKg: Number(co2SavedKg) || 0, greenScore };
 }
 
-const PENDING_PICKUPS = [
-  { material: "Industrial Polyethylene (HDPE)", quantity: "1200 kg", seller: "GreenTech Manufacturing", rating: 4.5, location: "Tondo, Manila - 3.5 km" },
-  { material: "Scrap Aluminum Mix", quantity: "900 kg", seller: "Metro Metals Corp", rating: 4.0, location: "Quezon - 5.8 km" },
-  { material: "Recycled Cardboard Bales", quantity: "2.4 Tons", seller: "EcoPack Solutions", rating: 5.0, location: "Makati, Manila - 3.2 km" },
+/**
+ * Spending analytics from completed transactions: total savings vs virgin, avg cost reduction %, materials sourced (tons).
+ */
+function computeSpendingMetrics(completedTransactions) {
+  const list = Array.isArray(completedTransactions) ? completedTransactions : [];
+  let totalSpend = 0;
+  let totalVirginValue = 0;
+  let materialsSourcedTons = 0;
+  const virginMultiplier = 1.38; // ~28% savings: recycled price = virgin * 0.72
+  for (const t of list) {
+    const price = Number(t.listing?.price ?? t.price ?? 0);
+    const qty = Number(t.quantity ?? 0);
+    const amount = Number(t.totalAmount ?? t.amount ?? (qty > 0 && price > 0 ? qty * price : price));
+    if (amount > 0) {
+      totalSpend += amount;
+      totalVirginValue += amount * virginMultiplier;
+    }
+    materialsSourcedTons += quantityToTons(t.quantity);
+  }
+  const totalSavings = Math.max(0, totalVirginValue - totalSpend);
+  const avgCostReductionPct = totalVirginValue > 0 ? Math.round((totalSavings / totalVirginValue) * 100) : 0;
+  return { totalSavings, totalSpend, avgCostReductionPct, materialsSourcedTons };
+}
+
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * Monthly spending and savings from completed transactions for the last 7 months.
+ * Uses transaction completedAt/updatedAt/createdAt for month; amounts match spending metrics.
+ * @returns {{ monthLabels: string[], spendingByMonth: number[], savingsByMonth: number[], hasData: boolean }}
+ */
+function computeMonthlyTrends(completedTransactions) {
+  const list = Array.isArray(completedTransactions) ? completedTransactions : [];
+  const now = new Date();
+  const months = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push({ year: d.getFullYear(), month: d.getMonth(), label: MONTH_LABELS[d.getMonth()] });
+  }
+  const spendingByMonth = months.map(() => 0);
+  const savingsByMonth = months.map(() => 0);
+  const virginMultiplier = 1.38;
+  for (const t of list) {
+    const dateStr = t.completedAt ?? t.updatedAt ?? t.createdAt;
+    const d = dateStr ? new Date(dateStr) : new Date();
+    if (isNaN(d.getTime())) continue;
+    const price = Number(t.listing?.price ?? t.price ?? 0);
+    const qty = Number(t.quantity ?? 0);
+    const amount = Number(t.totalAmount ?? t.amount ?? (qty > 0 && price > 0 ? qty * price : price));
+    if (amount <= 0) continue;
+    let idx = months.findIndex((m) => m.year === d.getFullYear() && m.month === d.getMonth());
+    if (idx < 0) idx = months.length - 1;
+    spendingByMonth[idx] += amount;
+    savingsByMonth[idx] += Math.max(0, amount * virginMultiplier - amount);
+  }
+  const hasData = spendingByMonth.some((v) => v > 0);
+  return { monthLabels: months.map((m) => m.label), spendingByMonth, savingsByMonth, hasData };
+}
+
+/** Build SVG polyline points from values (0..1 normalized), viewBox width 400, height 120. */
+function valuesToPolyline(values, height = 100) {
+  if (!values.length) return "0,120 400,120";
+  const max = Math.max(...values, 1);
+  const w = 400 / (values.length - 1 || 1);
+  return values
+    .map((v, i) => `${i * w},${120 - (v / max) * height}`)
+    .join(" ");
+}
+
+/** Fallback when no transactions from API. */
+const PENDING_PICKUPS_FALLBACK = [
+  { material: "Industrial Polyethylene (HDPE)", quantity: "1200 kg", seller: "GreenTech Manufacturing", rating: 4.5, location: "Ikeja, Lagos - 3.5 km", status: "Pending" },
+  { material: "Scrap Aluminum Mix", quantity: "900 kg", seller: "Metro Metals Corp", rating: 4.0, location: "Apapa, Lagos - 5.8 km", status: "Pending" },
+  { material: "Recycled Cardboard Bales", quantity: "2.4 Tons", seller: "EcoPack Solutions", rating: 5.0, location: "Victoria Island, Lagos - 3.2 km", status: "Pending" },
 ];
 
-const RECOMMENDED = [
-  { title: "HDPE Plastic Pellets", tag: "20% MORE", qty: "800 kg", price: "P24,000", seller: "PlantCycle Industries", rating: 4, location: "800 kg, Taguig - 4.9 km", co2: "~700 kg CO2 saved", img: "https://picsum.photos/seed/hdpe2/400/300" },
-  { title: "Steel Scrap MIX", tag: "30% MORE", qty: "1500 kg", price: "P45,000", seller: "Industrial Metal Works", rating: 4, location: "Pasig Industrial Park - 6.1 km", co2: "~700 kg CO2 saved", img: "https://picsum.photos/seed/steel2/400/300" },
-  { title: "Corrugated Cardboard", tag: "20% MORE", qty: "800 kg", price: "P12,000", seller: "EcoCycle Manila", rating: 3.5, location: "Mandaluyong City - 3.8 km", co2: "~180 kg CO2 saved", img: "https://picsum.photos/seed/card2/400/300" },
-  { title: "Wood Pellets (Grade A)", tag: "70% MORE", qty: "150 pieces", price: "P22,500", seller: "LogistiPal", rating: 4, location: "Valenzuela Logistics Hub - 9.5 km", co2: "~450 kg CO2 saved", img: "https://picsum.photos/seed/wood2/400/300" },
+/** Map API transaction to table row (material, quantity, seller, location, status). */
+function transactionToTableRow(t) {
+  const qty = t.quantity;
+  const qtyNum = typeof qty === "number" ? qty : parseFloat(String(qty).replace(/[^0-9.]/g, "")) || 0;
+  const quantityStr = qtyNum >= 1000 ? `${(qtyNum / 1000).toFixed(1)} Tons` : `${Math.round(qtyNum)} kg`;
+  const status = String(t?.status || "").toUpperCase() === "COMPLETED" ? "Completed" : "Pending";
+  return {
+    material: t.listing?.title || t.listing?.materialType || "—",
+    quantity: quantityStr,
+    seller: t.seller?.name || t.listing?.sellerName || "Seller",
+    location: t.listing?.location || t.listing?.state || "—",
+    status,
+    rating: t.listing?.rating ?? 4,
+  };
+}
+
+/** Previous price (e.g. virgin or earlier listing) vs current price — % shown on card. */
+function getPriceDiffTag(previousPrice, currentPrice) {
+  const prev = Number(previousPrice);
+  const curr = Number(currentPrice);
+  if (!Number.isFinite(prev) || !Number.isFinite(curr) || prev <= 0) return null;
+  const pct = Math.round(((curr - prev) / prev) * 100);
+  if (pct === 0) return "0%";
+  if (pct > 0) return `${pct}% MORE`;
+  return `${Math.abs(pct)}% LESS`;
+}
+
+/** Format CO₂ display from getCo2Savings (same as create-listing / AI-generated). */
+function co2DisplayString(quantityTons) {
+  const { display } = getCo2Savings(quantityTons);
+  return `${display} CO₂ saved`;
+}
+
+/**
+ * Map API listing (seller-created) to recommended card. Uses listing fields + AI-generated CO2 (getCo2Savings).
+ */
+function listingToRecommendedCard(listing, defaultImg = "https://picsum.photos/seed/listing/400/300") {
+  const weightKg = listing.weight ?? listing.quantity ?? listing.totalWeight ?? 0;
+  const weightNum = typeof weightKg === "number" ? weightKg : (parseFloat(String(weightKg).replace(/[^0-9.]/g, "")) || 0);
+  const quantityTons = weightNum >= 100 ? weightNum / 1000 : weightNum;
+  const qtyStr = quantityTons >= 1 ? `${quantityTons.toFixed(1)} Tons` : `${Math.round(quantityTons * 1000)} kg`;
+  const priceNum = Number(listing.price) ?? 0;
+  const priceStr = priceNum > 0 ? `P${priceNum.toLocaleString()}` : "P—";
+  const previousPrice = priceNum > 0 ? Math.round(priceNum * 1.25) : priceNum;
+  const co2 = co2DisplayString(quantityTons);
+  return {
+    id: listing.id,
+    title: listing.title || listing.name || "Listing",
+    qty: qtyStr,
+    price: priceStr,
+    priceNum,
+    previousPrice,
+    seller: listing.sellerName || (typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Seller") : "Seller"),
+    rating: listing.rating ?? 4,
+    location: listing.location || listing.state || "—",
+    co2,
+    img: listing.imageUrl || listing.image || defaultImg,
+  };
+}
+
+/** Fallback when no marketplace listings; CO2 from same AI formula (getCo2Savings). */
+const RECOMMENDED_FALLBACK = [
+  { title: "HDPE Plastic Pellets", previousPrice: 30000, priceNum: 24000, qty: "800 kg", price: "P24,000", seller: "PlantCycle Industries", rating: 4, location: "Ikeja, Lagos - 4.9 km", img: "https://picsum.photos/seed/hdpe2/400/300" },
+  { title: "Steel Scrap MIX", previousPrice: 65000, priceNum: 45000, qty: "1500 kg", price: "P45,000", seller: "Industrial Metal Works", rating: 4, location: "Apapa Industrial - 6.1 km", img: "https://picsum.photos/seed/steel2/400/300" },
+  { title: "Corrugated Cardboard", previousPrice: 15000, priceNum: 12000, qty: "800 kg", price: "P12,000", seller: "EcoCycle Lagos", rating: 3.5, location: "Lekki, Lagos - 3.8 km", img: "https://picsum.photos/seed/card2/400/300" },
+  { title: "Wood Pellets (Grade A)", previousPrice: 75000, priceNum: 22500, qty: "150 pieces", price: "P22,500", seller: "LogistiPal", rating: 4, location: "Ojodu, Lagos - 9.5 km", img: "https://picsum.photos/seed/wood2/400/300" },
 ];
 
-const COMPARISON_MATERIALS = [
+/** Fallback when no transaction-based comparison data. */
+const COMPARISON_MATERIALS_FALLBACK = [
   { name: "HDPE", recycled: 28, virgin: 42 },
   { name: "Steel", recycled: 35, virgin: 55 },
   { name: "Cardboard", recycled: 15, virgin: 28 },
   { name: "Aluminum", recycled: 45, virgin: 72 },
   { name: "Glass", recycled: 12, virgin: 22 },
 ];
+
+const VIRGIN_BENCHMARK_BY_MATERIAL = Object.fromEntries(
+  COMPARISON_MATERIALS_FALLBACK.map((m) => [m.name.toLowerCase(), m.virgin])
+);
+
+/** Normalize listing material type to comparison name (e.g. "HDPE", "Steel"). */
+function normalizeMaterialName(materialType) {
+  const s = String(materialType || "").toLowerCase();
+  if (s.includes("hdpe") || s.includes("polyethylene") || (s.includes("plastic") && s.includes("pe"))) return "HDPE";
+  if (s.includes("steel") || s.includes("iron")) return "Steel";
+  if (s.includes("cardboard") || s.includes("paper") || s.includes("occ")) return "Cardboard";
+  if (s.includes("aluminum") || s.includes("aluminium")) return "Aluminum";
+  if (s.includes("glass")) return "Glass";
+  if (s.includes("plastic") || s.includes("pet")) return "Plastic";
+  if (s.includes("wood")) return "Wood";
+  return materialType ? materialType.trim().split(/\s+/)[0] || "Other" : "Other";
+}
+
+/**
+ * Build price comparison (recycled vs virgin P/kg) from completed transactions.
+ * Recycled = actual paid price per kg; virgin = benchmark or estimated (recycled / 0.72).
+ */
+function computeComparisonFromTransactions(completedTransactions) {
+  const list = Array.isArray(completedTransactions) ? completedTransactions : [];
+  const byMaterial = {};
+  for (const t of list) {
+    const price = Number(t.listing?.price ?? t.price ?? 0);
+    const qtyNum = Number(t.quantity ?? 0);
+    const totalAmount = Number(t.totalAmount ?? t.amount ?? (qtyNum > 0 && price > 0 ? qtyNum * price : price));
+    const quantityKg = quantityToTons(t.quantity) * 1000;
+    if (quantityKg <= 0 || totalAmount <= 0) continue;
+    const recycledPkg = totalAmount / quantityKg;
+    const name = normalizeMaterialName(t.listing?.materialType ?? t.listing?.title ?? "");
+    if (!byMaterial[name]) byMaterial[name] = { totalAmount: 0, quantityKg: 0 };
+    byMaterial[name].totalAmount += totalAmount;
+    byMaterial[name].quantityKg += quantityKg;
+  }
+  return Object.entries(byMaterial).map(([name, { totalAmount, quantityKg }]) => {
+    const recycled = Math.round(totalAmount / quantityKg);
+    const virginBench = VIRGIN_BENCHMARK_BY_MATERIAL[name.toLowerCase()];
+    const virgin = virginBench != null ? virginBench : Math.round(recycled / 0.72);
+    return { name, recycled, virgin };
+  });
+}
+
+/**
+ * Buyer progress level from materials sourced (tons). Tiers: Bronze → Silver → Gold → Platinum.
+ * Bar = progress through current tier (0–100%).
+ */
+const PROGRESS_TIERS = [
+  { name: "Bronze", minTons: 0, maxTons: 1 },
+  { name: "Silver", minTons: 1, maxTons: 3 },
+  { name: "Gold", minTons: 3, maxTons: 8 },
+  { name: "Platinum", minTons: 8, maxTons: Infinity },
+];
+
+function computeBuyerProgressLevel(materialsSourcedTons) {
+  const tons = Number(materialsSourcedTons) || 0;
+  const tierIndex = PROGRESS_TIERS.findIndex((t) => tons < t.maxTons);
+  const tier = PROGRESS_TIERS[Math.min(Math.max(tierIndex, 0), PROGRESS_TIERS.length - 1)];
+  const tierNum = (PROGRESS_TIERS.indexOf(tier) ?? 0) + 1;
+  const range =
+    tier.maxTons === Infinity ? 5 : tier.maxTons - tier.minTons;
+  const progressInTier =
+    range > 0 ? Math.min(1, (tons - tier.minTons) / range) : 0;
+  const fillPct = Math.min(100, Math.max(0, Math.round(progressInTier * 100)));
+  return { tierName: tier.name, tierNum, fillPct };
+}
 
 function matchesSearch(query, ...values) {
   const q = (query || "").trim().toLowerCase();
@@ -124,18 +343,133 @@ const TAB_PICKUP_ROUTE = "pickup-route";
 export default function BuyerDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState(TAB_OVERVIEW);
+  const [allTransactions, setAllTransactions] = useState([]);
+  const [completedForPulse, setCompletedForPulse] = useState([]);
+  const [completedTransactionsForRec, setCompletedTransactionsForRec] = useState([]);
+  const [recommendedListingsFromApi, setRecommendedListingsFromApi] = useState([]);
+  const [pulseLoading, setPulseLoading] = useState(true);
+  const [pulseError, setPulseError] = useState(null);
+  const [supplierFeed, setSupplierFeed] = useState({ count: 0, listings: [] });
+  const [supplierFeedLoading, setSupplierFeedLoading] = useState(true);
+  const [supplierFeedError, setSupplierFeedError] = useState(null);
+  const [supplierRadius] = useState(50);
 
-  const filteredPickups = PENDING_PICKUPS.filter((row) =>
-    matchesSearch(searchQuery, row.material, row.quantity, row.seller, row.location)
+  useEffect(() => {
+    let cancelled = false;
+    const defaultLat = 6.5244;
+    const defaultLng = 3.3792;
+    const fetchFeed = (lat, lng) => {
+      getListingsFeed({ latitude: lat, longitude: lng, radius: supplierRadius, limit: 50 })
+        .then((res) => {
+          if (!cancelled) setSupplierFeed({ count: res.count, listings: res.listings || [] });
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setSupplierFeedError("Could not load nearby suppliers");
+            setSupplierFeed({ count: 0, listings: [] });
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setSupplierFeedLoading(false);
+        });
+    };
+    if (typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (!cancelled) fetchFeed(pos.coords.latitude, pos.coords.longitude);
+        },
+        () => {
+          if (!cancelled) fetchFeed(defaultLat, defaultLng);
+        },
+        { timeout: 5000, maximumAge: 300000 }
+      );
+    } else {
+      fetchFeed(defaultLat, defaultLng);
+    }
+    return () => { cancelled = true; };
+  }, [supplierRadius]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getMarketplaceListings()
+      .then(({ listings }) => {
+        if (cancelled) return;
+        const active = (listings || []).filter((l) => (l.status || "ACTIVE").toUpperCase() === "ACTIVE");
+        setRecommendedListingsFromApi(active.map((l) => listingToRecommendedCard(l)));
+      })
+      .catch(() => {
+        if (!cancelled) setRecommendedListingsFromApi([]);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setPulseError(null);
+    getMyTransactions()
+      .then(({ transactions }) => {
+        if (!cancelled) {
+          const list = transactions || [];
+          setAllTransactions(list);
+          setCompletedForPulse(completedTransactionsToPickups(list));
+          const completed = list.filter((t) => String(t?.status || "").toUpperCase() === "COMPLETED");
+          setCompletedTransactionsForRec(completed);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setPulseError(err?.message || "Could not load transactions");
+          setAllTransactions([]);
+          setCompletedForPulse([]);
+          setCompletedTransactionsForRec([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPulseLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) return;
+    const t = setTimeout(() => saveBuyerSearch(q), 800);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  const preferredTerms = getBuyerPreferredTerms(completedTransactionsForRec);
+  const recommendedBase =
+    recommendedListingsFromApi.length > 0
+      ? recommendedListingsFromApi
+      : RECOMMENDED_FALLBACK.map((r) => {
+          const tons = (r.qty || "").toLowerCase().includes("pieces") ? 0.45 : quantityToTons(r.qty);
+          return { ...r, co2: co2DisplayString(tons) };
+        });
+  const overviewTableRows =
+    allTransactions.length > 0
+      ? allTransactions.map(transactionToTableRow)
+      : PENDING_PICKUPS_FALLBACK;
+  const filteredOverviewItems = overviewTableRows.filter((row) =>
+    matchesSearch(searchQuery, row.material, row.quantity, row.seller, row.location, row.status)
   );
-  const pulseMetrics = computeBuyerPulseMetrics(PENDING_PICKUPS);
-  const pulseBars = getPulseBarsFromPickups(PENDING_PICKUPS);
-  const filteredRecommended = RECOMMENDED.filter((item) =>
-    matchesSearch(searchQuery, item.title, item.qty, item.price, item.seller, item.location, item.co2)
-  );
-  const filteredComparison = COMPARISON_MATERIALS.filter((m) =>
+  const pulseMetrics = computeBuyerPulseMetrics(completedForPulse);
+  const pulseBars = getPulseBarsFromPickups(completedForPulse);
+  const spendingMetrics = computeSpendingMetrics(completedTransactionsForRec);
+  const filteredRecommended = recommendedBase
+    .filter((item) =>
+      matchesSearch(searchQuery, item.title, item.qty, item.price, item.seller, item.location, item.co2)
+    )
+    .slice()
+    .sort((a, b) => scoreRecommendation(b, preferredTerms) - scoreRecommendation(a, preferredTerms));
+  const comparisonFromTransactions = computeComparisonFromTransactions(completedTransactionsForRec);
+  const comparisonBase = comparisonFromTransactions.length > 0 ? comparisonFromTransactions : COMPARISON_MATERIALS_FALLBACK;
+  const filteredComparison = comparisonBase.filter((m) =>
     matchesSearch(searchQuery, m.name)
   );
+  const progressLevel = computeBuyerProgressLevel(spendingMetrics.materialsSourcedTons);
+  const monthlyTrends = computeMonthlyTrends(completedTransactionsForRec);
+  const spendingPoints = valuesToPolyline(monthlyTrends.spendingByMonth);
+  const savingsPoints = valuesToPolyline(monthlyTrends.savingsByMonth);
 
   return (
     <div className="buyer-layout">
@@ -164,8 +498,13 @@ export default function BuyerDashboard() {
           <div className="buyer-progress-label">PROGRESS LEVEL</div>
           <div className="buyer-progress-bar-wrap">
             <div className="buyer-progress-bar-inner">
-              <span className="buyer-progress-tier">Tier 2: Gold</span>
-              <div className="buyer-progress-fill" style={{ width: "82%" }} />
+              <span className="buyer-progress-tier">
+                {pulseLoading ? "—" : `Tier ${progressLevel.tierNum}: ${progressLevel.tierName}`}
+              </span>
+              <div
+                className="buyer-progress-fill"
+                style={{ width: pulseLoading ? "0%" : `${progressLevel.fillPct}%` }}
+              />
             </div>
           </div>
         </div>
@@ -184,9 +523,20 @@ export default function BuyerDashboard() {
                 placeholder="Search listings, materials, or orders..."
                 className="buyer-search-input"
                 aria-label="Search"
+                autoComplete="off"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
+              {searchQuery.trim() ? (
+                <button
+                  type="button"
+                  className="buyer-search-clear"
+                  aria-label="Clear search"
+                  onClick={() => setSearchQuery("")}
+                >
+                  ×
+                </button>
+              ) : null}
             </div>
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Buyer") : "Buyer"}</span>
@@ -202,7 +552,7 @@ export default function BuyerDashboard() {
               <span className="buyer-stat-badge buyer-stat-badge-down">-1</span>
             </div>
             <div className="buyer-stat-title">Active Orders</div>
-            <div className="buyer-stat-value">{String(PENDING_PICKUPS.length).padStart(2, "0")}</div>
+            <div className="buyer-stat-value">{String(overviewTableRows.filter((r) => r.status === "Pending").length).padStart(2, "0")}</div>
             <div className="buyer-stat-meta">pending</div>
           </Link>
           <Link to="/buyer/orders" className="buyer-stat-card buyer-stat-card-link">
@@ -222,7 +572,14 @@ export default function BuyerDashboard() {
             <div className="buyer-stat-value">18.7</div>
             <div className="buyer-stat-meta">tons</div>
           </Link>
-          <Link to="/buyer/dashboard#sustainability" className="buyer-stat-card buyer-stat-card-link">
+          <div
+            role="button"
+            tabIndex={0}
+            className="buyer-stat-card buyer-stat-card-clickable"
+            onClick={() => document.getElementById("sustainability")?.scrollIntoView({ behavior: "smooth" })}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); document.getElementById("sustainability")?.scrollIntoView({ behavior: "smooth" }); } }}
+            aria-label="CO2 Impact: 4.2 tons saved. Jump to Sustainability Pulse"
+          >
             <div className="buyer-stat-icon buyer-stat-icon-leaf">
               <IconLeaf />
               <span className="buyer-stat-badge buyer-stat-badge-up">+850kg</span>
@@ -230,7 +587,7 @@ export default function BuyerDashboard() {
             <div className="buyer-stat-title">CO2 Impact</div>
             <div className="buyer-stat-value">4.2</div>
             <div className="buyer-stat-meta">tons saved</div>
-          </Link>
+          </div>
         </div>
 
         <div className="buyer-tabs">
@@ -276,8 +633,8 @@ export default function BuyerDashboard() {
           <div className="buyer-pickups">
             <div className="buyer-pickups-header">
               <div>
-                <h3 className="buyer-pickups-title">Pending Pickups</h3>
-                <p className="buyer-pickups-desc">Track and manage your committed material pickups.</p>
+                <h3 className="buyer-pickups-title">All Orders</h3>
+                <p className="buyer-pickups-desc">Pending and completed pickups from your transactions.</p>
               </div>
               <Link to="/buyer/orders" className="buyer-pickups-link">View All Orders</Link>
             </div>
@@ -289,17 +646,18 @@ export default function BuyerDashboard() {
                     <th>QUANTITY</th>
                     <th>SELLER</th>
                     <th>LOCATION</th>
+                    <th>STATUS</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredPickups.length === 0 ? (
+                  {filteredOverviewItems.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="buyer-table-empty">
-                        {searchQuery.trim() ? "No pending pickups match your search." : "No pending pickups."}
+                      <td colSpan={5} className="buyer-table-empty">
+                        {searchQuery.trim() ? "No orders match your search." : pulseLoading ? "Loading…" : "No orders yet."}
                       </td>
                     </tr>
                   ) : (
-                    filteredPickups.map((row, i) => (
+                    filteredOverviewItems.map((row, i) => (
                       <tr key={i}>
                         <td>{row.material}</td>
                         <td>{row.quantity}</td>
@@ -308,6 +666,7 @@ export default function BuyerDashboard() {
                           <Stars value={row.rating} />
                         </td>
                         <td>{row.location}</td>
+                        <td><span className={"buyer-table-status buyer-table-status-" + row.status.toLowerCase()}>{row.status}</span></td>
                       </tr>
                     ))
                   )}
@@ -318,18 +677,34 @@ export default function BuyerDashboard() {
           <div className="buyer-right-col">
             <div id="sustainability" className="buyer-pulse-card">
               <h4 className="buyer-pulse-title"><IconLeaf /> Sustainability Pulse</h4>
+              {completedForPulse.length > 0 && (
+                <p className="buyer-pulse-based-on">Based on {completedForPulse.length} completed transaction{completedForPulse.length !== 1 ? "s" : ""} with sellers</p>
+              )}
+              {pulseError && <p className="buyer-pulse-error" role="alert">{pulseError}</p>}
               <div className="buyer-pulse-value">
-                {pulseMetrics.co2SavedKg >= 1000
-                  ? (pulseMetrics.co2SavedKg / 1000).toFixed(1) + " t"
-                  : Math.round(pulseMetrics.co2SavedKg) + " kg"}
-                <span className="buyer-pulse-unit"> CO₂ saved</span>
+                {pulseLoading ? (
+                  <span className="buyer-pulse-loading">Loading…</span>
+                ) : (
+                  <>
+                    {pulseMetrics.co2SavedKg >= 1000
+                      ? (pulseMetrics.co2SavedKg / 1000).toFixed(1) + " t"
+                      : Math.round(pulseMetrics.co2SavedKg) + " kg"}
+                    <span className="buyer-pulse-unit"> CO₂ saved</span>
+                  </>
+                )}
               </div>
               <div className="buyer-pulse-label">FROM PURCHASES</div>
               <div className="buyer-pulse-desc">
-                {pulseMetrics.totalTons >= 1
-                  ? pulseMetrics.totalTons.toFixed(1) + " tons"
-                  : (pulseMetrics.totalTons * 1000).toFixed(0) + " kg"}{" "}
-                from landfill (items you bought)
+                {pulseLoading ? (
+                  "—"
+                ) : (
+                  <>
+                    {pulseMetrics.totalTons >= 1
+                      ? pulseMetrics.totalTons.toFixed(1) + " tons"
+                      : (pulseMetrics.totalTons * 1000).toFixed(0) + " kg"}{" "}
+                    from landfill (items you bought)
+                  </>
+                )}
               </div>
               <div className="buyer-pulse-score-label">GREEN SCORE</div>
               <div className="buyer-pulse-score-value">{pulseMetrics.greenScore}</div>
@@ -349,35 +724,46 @@ export default function BuyerDashboard() {
             </div>
             <div className="buyer-supplier-card">
               <h4 className="buyer-supplier-title">Supplier Network</h4>
-              <p className="buyer-supplier-desc">Proximity seller locations.</p>
+              <p className="buyer-supplier-desc">Listings ranked by proximity, material match, and recency.</p>
               <div className="buyer-supplier-map">
                 <img src="https://picsum.photos/seed/map/600/280" alt="Map" />
                 <div className="buyer-supplier-pins" aria-hidden="true">
-                  <span className="buyer-pin" style={{ top: "30%", left: "25%" }} />
-                  <span className="buyer-pin" style={{ top: "45%", left: "50%" }} />
-                  <span className="buyer-pin" style={{ top: "60%", left: "70%" }} />
+                  {supplierFeedLoading ? null : supplierFeed.listings.slice(0, 5).map((_, i) => {
+                    const positions = [{ top: "30%", left: "25%" }, { top: "45%", left: "50%" }, { top: "60%", left: "70%" }, { top: "25%", left: "60%" }, { top: "55%", left: "35%" }];
+                    const pos = positions[i] || positions[0];
+                    return <span key={i} className="buyer-pin" style={pos} />;
+                  })}
                 </div>
               </div>
-              <div className="buyer-supplier-meta">Metro Manila Region</div>
-              <div className="buyer-supplier-count">5 active suppliers within 10km</div>
+              {supplierFeedError && <p className="buyer-supplier-error" role="alert">{supplierFeedError}</p>}
+              <div className="buyer-supplier-meta">Proximity-based feed</div>
+              <div className="buyer-supplier-count">
+                {supplierFeedLoading ? "Loading…" : `${supplierFeed.count} listing${supplierFeed.count !== 1 ? "s" : ""} within ${supplierRadius} km`}
+              </div>
             </div>
           </div>
         </div>
 
         <div className="buyer-recommended">
           <h3 className="buyer-section-title">Recommended for You</h3>
-          <p className="buyer-section-desc">Based on your purchase history and preferences.</p>
+          <p className="buyer-section-desc">
+            {preferredTerms.length > 0
+              ? "Based on materials you’ve searched, clicked, and purchased."
+              : "Based on your purchase history and preferences. Search, browse, and buy to see personalized picks."}
+          </p>
           <div className="buyer-recommended-grid">
             {filteredRecommended.length === 0 ? (
               <p className="buyer-rec-empty">
                 {searchQuery.trim() ? "No recommended items match your search." : "No recommendations yet."}
               </p>
             ) : (
-              filteredRecommended.map((item, i) => (
+              filteredRecommended.map((item, i) => {
+                const priceTag = getPriceDiffTag(item.previousPrice, item.priceNum);
+                return (
                 <Link key={i} to="/marketplace" className="buyer-rec-card">
                   <div className="buyer-rec-image-wrap">
                     <img src={item.img} alt="" />
-                    <span className="buyer-rec-tag">{item.tag}</span>
+                    {priceTag != null && <span className="buyer-rec-tag">{priceTag}</span>}
                   </div>
                   <div className="buyer-rec-body">
                     <h4 className="buyer-rec-title">{item.title}</h4>
@@ -387,7 +773,7 @@ export default function BuyerDashboard() {
                     <div className="buyer-rec-co2">{item.co2}</div>
                   </div>
                 </Link>
-              ))
+              ); })
             )}
           </div>
         </div>
@@ -398,33 +784,44 @@ export default function BuyerDashboard() {
           <div className="buyer-analytics-cards">
             <div className="buyer-analytics-card buyer-analytics-card-green">
               <IconDollar />
-              <span>Total Savings P19,580</span>
+              <span>
+                {pulseLoading ? "—" : `Total Savings P${Math.round(spendingMetrics.totalSavings).toLocaleString()}`}
+              </span>
               <small>vs virgin materials</small>
             </div>
             <div className="buyer-analytics-card buyer-analytics-card-blue">
               <span className="buyer-analytics-pct">%</span>
-              <span>Avg. Cost Reduction 38%</span>
+              <span>
+                {pulseLoading ? "—" : `Avg. Cost Reduction ${spendingMetrics.avgCostReductionPct}%`}
+              </span>
               <small>across all materials</small>
             </div>
             <div className="buyer-analytics-card buyer-analytics-card-purple">
               <IconBox />
-              <span>Materials Sourced 18.7 t</span>
-              <small>this month</small>
+              <span>
+                {pulseLoading ? "—" : `Materials Sourced ${spendingMetrics.materialsSourcedTons >= 1 ? spendingMetrics.materialsSourcedTons.toFixed(1) + " t" : (spendingMetrics.materialsSourcedTons * 1000).toFixed(0) + " kg"}`}
+              </span>
+              <small>from completed purchases</small>
             </div>
           </div>
           <div className="buyer-chart-card">
             <h4 className="buyer-chart-title">Monthly Spending Trends</h4>
+            <p className="buyer-chart-desc">
+              {monthlyTrends.hasData ? "Spending and savings from your completed purchases by month." : "Complete purchases to see spending and savings trends here."}
+            </p>
             <div className="buyer-chart-trends">
-              <svg viewBox="0 0 400 120" className="buyer-trend-svg">
-                <polyline points="0,100 50,85 100,90 150,70 200,55 250,45 300,50 350,40 400,25" fill="none" stroke="var(--green-primary)" strokeWidth="2"/>
-                <polyline points="0,110 50,95 100,80 150,65 200,50 250,35 300,30 350,20 400,15" fill="none" stroke="#3b82f6" strokeWidth="2"/>
+              <svg viewBox="0 0 400 120" className="buyer-trend-svg" aria-label="Monthly spending and savings">
+                <polyline points={spendingPoints} fill="none" stroke="var(--green-primary)" strokeWidth="2" />
+                <polyline points={savingsPoints} fill="none" stroke="#3b82f6" strokeWidth="2" />
               </svg>
               <div className="buyer-chart-legend">
                 <span className="buyer-legend-dot buyer-legend-green" /> Spending
                 <span className="buyer-legend-dot buyer-legend-blue" /> Savings
               </div>
               <div className="buyer-chart-x-labels">
-                <span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span><span>Jan</span><span>Feb</span>
+                {monthlyTrends.monthLabels.map((label, i) => (
+                  <span key={i}>{label}</span>
+                ))}
               </div>
             </div>
           </div>
@@ -433,24 +830,27 @@ export default function BuyerDashboard() {
             <div className="buyer-comparison">
               {filteredComparison.length === 0 ? (
                 <p className="buyer-comparison-empty">
-                  {searchQuery.trim() ? "No materials match your search." : "No comparison data."}
+                  {searchQuery.trim() ? "No materials match your search." : pulseLoading ? "Loading…" : "No comparison data. Complete purchases to see recycled vs virgin prices by material."}
                 </p>
               ) : (
-                filteredComparison.map((m, i) => (
-                  <div key={i} className="buyer-comparison-row">
-                    <span className="buyer-comparison-name">{m.name}</span>
-                    <div className="buyer-comparison-bars">
-                      <div className="buyer-comparison-bar-wrap">
-                        <div className="buyer-comparison-bar buyer-comparison-recycled" style={{ width: `${(m.recycled / 80) * 100}%` }} />
-                        <span className="buyer-comparison-val">{m.recycled} P/kg</span>
-                      </div>
-                      <div className="buyer-comparison-bar-wrap">
-                        <div className="buyer-comparison-bar buyer-comparison-virgin" style={{ width: `${(m.virgin / 80) * 100}%` }} />
-                        <span className="buyer-comparison-val">{m.virgin} P/kg</span>
+                (() => {
+                  const comparisonMax = Math.max(80, ...filteredComparison.flatMap((m) => [m.recycled, m.virgin]));
+                  return filteredComparison.map((m, i) => (
+                    <div key={i} className="buyer-comparison-row">
+                      <span className="buyer-comparison-name">{m.name}</span>
+                      <div className="buyer-comparison-bars">
+                        <div className="buyer-comparison-bar-wrap">
+                          <div className="buyer-comparison-bar buyer-comparison-recycled" style={{ width: `${(m.recycled / comparisonMax) * 100}%` }} />
+                          <span className="buyer-comparison-val">{m.recycled} P/kg</span>
+                        </div>
+                        <div className="buyer-comparison-bar-wrap">
+                          <div className="buyer-comparison-bar buyer-comparison-virgin" style={{ width: `${(m.virgin / comparisonMax) * 100}%` }} />
+                          <span className="buyer-comparison-val">{m.virgin} P/kg</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))
+                  ));
+                })()
               )}
             </div>
             <div className="buyer-comparison-legend">

@@ -69,6 +69,15 @@ const IconCheck = () => (
 const IconChevronDown = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>
 );
+const IconBag = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+);
+const IconMessage = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+);
+const IconOrder = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+);
 
 const ACCOUNT_SUB_NAV = [
   { id: "profile", label: "Profile", icon: IconPerson, active: true },
@@ -82,6 +91,10 @@ const DEFAULT_LEVEL = { tierLabel: "Tier 1: Bronze", progressPercent: 0 };
 export default function AccountSettings() {
   const location = useLocation();
   const accountPath = location.pathname.startsWith("/buyer") ? "/buyer/account" : "/seller/account";
+  const user = getAuthUser();
+  const userTypeRaw = (user?.userType ?? user?.role ?? (location.pathname.startsWith("/buyer") ? "buyer" : "seller")).toString().toLowerCase();
+  const isBuyer = userTypeRaw === "buyer";
+  const roleLabel = isBuyer ? "Buyer" : "Waste Producer";
   const { fullName, initials } = getFullNameAndInitials();
   const [activeSub, setActiveSub] = useState("profile");
   const [formFullName, setFormFullName] = useState("");
@@ -107,6 +120,7 @@ export default function AccountSettings() {
   }, []);
 
   useEffect(() => {
+    if (isBuyer) return;
     let cancelled = false;
     const token = typeof window !== "undefined" && window.localStorage?.getItem("ecoloop_token");
     if (!token) return;
@@ -118,7 +132,7 @@ export default function AccountSettings() {
       })
       .catch(() => { if (!cancelled) setProducerLevel(DEFAULT_LEVEL); });
     return () => { cancelled = true; };
-  }, []);
+  }, [isBuyer]);
 
   const handleSave = (e) => {
     e.preventDefault();
@@ -138,35 +152,59 @@ export default function AccountSettings() {
   };
 
   return (
-    <div className="seller-layout producer-dashboard-layout account-settings-layout">
-      <aside className="producer-sidebar">
-        <Link to="/" className="producer-sidebar-logo">
+    <div className={isBuyer ? "buyer-layout account-settings-layout" : "seller-layout producer-dashboard-layout account-settings-layout"}>
+      <aside className={isBuyer ? "buyer-sidebar" : "producer-sidebar"}>
+        <Link to="/" className={isBuyer ? "buyer-sidebar-logo" : "producer-sidebar-logo"}>
           <img src={ecoLoopLogo} alt="Eco loop" />
         </Link>
-        <nav className="producer-sidebar-nav">
-          <Link to="/seller/dashboard" className="producer-nav-item">
-            <IconGrid9 /> <span>Dashboard</span>
-          </Link>
-          <Link to="/seller/inventory" className="producer-nav-item">
-            <IconBox /> <span>Inventory</span>
-          </Link>
-          <Link to="/listings" className="producer-nav-item">
-            <IconList /> <span>Listings</span>
-          </Link>
-          <Link to="/seller/transactions" className="producer-nav-item">
-            <IconArrows /> <span>Transactions</span>
-          </Link>
-          <Link to="/seller/account" className="producer-nav-item producer-nav-item-active">
-            <IconGear /> <span>Account Settings</span>
-          </Link>
+        <nav className={isBuyer ? "buyer-sidebar-nav" : "producer-sidebar-nav"}>
+          {isBuyer ? (
+            <>
+              <Link to="/buyer/dashboard" className="buyer-nav-item">
+                <IconGrid9 /> <span>Dashboard</span>
+              </Link>
+              <Link to="/marketplace" className="buyer-nav-item">
+                <IconBag /> <span>Marketplace</span>
+              </Link>
+              <Link to="/buyer/messages" className="buyer-nav-item">
+                <IconMessage /> <span>Messages</span>
+              </Link>
+              <Link to="/buyer/orders" className="buyer-nav-item">
+                <IconOrder /> <span>Orders</span>
+              </Link>
+              <Link to="/buyer/account" className="buyer-nav-item buyer-nav-item-active">
+                <IconGear /> <span>Account Settings</span>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/seller/dashboard" className="producer-nav-item">
+                <IconGrid9 /> <span>Dashboard</span>
+              </Link>
+              <Link to="/seller/inventory" className="producer-nav-item">
+                <IconBox /> <span>Inventory</span>
+              </Link>
+              <Link to="/listings" className="producer-nav-item">
+                <IconList /> <span>Listings</span>
+              </Link>
+              <Link to="/seller/transactions" className="producer-nav-item">
+                <IconArrows /> <span>Transactions</span>
+              </Link>
+              <Link to="/seller/account" className="producer-nav-item producer-nav-item-active">
+                <IconGear /> <span>Account Settings</span>
+              </Link>
+            </>
+          )}
         </nav>
-        <div className="producer-level">
-          <div className="producer-level-label">PRODUCER LEVEL</div>
-          <div className="producer-level-tier">{producerLevel.tierLabel}</div>
-          <div className="producer-level-bar-wrap">
-            <div className="producer-level-bar" style={{ width: `${producerLevel.progressPercent}%` }} />
+        {!isBuyer && (
+          <div className="producer-level">
+            <div className="producer-level-label">PRODUCER LEVEL</div>
+            <div className="producer-level-tier">{producerLevel.tierLabel}</div>
+            <div className="producer-level-bar-wrap">
+              <div className="producer-level-bar" style={{ width: `${producerLevel.progressPercent}%` }} />
+            </div>
           </div>
-        </div>
+        )}
       </aside>
 
       <div className="seller-main-wrap">
@@ -182,7 +220,7 @@ export default function AccountSettings() {
             </button>
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
-              <span className="seller-topbar-user-role">Waste Producer</span>
+              <span className="seller-topbar-user-role">{roleLabel}</span>
             </div>
             <AvatarMenu accountPath={accountPath} variant="seller-topbar" />
           </div>
@@ -242,7 +280,7 @@ export default function AccountSettings() {
                     </label>
                     <div className="account-settings-field">
                       <span className="account-settings-field-label">User Role</span>
-                      <span className="account-settings-role-link">Waste Producer</span>
+                      <span className="account-settings-role-link">{roleLabel}</span>
                     </div>
                     <div className="account-settings-field account-settings-field-with-badge">
                       <span className="account-settings-field-label">Email Address</span>

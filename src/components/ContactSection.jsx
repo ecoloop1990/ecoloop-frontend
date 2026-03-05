@@ -34,7 +34,7 @@ function ContactSection() {
   const handleMarketplaceClick = (e) => {
     if (isLoggedIn) return;
     e.preventDefault();
-    showToast("Sign Up or Log In");
+    showToast("Please sign in or sign up to access the marketplace.");
   };
 
   return (
@@ -88,7 +88,8 @@ function ContactSection() {
               Fill up the form and our Team will get back to you within 24 hours.
             </p>
             <div className="contact-details">
-              <p className="contact-detail">(+40) 772 100 200</p>
+              <p className="contact-detail">Lagos, Nigeria</p>
+              <p className="contact-detail">(+234) 772 100 200</p>
               <p className="contact-detail">hello@ecoloopas.com</p>
               <p className="contact-detail">Ecoloop waste management</p>
             </div>

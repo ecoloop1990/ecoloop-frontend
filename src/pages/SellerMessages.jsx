@@ -1,0 +1,381 @@
+import { Link, useLocation } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import AvatarMenu from "../components/AvatarMenu";
+import { getListings } from "../services/listingsApi";
+import { getProducerLevelFromListings } from "../utils/producerLevel";
+import { getConversationsForProducer } from "../utils/contactMessages";
+
+const IconGrid = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+);
+const IconBag = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+);
+const IconMessagePlus = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="9" y1="10" x2="15" y2="10"/><line x1="12" y1="7" x2="12" y2="13"/></svg>
+);
+const IconBox = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+);
+const IconChart = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+);
+const IconOrder = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+);
+const IconSearch = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+);
+const IconBell = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+);
+const IconPhone = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+);
+const IconVideo = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+);
+const IconEllipsisV = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+);
+const IconCube = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+);
+const IconMapPin = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+);
+const IconPaperclip = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+);
+const IconSmile = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+);
+const IconSend = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+);
+const IconCheck = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+);
+const IconStar = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+);
+const IconGrid9 = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="10" y="3" width="5" height="5" rx="0.5"/><rect x="17" y="3" width="4" height="5" rx="0.5"/><rect x="3" y="10" width="5" height="5" rx="0.5"/><rect x="10" y="10" width="5" height="5" rx="0.5"/><rect x="17" y="10" width="4" height="5" rx="0.5"/><rect x="3" y="17" width="5" height="4" rx="0.5"/><rect x="10" y="17" width="5" height="4" rx="0.5"/><rect x="17" y="17" width="4" height="4" rx="0.5"/></svg>
+);
+const IconList = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+);
+const IconArrows = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M7 17L17 7"/><path d="M17 7H7v10"/></svg>
+);
+const IconCheckCircle = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+);
+const IconGear = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+);
+
+function Stars({ value }) {
+  return (
+    <span className="messages-stars">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span key={i} className={i <= value ? "filled" : ""}><IconStar /></span>
+      ))}
+    </span>
+  );
+}
+
+const CONVERSATIONS = [
+  { id: "gt", name: "GreenTech Manufactur", last: "Industrial Polyethylene (HDPE)", time: "10:45 AM", online: true, unread: 2, selected: true },
+  { id: "mm", name: "Metro Metals Coi", last: "Scrap Aluminum Mix", time: "Yesterday", online: true, unread: 0, selected: false },
+  { id: "ep", name: "EcoPack Solutions", last: "Recycled Cardboard Bales", time: "2 days ago", online: false, unread: 0, selected: false },
+  { id: "cs", name: "CleanStream Indu", last: "PET Plastic Bottles", time: "3 days ago", online: false, unread: 0, selected: false },
+];
+
+const AVATAR_LABELS = { gt: "GT", mm: "MM", ep: "EP", cs: "CS" };
+const AVATAR_COLORS = { gt: "green", mm: "teal", ep: "blue", cs: "purple" };
+
+function getFullNameAndInitials() {
+  const fullName = typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "User") : "User";
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  const initials = parts.length >= 2
+    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    : (fullName.trim()[0] || "U").toUpperCase();
+  return { fullName, initials };
+}
+
+const DEFAULT_LEVEL = { tierLabel: "Tier 1: Bronze", progressPercent: 0 };
+
+function formatMessageTime(iso) {
+  try {
+    const d = new Date(iso);
+    const now = new Date();
+    const diff = now - d;
+    if (diff < 60000) return "Just now";
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+    if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (diff < 86400000) return "Yesterday";
+    return d.toLocaleDateString([], { month: "short", day: "numeric" });
+  } catch {
+    return "";
+  }
+}
+
+export default function SellerMessages() {
+  const { pathname } = useLocation();
+  const isProducer = true;
+  const { fullName, initials } = getFullNameAndInitials();
+  const [producerLevel, setProducerLevel] = useState(DEFAULT_LEVEL);
+  const [selectedConvId, setSelectedConvId] = useState(null);
+
+  const producerConversations = useMemo(() => {
+    if (!isProducer || !fullName) return [];
+    return getConversationsForProducer(fullName);
+  }, [isProducer, fullName]);
+
+  const selectedConv = useMemo(() => {
+    if (!selectedConvId) return null;
+    return producerConversations.find((c) => c.id === selectedConvId) || null;
+  }, [producerConversations, selectedConvId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const token = typeof window !== "undefined" && window.localStorage?.getItem("ecoloop_token");
+    if (!isProducer || !token) return;
+    getListings()
+      .then((res) => {
+        if (cancelled) return;
+        const list = res.listings && Array.isArray(res.listings) ? res.listings : [];
+        setProducerLevel(getProducerLevelFromListings(list));
+      })
+      .catch(() => { if (!cancelled) setProducerLevel(DEFAULT_LEVEL); });
+    return () => { cancelled = true; };
+  }, [isProducer]);
+
+  const conversations = producerConversations.length ? producerConversations : CONVERSATIONS;
+
+  return (
+    <div className={isProducer ? "messages-layout messages-layout-producer" : "messages-layout"}>
+      <aside className={isProducer ? "producer-sidebar messages-sidebar" : "buyer-sidebar messages-sidebar"}>
+        <Link to="/" className={isProducer ? "producer-sidebar-logo" : "buyer-sidebar-logo"}>
+          <img src={ecoLoopLogo} alt="Eco loop" />
+        </Link>
+        <nav className={isProducer ? "producer-sidebar-nav" : "buyer-sidebar-nav"}>
+          {isProducer ? (
+            <>
+              <Link to="/seller/dashboard" className="producer-nav-item">
+                <IconGrid /> <span>Dashboard</span>
+              </Link>
+              <Link to="/seller/inventory" className="producer-nav-item">
+                <IconBox /> <span>Inventory</span>
+              </Link>
+              <Link to="/listings" className="producer-nav-item">
+                <IconList /> <span>Listings</span>
+              </Link>
+              <Link to="/seller/transactions" className="producer-nav-item">
+                <IconArrows /> <span>Transactions</span>
+              </Link>
+              <Link to="/seller/account" className="producer-nav-item producer-nav-item-active">
+                <IconCheckCircle /> <span>Messages</span>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/buyer/dashboard" className="buyer-nav-item">
+                <IconGrid9 /> <span>Dashboard</span>
+              </Link>
+              <Link to="/buyer/orders" className="buyer-nav-item">
+                <IconOrder /> <span>Orders</span>
+              </Link>
+              <Link to="/marketplace" className="buyer-nav-item">
+                <IconBag /> <span>Marketplace</span>
+              </Link>
+              <Link to="/buyer/messages" className="buyer-nav-item buyer-nav-item-active">
+                <IconMessagePlus /> <span>Messages</span>
+              </Link>
+              <Link to="/buyer/account" className="buyer-nav-item">
+                <IconGear /> <span>Account Settings</span>
+              </Link>
+            </>
+          )}
+        </nav>
+        {isProducer && (
+          <div className="producer-sidebar-footer">
+            <div className="producer-level-card">
+              <div className="producer-level-header">
+                <span className="producer-level-label">{producerLevel.tierLabel}</span>
+                <span className="producer-level-icon"><IconCube /></span>
+              </div>
+              <div className="producer-level-progress">
+                <div className="producer-level-bar">
+                  <div className="producer-level-bar-inner" style={{ width: `${producerLevel.progressPercent || 0}%` }} />
+                </div>
+                <span className="producer-level-text">Profile completeness</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </aside>
+
+      <div className="messages-main">
+        <header className={isProducer ? "producer-topbar messages-topbar" : "buyer-topbar messages-topbar"}>
+          <div className="messages-breadcrumb">
+            <span>{isProducer ? "Producer" : "Buyer"} &gt; Messages</span>
+          </div>
+          <div className="messages-topbar-actions">
+            <button type="button" className="messages-icon-btn" aria-label="Search">
+              <IconSearch />
+            </button>
+            <button type="button" className="messages-icon-btn" aria-label="Notifications">
+              <IconBell />
+            </button>
+            <AvatarMenu accountPath={isProducer ? "/seller/account" : "/buyer/account"} variant={isProducer ? "seller-topbar" : "buyer-topbar"} />
+          </div>
+        </header>
+
+        <main className="messages-content">
+          <section className="messages-list-pane">
+            <div className="messages-list-header">
+              <h1 className="messages-title">Messages</h1>
+              <button type="button" className="messages-new-btn">
+                <IconMessagePlus /> New Message
+              </button>
+            </div>
+            <div className="messages-search-wrap">
+              <IconSearch />
+              <input type="search" placeholder="Search buyers, materials, or listing ID" className="messages-search-input" />
+            </div>
+            <ul className="messages-conv-list">
+              {conversations.map((c) => {
+                const isSelected = selectedConv && selectedConv.id === c.id;
+                const label = AVATAR_LABELS[c.id] || c.name[0] || "B";
+                const color = AVATAR_COLORS[c.id] || "gray";
+                const timeLabel = c.lastMessageTime ? formatMessageTime(c.lastMessageTime) : c.time;
+                return (
+                  <li
+                    key={c.id}
+                    className={`messages-conv-item ${isSelected ? "selected" : ""} ${c.unread ? "unread" : ""}`}
+                    onClick={() => setSelectedConvId(c.id)}
+                  >
+                    <div className={`messages-conv-avatar messages-conv-avatar-${color}`} aria-hidden="true">
+                      {label}
+                      {c.online && <span className="messages-conv-status-dot" />}
+                    </div>
+                    <div className="messages-conv-main">
+                      <div className="messages-conv-top">
+                        <span className="messages-conv-name">{c.name}</span>
+                        <span className="messages-conv-time">{timeLabel}</span>
+                      </div>
+                      <div className="messages-conv-bottom">
+                        <span className="messages-conv-last">{c.last}</span>
+                        {c.unread > 0 && <span className="messages-conv-badge">{c.unread}</span>}
+                        {c.rating && (
+                          <span className="messages-conv-rating">
+                            <Stars value={Math.round(c.rating)} /> <span>{c.rating.toFixed(1)}</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section className="messages-thread-pane">
+            {selectedConv ? (
+              <>
+                <header className="messages-thread-header">
+                  <div className="messages-thread-info">
+                    <div className={`messages-thread-avatar messages-conv-avatar-${AVATAR_COLORS[selectedConv.id] || "gray"}`} aria-hidden="true">
+                      {AVATAR_LABELS[selectedConv.id] || selectedConv.name[0] || "B"}
+                    </div>
+                    <div>
+                      <h2 className="messages-thread-name">{selectedConv.name}</h2>
+                      <p className="messages-thread-sub">{selectedConv.location || "Ikeja, Lagos - 3.5 km"}</p>
+                    </div>
+                  </div>
+                  <div className="messages-thread-actions">
+                    <button type="button" className="messages-thread-icon-btn" aria-label="Call">
+                      <IconPhone />
+                    </button>
+                    <button type="button" className="messages-thread-icon-btn" aria-label="Video call">
+                      <IconVideo />
+                    </button>
+                    <button type="button" className="messages-thread-icon-btn" aria-label="More options">
+                      <IconEllipsisV />
+                    </button>
+                  </div>
+                </header>
+
+                <div className="messages-thread-body">
+                  {(selectedConv.messages || []).map((msg, idx) => (
+                    <div
+                      key={idx}
+                      className={`messages-bubble-row ${msg.from === "me" ? "from-me" : "from-them"}`}
+                    >
+                      <div className="messages-bubble">
+                        <p>{msg.text}</p>
+                        <span className="messages-bubble-meta">
+                          {formatMessageTime(msg.time)} {msg.from === "me" && <IconCheck />}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                  {!selectedConv.messages && (
+                    <>
+                      <div className="messages-thread-intro">
+                        <p className="messages-thread-intro-title">Industrial Polyethylene (HDPE)</p>
+                        <p className="messages-thread-intro-meta">
+                          <IconMapPin /> Ikeja, Lagos • 3.5 km away
+                        </p>
+                        <p className="messages-thread-intro-text">
+                          Coordinate pickup time, vehicle type, and any special handling instructions directly with the buyer.
+                        </p>
+                      </div>
+                      <div className="messages-bubble-row from-me">
+                        <div className="messages-bubble">
+                          <p>Hi, thanks for your interest in our HDPE listing. Pickup slots are available this week between 9 AM and 4 PM.</p>
+                          <span className="messages-bubble-meta">09:20 AM <IconCheck /></span>
+                        </div>
+                      </div>
+                      <div className="messages-bubble-row from-them">
+                        <div className="messages-bubble">
+                          <p>Great, can we schedule pickup for Wednesday morning? We&apos;ll send a 10T flatbed truck.</p>
+                          <span className="messages-bubble-meta">09:24 AM</span>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <footer className="messages-thread-footer">
+                  <button type="button" className="messages-thread-attach-btn" aria-label="Attach file">
+                    <IconPaperclip />
+                  </button>
+                  <input type="text" className="messages-thread-input" placeholder="Write a message..." />
+                  <button type="button" className="messages-thread-emoji-btn" aria-label="Add emoji">
+                    <IconSmile />
+                  </button>
+                  <button type="button" className="messages-thread-send-btn" aria-label="Send message">
+                    <IconSend />
+                  </button>
+                </footer>
+              </>
+            ) : (
+              <div className="messages-thread-empty">
+                <div className="messages-thread-empty-icon">
+                  <IconMessagePlus />
+                </div>
+                <h2>No conversation selected</h2>
+                <p>Select a buyer on the left to view and reply to messages about your listings.</p>
+              </div>
+            )}
+          </section>
+        </main>
+      </div>
+    </div>
+  );
+}
+
