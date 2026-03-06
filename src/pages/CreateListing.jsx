@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
@@ -63,6 +63,18 @@ export default function CreateListing() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const { fullName, initials } = getFullNameAndInitials();
 
+  useEffect(() => {
+    if (previewUrl || fileName) return;
+    try {
+      const saved = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null;
+      if (saved) {
+        setPreviewUrl(saved);
+        setFileName("Uploaded image");
+        setIsImage(true);
+      }
+    } catch (_) {}
+  }, [previewUrl, fileName]);
+
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -110,6 +122,8 @@ export default function CreateListing() {
     } catch (_) {}
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
+
+  const canContinue = Boolean(previewUrl || fileName);
 
   return (
     <div className="seller-layout seller-layout-create">
@@ -161,7 +175,14 @@ export default function CreateListing() {
             {STEPS.map((step, i) => (
               <div key={step.num} className="create-listing-step">
                 {i === 1 ? (
-                  <Link to={AI_SCAN_PATH} className="create-listing-step-link">
+                  <Link
+                    to={AI_SCAN_PATH}
+                    className={"create-listing-step-link" + (!canContinue ? " create-listing-step-link-disabled" : "")}
+                    onClick={(e) => {
+                      if (!canContinue) e.preventDefault();
+                    }}
+                    aria-disabled={!canContinue}
+                  >
                     <div className={`create-listing-step-circle ${i === 0 ? "create-listing-step-circle-active" : ""}`}>
                       {step.num}
                     </div>
@@ -252,7 +273,8 @@ export default function CreateListing() {
             <button
               type="button"
               className="btn btn-primary create-listing-dashboard-btn"
-              onClick={() => navigate(AI_SCAN_PATH)}
+              onClick={() => canContinue && navigate(AI_SCAN_PATH)}
+              disabled={!canContinue}
             >
               Continue to AI Scan <IconArrowRight />
             </button>

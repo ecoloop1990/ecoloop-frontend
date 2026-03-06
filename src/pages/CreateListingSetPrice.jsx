@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import NotificationsBell from "../components/NotificationsBell";
 
@@ -61,6 +61,7 @@ const STEPS = [
 ];
 
 export default function CreateListingSetPrice() {
+  const navigate = useNavigate();
   const [allowNegotiation, setAllowNegotiation] = useState(() => {
     if (typeof sessionStorage === "undefined") return false;
     return sessionStorage.getItem(ALLOW_NEGOTIATION_KEY) === "true";
@@ -80,6 +81,9 @@ export default function CreateListingSetPrice() {
       sessionStorage.setItem(PRICE_STORAGE_KEY, price);
     }
   }, [price]);
+
+  const priceNumber = Number(price);
+  const canContinue = Number.isFinite(priceNumber) && priceNumber > 0;
 
   return (
     <div className="seller-layout seller-layout-create">
@@ -202,9 +206,14 @@ export default function CreateListingSetPrice() {
             <Link to="/seller/create-listing/material-details" className="material-details-back-btn">
               <IconArrowLeft /> Back
             </Link>
-            <Link to="/seller/create-listing/review" className="btn btn-primary material-details-continue-btn">
+            <button
+              type="button"
+              className="btn btn-primary material-details-continue-btn"
+              disabled={!canContinue}
+              onClick={() => canContinue && navigate("/seller/create-listing/review")}
+            >
               Continue to review <IconArrowRight />
-            </Link>
+            </button>
           </div>
 
           <div className="set-price-callouts">

@@ -8,6 +8,7 @@ import { useToast } from "../contexts/ToastContext";
 import { MESSAGE_SENT } from "../utils/successMessages";
 import { sendContactMessage } from "../utils/contactMessages";
 import { getListings } from "../services/listingsApi";
+import { createTransaction } from "../services/transactionsApi";
 import { saveBuyerSearch, saveBuyerListingClick } from "../utils/buyerBehavior";
 import { getAuthUser } from "../utils/auth";
 
@@ -106,6 +107,7 @@ function apiListingToMarketplaceCard(listing, defaultImg) {
   const condition = listing.condition || listing.state ? "Good" : "—";
   return {
     id,
+    isApi: true,
     category,
     materialType: materialType || title,
     title,
@@ -206,6 +208,9 @@ export default function Marketplace() {
   const [contactModal, setContactModal] = useState(null);
   const [contactMessage, setContactMessage] = useState("");
   const [sending, setSending] = useState(false);
+  const [orderModal, setOrderModal] = useState(null);
+  const [orderQtyKg, setOrderQtyKg] = useState("");
+  const [ordering, setOrdering] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilterId, setActiveFilterId] = useState("all");
   const [apiListings, setApiListings] = useState([]);
@@ -264,6 +269,21 @@ export default function Marketplace() {
     setContactMessage("");
   };
 
+  const openOrder = (item) => {
+    if (!isBuyer) return;
+    if (!item?.isApi) {
+      showToast("Ordering is available for live listings only.");
+      return;
+    }
+    setOrderModal(item);
+    setOrderQtyKg("");
+  };
+
+  const closeOrder = () => {
+    setOrderModal(null);
+    setOrderQtyKg("");
+  };
+
   const handleSendContact = () => {
     const body = contactMessage.trim();
     if (!body || !contactModal) return;
@@ -280,6 +300,23 @@ export default function Marketplace() {
       showToast("Could not send message. Try again.");
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleCreateOrder = async () => {
+    if (!orderModal) return;
+    const qty = Number(orderQtyKg);
+    if (!Number.isFinite(qty) || qty <= 0) return;
+    setOrdering(true);
+    try {
+      await createTransaction({ listingId: orderModal.id, quantity: qty });
+      showToast("Order created successfully.");
+      closeOrder();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Could not create order. Please try again.";
+      showToast(msg);
+    } finally {
+      setOrdering(false);
     }
   };
 
@@ -407,13 +444,24 @@ export default function Marketplace() {
                     </span>
                     <span className="marketplace-card-listed">{item.listed}</span>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary marketplace-card-btn"
-                    onClick={() => openContact(item)}
-                  >
-                    Contact Seller
-                  </button>
+                  {isBuyer && (
+                    <div className="marketplace-card-actions">
+                      <button
+                        type="button"
+                        className="btn btn-secondary marketplace-card-btn"
+                        onClick={(e) => { e.stopPropagation(); openOrder(item); }}
+                      >
+                        Place Order
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary marketplace-card-btn"
+                        onClick={(e) => { e.stopPropagation(); openContact(item); }}
+                      >
+                        Contact Seller
+                      </button>
+                    </div>
+                  )}
                 </div>
               </article>
             ))}
@@ -452,6 +500,47 @@ export default function Marketplace() {
               </button>
             </div>
             <button type="button" className="contact-seller-close" aria-label="Close" onClick={closeContact}>
+              ×
+            </button>
+          </div>
+        </div>
+      )}
+
+      {orderModal && (
+        <div className="contact-seller-overlay" role="dialog" aria-modal="true" aria-labelledby="order-title">
+          <div className="contact-seller-modal">
+            <h2 id="order-title" className="contact-seller-title">
+              Place order
+            </h2>
+            <p className="contact-seller-subtitle">
+              Order <strong>{orderModal.title}</strong> from <strong>{orderModal.seller}</strong>
+            </p>
+            <input
+              className="contact-seller-textarea"
+              style={{ minHeight: "auto", height: "auto" }}
+              type="number"
+              min="1"
+              step="1"
+              inputMode="numeric"
+              placeholder="Quantity (kg)"
+              value={orderQtyKg}
+              onChange={(e) => setOrderQtyKg(e.target.value)}
+              aria-label="Quantity in kilograms"
+            />
+            <div className="contact-seller-actions">
+              <button type="button" className="btn btn-secondary" onClick={closeOrder}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleCreateOrder}
+                disabled={ordering || !(Number(orderQtyKg) > 0)}
+              >
+                {ordering ? "Placing…" : "Confirm order"}
+              </button>
+            </div>
+            <button type="button" className="contact-seller-close" aria-label="Close" onClick={closeOrder}>
               ×
             </button>
           </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { STORAGE_KEYS } from "../utils/environmentalImpact";
 import AvatarMenu from "../components/AvatarMenu";
@@ -55,6 +55,7 @@ const STEPS = [
 
 export default function CreateListingMaterialDetails() {
   const { fullName, initials } = getFullNameAndInitials();
+  const navigate = useNavigate();
   const [materialType, setMaterialType] = useState(() =>
     typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.materialType) || "" : ""
   );
@@ -80,6 +81,10 @@ export default function CreateListingMaterialDetails() {
       if (unit !== undefined) sessionStorage.setItem(STORAGE_KEYS.unit, unit);
     }
   }, [unit]);
+
+  const quantityNumber = parseFloat(String(quantity).replace(/,/g, "")) || 0;
+  const qtyKg = unit === "kg" ? quantityNumber : quantityNumber * 1000;
+  const canContinue = materialType.trim().length > 0 && Number.isFinite(qtyKg) && qtyKg >= 100;
 
   return (
     <div className="seller-layout seller-layout-create">
@@ -152,7 +157,14 @@ export default function CreateListingMaterialDetails() {
                     <span className="create-listing-step-label">{step.label}</span>
                   </Link>
                 ) : step.num === 4 ? (
-                  <Link to="/seller/create-listing/price" className="create-listing-step-link">
+                  <Link
+                    to="/seller/create-listing/price"
+                    className={"create-listing-step-link" + (!canContinue ? " create-listing-step-link-disabled" : "")}
+                    onClick={(e) => {
+                      if (!canContinue) e.preventDefault();
+                    }}
+                    aria-disabled={!canContinue}
+                  >
                     <div className={`create-listing-step-circle material-details-step-circle ${step.current ? "material-details-step-current" : ""} ${!step.completed && !step.current ? "material-details-step-pending" : ""}`}>
                       {step.completed ? <IconCheck /> : step.num}
                     </div>
@@ -235,9 +247,14 @@ export default function CreateListingMaterialDetails() {
             <Link to="/seller/create-listing/scan" className="material-details-back-btn">
               <IconArrowLeft /> Back
             </Link>
-            <Link to="/seller/create-listing/price" className="btn btn-primary material-details-continue-btn">
+            <button
+              type="button"
+              className="btn btn-primary material-details-continue-btn"
+              disabled={!canContinue}
+              onClick={() => canContinue && navigate("/seller/create-listing/price")}
+            >
               Continue <IconArrowRight />
-            </Link>
+            </button>
           </div>
 
           <p className="material-details-support">

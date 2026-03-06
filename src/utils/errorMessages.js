@@ -32,6 +32,9 @@ export function getFriendlyMessage(status, rawMessage = "", context = "") {
   if (s === 404) return NOT_FOUND;
   if (s === 500 || msg.includes("500") || msg.includes("internal server error")) return SERVER_ERROR;
   if (s === 400 || s === 422 || msg.includes("invalid") || msg.includes("validation") || msg.includes("bad request")) {
+    if (context === "listing" && (msg.includes("image missing") || msg.includes("image is required"))) {
+      return "Please add a photo of the material and try again.";
+    }
     return INVALID_INPUT;
   }
 
@@ -60,7 +63,12 @@ export function getFriendlyMessage(status, rawMessage = "", context = "") {
   if (msg.includes("cors") || msg.includes("access-control") || msg.includes("could not read the response") || msg.includes("allow your frontend origin")) {
     return rawMessage && rawMessage.length < 500 ? rawMessage : SERVER_ERROR;
   }
-  if (s === 502) return SERVER_ERROR;
+  if (s === 502) {
+    if (context === "listing") {
+      return "Image analysis didn't complete. Please try again or create the listing with details entered manually.";
+    }
+    return SERVER_ERROR;
+  }
   if (context === "email" || context === "password") {
     return INVALID_INPUT;
   }

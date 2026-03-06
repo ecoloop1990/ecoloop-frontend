@@ -4,7 +4,7 @@ import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
 import { getListings } from "../services/listingsApi";
 import { getProducerLevelFromListings } from "../utils/producerLevel";
-import { addMessageToConversation, getConversationsForProducer } from "../utils/contactMessages";
+import { addMessageToConversation, createConversation, getConversationsForProducer, getUnreadCount, markConversationAsRead } from "../utils/contactMessages";
 import { useToast } from "../contexts/ToastContext";
 import NotificationsBell from "../components/NotificationsBell";
 
@@ -46,12 +46,6 @@ const IconCube = () => (
 );
 const IconMapPin = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-);
-const IconPaperclip = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-);
-const IconSmile = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
 );
 const IconSend = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -133,14 +127,17 @@ export default function SellerMessages() {
   const [selectedConvId, setSelectedConvId] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [draft, setDraft] = useState("");
-  const [emojiOpen, setEmojiOpen] = useState(false);
-  const fileInputRef = useRef(null);
   const searchInputRef = useRef(null);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [composeBuyer, setComposeBuyer] = useState("");
+  const [composeListingTitle, setComposeListingTitle] = useState("");
+  const [composeMessage, setComposeMessage] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const producerConversations = useMemo(() => {
     if (!isProducer || !fullName) return [];
     return getConversationsForProducer(fullName);
-  }, [isProducer, fullName]);
+  }, [isProducer, fullName, refreshKey]);
 
   useEffect(() => {
     if (!selectedConvId && producerConversations.length) {
@@ -179,7 +176,7 @@ export default function SellerMessages() {
         last: last?.body || c.listingTitle || c.last || "—",
         lastMessageTime: last?.createdAt,
         time: c.time || "",
-        unread: 0,
+        unread: getUnreadCount(c, "seller"),
         online: c.online,
         rating: c.rating,
         location: c.location,
@@ -193,11 +190,43 @@ export default function SellerMessages() {
     return list.filter((c) => String(c.name).toLowerCase().includes(q) || String(c.last).toLowerCase().includes(q) || String(c.listingTitle || "").toLowerCase().includes(q));
   }, [conversationsRaw, searchQuery]);
 
+  const handleSelectConversation = (id) => {
+    setSelectedConvId(id);
+    markConversationAsRead(id, "seller");
+    setRefreshKey((k) => k + 1);
+  };
+
   const handleSend = () => {
     if (!selectedConv || !draft.trim()) return;
     addMessageToConversation(selectedConv.id, "seller", draft);
     setDraft("");
-    setEmojiOpen(false);
+    showToast("Message sent.");
+  };
+
+  const handleOpenCompose = () => {
+    setComposeBuyer("");
+    setComposeListingTitle("");
+    setComposeMessage("");
+    setComposeOpen(true);
+  };
+
+  const handleComposeSend = () => {
+    const buyerName = composeBuyer.trim();
+    const listingTitle = composeListingTitle.trim() || "General inquiry";
+    const body = composeMessage.trim();
+    if (!buyerName || !body) {
+      showToast("Please enter a buyer name and a message.");
+      return;
+    }
+    const conv = createConversation({
+      listingId: `manual_${Date.now()}`,
+      listingTitle,
+      sellerName: fullName,
+      buyerName,
+    });
+    addMessageToConversation(conv.id, "seller", body);
+    setComposeOpen(false);
+    setSelectedConvId(conv.id);
     showToast("Message sent.");
   };
 
@@ -293,8 +322,8 @@ export default function SellerMessages() {
           <section className="messages-list-pane">
             <div className="messages-list-header">
               <h1 className="messages-title">Messages</h1>
-              <button type="button" className="messages-new-btn">
-                <IconMessagePlus /> New Message
+              <button type="button" className="messages-new-btn" onClick={handleOpenCompose} aria-label="New message">
+                <IconMessagePlus />
               </button>
             </div>
             <div className="messages-search-wrap">
@@ -318,7 +347,7 @@ export default function SellerMessages() {
                   <li
                     key={c.id}
                     className={`messages-conv-item ${isSelected ? "selected" : ""} ${c.unread ? "unread" : ""}`}
-                    onClick={() => setSelectedConvId(c.id)}
+                    onClick={() => handleSelectConversation(c.id)}
                   >
                     <div className={`messages-conv-avatar messages-conv-avatar-${color}`} aria-hidden="true">
                       {label}
@@ -413,21 +442,6 @@ export default function SellerMessages() {
                 </div>
 
                 <footer className="messages-thread-footer">
-                  <button type="button" className="messages-thread-attach-btn" aria-label="Attach file" onClick={() => fileInputRef.current?.click()}>
-                    <IconPaperclip />
-                  </button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    style={{ display: "none" }}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) {
-                        setDraft((d) => (d ? d + " " : "") + `📎 ${f.name}`);
-                        e.target.value = "";
-                      }
-                    }}
-                  />
                   <input
                     type="text"
                     className="messages-thread-input"
@@ -436,22 +450,10 @@ export default function SellerMessages() {
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleSend(); } }}
                   />
-                  <button type="button" className="messages-thread-emoji-btn" aria-label="Add emoji" onClick={() => setEmojiOpen((v) => !v)}>
-                    <IconSmile />
-                  </button>
                   <button type="button" className="messages-thread-send-btn" aria-label="Send message" onClick={handleSend} disabled={!draft.trim()}>
                     <IconSend />
                   </button>
                 </footer>
-                {emojiOpen && (
-                  <div className="messages-emoji-row">
-                    {["😊", "👍", "✅", "📦", "🕒"].map((e) => (
-                      <button key={e} type="button" className="messages-emoji-btn" onClick={() => setDraft((d) => d + e)}>
-                        {e}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </>
             ) : (
               <div className="messages-thread-empty">
@@ -465,6 +467,38 @@ export default function SellerMessages() {
           </section>
         </main>
       </div>
+      {composeOpen && (
+        <div className="contact-seller-overlay" role="dialog" aria-modal="true" aria-labelledby="compose-title">
+          <div className="contact-seller-modal">
+            <h2 id="compose-title" className="contact-seller-title">New message</h2>
+            <p className="contact-seller-subtitle">Send a message to a buyer.</p>
+            <input
+              className="contact-seller-textarea"
+              style={{ minHeight: "auto", height: "auto" }}
+              placeholder="Buyer name (e.g. GreenTech Manufacturing)"
+              value={composeBuyer}
+              onChange={(e) => setComposeBuyer(e.target.value)}
+            />
+            <input
+              className="contact-seller-textarea"
+              style={{ minHeight: "auto", height: "auto" }}
+              placeholder="Listing / topic (optional)"
+              value={composeListingTitle}
+              onChange={(e) => setComposeListingTitle(e.target.value)}
+            />
+            <textarea
+              className="contact-seller-textarea"
+              placeholder="Write your message..."
+              value={composeMessage}
+              onChange={(e) => setComposeMessage(e.target.value)}
+            />
+            <div className="contact-seller-actions">
+              <button type="button" className="contact-seller-close" onClick={() => setComposeOpen(false)}>Cancel</button>
+              <button type="button" className="contact-seller-send" onClick={handleComposeSend}>Send</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

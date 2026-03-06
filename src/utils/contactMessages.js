@@ -135,3 +135,31 @@ export function getConversationsForBuyer(buyerName) {
   const all = getConversations();
   return all.filter((c) => c.buyerName === buyerName);
 }
+
+/**
+ * Mark a conversation as read for the given role (updates last-read timestamp in storage).
+ * @param {string} convId
+ * @param {"buyer"|"seller"} role
+ */
+export function markConversationAsRead(convId, role) {
+  const conversations = getConversations();
+  const conv = conversations.find((c) => String(c.id) === String(convId));
+  if (!conv) return;
+  const key = role === "buyer" ? "buyerLastReadAt" : "sellerLastReadAt";
+  conv[key] = new Date().toISOString();
+  saveConversations(conversations);
+}
+
+/**
+ * Get unread count for a conversation for the given role (messages from the other party after last read).
+ * @param {{ messages?: Array<{ from: string, createdAt: string }>, buyerLastReadAt?: string, sellerLastReadAt?: string }} conv
+ * @param {"buyer"|"seller"} role
+ * @returns {number}
+ */
+export function getUnreadCount(conv, role) {
+  const messages = Array.isArray(conv.messages) ? conv.messages : [];
+  const lastReadAt = role === "buyer" ? conv.buyerLastReadAt : conv.sellerLastReadAt;
+  const cutoff = lastReadAt ? new Date(lastReadAt).getTime() : 0;
+  const fromOther = role === "buyer" ? "seller" : "buyer";
+  return messages.filter((m) => m.from === fromOther && new Date(m.createdAt).getTime() > cutoff).length;
+}

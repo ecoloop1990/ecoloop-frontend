@@ -15,6 +15,34 @@ function authHeaders() {
   return headers;
 }
 
+function authHeadersNoContentType() {
+  const token = getAuthToken();
+  const headers = {};
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  return headers;
+}
+
+function dataUrlToBlob(dataUrl) {
+  if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) return null;
+  const parts = dataUrl.split(",");
+  if (parts.length < 2) return null;
+  const header = parts[0];
+  const base64 = parts[1];
+  const match = /data:(.*);base64/.exec(header);
+  const mime = match && match[1] ? match[1] : "application/octet-stream";
+  try {
+    const binary = atob(base64);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime });
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Fetch current user's listings (my-listings).
  * GET /api/v1/listings/my-listings
@@ -61,6 +89,37 @@ export async function getMarketplaceListings() {
   if (!res.ok) {
     return { listings: [], count: 0 };
   }
+  const list = Array.isArray(data.listings) ? data.listings : [];
+  const count = typeof data.count === "number" ? data.count : list.length;
+  return { listings: list, count };
+}
+
+/**
+ * Fetch marketplace listings filtered by state (buyer view).
+ * GET /api/v1/marketplace?state=lagos
+ * @param {string} [state] - Optional state filter (e.g. "lagos", "abuja")
+ * @returns {Promise<{ listings: Array<object>, count: number }>}
+ * @throws {Error} on 400 validation error or other 4xx/5xx; err.details, err.status set when present
+ */
+export async function getMarketplaceListingsByState(state) {
+  const base = getApiBaseUrl();
+  const q = new URLSearchParams();
+  if (state != null && String(state).trim()) {
+    q.set("state", String(state).trim());
+  }
+  const url = `${base}/api/v1/marketplace${q.toString() ? `?${q.toString()}` : ""}`;
+  const res = await fetch(url, { method: "GET", headers: authHeaders() });
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    const details = Array.isArray(data.details) ? data.details : [];
+    const msg = data.error || data.message || (details[0]?.message) || `Marketplace listings failed (${res.status})`;
+    const err = new Error(msg);
+    err.details = details;
+    err.status = res.status;
+    throw err;
+  }
+
   const list = Array.isArray(data.listings) ? data.listings : [];
   const count = typeof data.count === "number" ? data.count : list.length;
   return { listings: list, count };
@@ -222,30 +281,57 @@ export async function createListing(payload) {
  * Create a new listing (manual).
  * POST /api/v1/listings/manual
  * 201: Listing created successfully | 400: Validation error | 401: Unauthorized | 403: Forbidden
- * @param {object} payload - { title, description, materialType, weight, price, currency, state, allowNegotiation?: boolean }
+ * Expects multipart/form-data:
+ * - image*: file (binary)
+ * - title*: string
+ * - description*: string
+ * - materialType*: string
+ * - quantity*: number
+ * - unit: string
+ * - price*: number
+ * - currency*: string
+ * - state*: string
+ * - location?: string
+ * - notes?: string
+ * @param {object} payload - { image?: string (data URL) | Blob, title, description, materialType, quantity, unit, price, currency, state, location?, notes? }
  * @returns {Promise<object>} Created listing or response body
  * @throws {Error} with .details for validation errors (400)
  */
 export async function createListingManual(payload) {
   const base = getApiBaseUrl();
   const url = `${base}/api/v1/listings/manual`;
-  const body = {
-    title: String(payload.title ?? "").trim(),
-    description: String(payload.description ?? "").trim(),
-    materialType: String(payload.materialType ?? "").trim(),
-    weight: Number(payload.weight) || 0,
-    price: Number(payload.price) || 0,
-    currency: String(payload.currency ?? "").trim(),
-    state: String(payload.state ?? "").trim(),
-  };
-  if (payload.allowNegotiation === true) {
-    body.allowNegotiation = true;
+  const form = new FormData();
+
+  if (payload.image instanceof Blob) {
+    form.append("image", payload.image, payload.imageName || "listing-image.png");
+  } else if (typeof payload.image === "string" && payload.image.startsWith("data:")) {
+    const blob = dataUrlToBlob(payload.image);
+    if (blob) form.append("image", blob, payload.imageName || "listing-image.png");
+  }
+
+  form.append("title", String(payload.title ?? "").trim());
+  form.append("description", String(payload.description ?? "").trim());
+  form.append("materialType", String(payload.materialType ?? "").trim());
+  if (payload.quantity != null) {
+    form.append("quantity", String(Number(payload.quantity) || 0));
+  }
+  if (payload.unit != null) {
+    form.append("unit", String(payload.unit ?? "").trim());
+  }
+  form.append("price", String(Number(payload.price) || 0));
+  form.append("currency", String(payload.currency ?? "").trim());
+  form.append("state", String(payload.state ?? "").trim());
+  if (payload.location != null) {
+    form.append("location", String(payload.location ?? "").trim());
+  }
+  if (payload.notes != null) {
+    form.append("notes", String(payload.notes ?? "").trim());
   }
 
   const res = await fetch(url, {
     method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify(body),
+    headers: authHeadersNoContentType(),
+    body: form,
   });
 
   const data = await res.json().catch(() => ({}));
@@ -314,14 +400,10 @@ export async function createListingAi(payload) {
     form.append("allowNegotiation", "true");
   }
 
-  const token = getAuthToken();
-  const headers = {};
-  if (token) headers["Authorization"] = `Bearer ${token}`;
-
   const url = `${base}/api/v1/listings/ai`;
   const res = await fetch(url, {
     method: "POST",
-    headers,
+    headers: authHeadersNoContentType(),
     body: form,
   });
 

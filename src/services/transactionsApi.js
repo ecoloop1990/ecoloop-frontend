@@ -21,14 +21,21 @@ function authHeaders() {
 /**
  * Get current user's transactions.
  * GET /api/v1/transactions/my-transactions
+ * Optional query: type=buyer|seller to filter by role.
  * 200: { transactions: Array, count: number }
  * 401: { error, details } Unauthorized
+ * @param {("buyer"|"seller")} [type] - Optional filter by transaction userType
  * @returns {Promise<{ transactions: Array<object>, count: number }>}
  * @throws {Error} on 401/4xx/5xx; err.details, err.status set when present
  */
-export async function getMyTransactions() {
+export async function getMyTransactions(type) {
   const base = getApiBaseUrl();
-  const url = `${base}/api/v1/transactions/my-transactions`;
+  const q = new URLSearchParams();
+  const t = String(type || "").trim().toLowerCase();
+  if (t === "buyer" || t === "seller") {
+    q.set("type", t);
+  }
+  const url = `${base}/api/v1/transactions/my-transactions${q.toString() ? `?${q.toString()}` : ""}`;
   const res = await fetch(url, {
     method: "GET",
     headers: authHeaders(),

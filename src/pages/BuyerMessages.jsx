@@ -4,7 +4,7 @@ import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
 import NotificationsBell from "../components/NotificationsBell";
 import { useToast } from "../contexts/ToastContext";
-import { createConversation, addMessageToConversation, getConversationsForBuyer } from "../utils/contactMessages";
+import { createConversation, addMessageToConversation, getConversationsForBuyer, getUnreadCount, markConversationAsRead } from "../utils/contactMessages";
 
 const IconGrid9 = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="10" y="3" width="5" height="5" rx="0.5"/><rect x="17" y="3" width="4" height="5" rx="0.5"/><rect x="3" y="10" width="5" height="5" rx="0.5"/><rect x="10" y="10" width="5" height="5" rx="0.5"/><rect x="17" y="10" width="4" height="5" rx="0.5"/><rect x="3" y="17" width="5" height="4" rx="0.5"/><rect x="10" y="17" width="5" height="4" rx="0.5"/><rect x="17" y="17" width="4" height="4" rx="0.5"/></svg>
@@ -29,13 +29,6 @@ const IconBell = () => (
 );
 const IconMessage = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-);
-
-const IconPaperclip = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-);
-const IconSmile = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
 );
 const IconSend = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -69,8 +62,6 @@ export default function BuyerMessages() {
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [draft, setDraft] = useState("");
-  const [emojiOpen, setEmojiOpen] = useState(false);
-  const fileInputRef = useRef(null);
   const searchInputRef = useRef(null);
 
   const [composeOpen, setComposeOpen] = useState(false);
@@ -99,7 +90,7 @@ export default function BuyerMessages() {
         name: c.sellerName,
         last: lastMsg?.body || c.listingTitle || "—",
         time: lastMsg?.createdAt ? formatTime(lastMsg.createdAt) : "",
-        unread: 0,
+        unread: getUnreadCount(c, "buyer"),
         listingTitle: c.listingTitle,
       };
     });
@@ -131,7 +122,8 @@ export default function BuyerMessages() {
   const handleSelect = (id) => {
     setSelectedId(id);
     setDraft("");
-    setEmojiOpen(false);
+    markConversationAsRead(id, "buyer");
+    loadConversations();
   };
 
   const handleSend = () => {
@@ -139,7 +131,6 @@ export default function BuyerMessages() {
     if (!draft.trim()) return;
     addMessageToConversation(selectedConv.id, "buyer", draft);
     setDraft("");
-    setEmojiOpen(false);
     loadConversations();
   };
 
@@ -218,8 +209,8 @@ export default function BuyerMessages() {
           <section className="messages-list-pane">
             <div className="messages-list-header">
               <h1 className="messages-title">Messages</h1>
-              <button type="button" className="messages-new-btn" onClick={handleOpenCompose}>
-                <IconMessagePlus /> New Message
+              <button type="button" className="messages-new-btn" onClick={handleOpenCompose} aria-label="New message">
+                <IconMessagePlus />
               </button>
             </div>
             <div className="messages-search-wrap">
@@ -285,21 +276,6 @@ export default function BuyerMessages() {
                 </div>
 
                 <footer className="messages-thread-footer">
-                  <button type="button" className="messages-thread-attach-btn" aria-label="Attach file" onClick={() => fileInputRef.current?.click()}>
-                    <IconPaperclip />
-                  </button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    style={{ display: "none" }}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) {
-                        setDraft((d) => (d ? d + " " : "") + `📎 ${f.name}`);
-                        e.target.value = "";
-                      }
-                    }}
-                  />
                   <input
                     type="text"
                     className="messages-thread-input"
@@ -308,22 +284,10 @@ export default function BuyerMessages() {
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleSend(); } }}
                   />
-                  <button type="button" className="messages-thread-emoji-btn" aria-label="Add emoji" onClick={() => setEmojiOpen((v) => !v)}>
-                    <IconSmile />
-                  </button>
                   <button type="button" className="messages-thread-send-btn" aria-label="Send message" onClick={handleSend} disabled={!draft.trim()}>
                     <IconSend />
                   </button>
                 </footer>
-                {emojiOpen && (
-                  <div className="messages-emoji-row">
-                    {["😊", "👍", "✅", "📦", "🕒"].map((e) => (
-                      <button key={e} type="button" className="messages-emoji-btn" onClick={() => setDraft((d) => d + e)}>
-                        {e}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </>
             ) : (
               <div className="messages-thread-empty">

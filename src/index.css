@@ -2038,13 +2038,15 @@ button {
   }
 
   /* Messages */
-  .messages-panels {
+  .messages-panels,
+  .messages-content {
     flex-direction: column;
   }
   .messages-list-pane {
     max-height: 45vh;
   }
-  .messages-chat-pane {
+  .messages-chat-pane,
+  .messages-thread-pane {
     min-height: 50vh;
   }
   .messages-compose {
@@ -5223,6 +5225,12 @@ button.producer-metric-card:hover {
   color: inherit;
 }
 
+.create-listing-step-link.create-listing-step-link-disabled {
+  pointer-events: none;
+  opacity: 0.5;
+  cursor: default;
+}
+
 .create-listing-step-link:hover .create-listing-step-label {
   color: var(--green-primary);
 }
@@ -6895,6 +6903,17 @@ button.producer-metric-card:hover {
   padding: 0.65rem 1rem;
 }
 
+.marketplace-card-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.marketplace-card-actions .marketplace-card-btn {
+  margin-top: 0;
+  width: 100%;
+}
+
 /* Contact Seller modal */
 .contact-seller-overlay {
   position: fixed;
@@ -6953,8 +6972,8 @@ button.producer-metric-card:hover {
 }
 .contact-seller-close {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
+  top: 1.5rem;
+  right: 1.5rem;
   width: 32px;
   height: 32px;
   border: none;
@@ -8014,6 +8033,11 @@ button.producer-metric-card:hover {
   color: #065f46;
 }
 
+.buyer-table-status-accepted {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
 .buyer-stars {
   display: inline-flex;
   align-items: center;
@@ -8647,6 +8671,23 @@ button.producer-metric-card:hover {
   color: #f97316;
 }
 
+.messages-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.messages-content {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .messages-panels {
   flex: 1;
   display: flex;
@@ -8656,11 +8697,82 @@ button.producer-metric-card:hover {
 .messages-list-pane {
   width: 320px;
   min-width: 320px;
+  flex-shrink: 0;
   background: var(--white);
   border-right: 1px solid #e5e7eb;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.messages-thread-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--white);
+  overflow: hidden;
+}
+
+.messages-thread-pane .messages-thread-header {
+  flex-shrink: 0;
+}
+
+.messages-thread-pane .messages-thread-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.messages-thread-pane .messages-thread-footer {
+  flex-shrink: 0;
+}
+
+.messages-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.25rem 0;
+  flex-shrink: 0;
+}
+
+.messages-list-header .messages-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0;
+}
+
+.messages-new-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--green-primary);
+  color: var(--white);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  flex-shrink: 0;
+}
+
+.messages-new-btn:hover {
+  background: var(--green-bright);
+  transform: scale(1.05);
+}
+
+.messages-new-btn:active {
+  transform: scale(0.98);
+}
+
+.messages-new-btn svg {
+  width: 22px;
+  height: 22px;
 }
 
 .messages-list-title {
@@ -8679,7 +8791,7 @@ button.producer-metric-card:hover {
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   padding: 0.5rem 1rem;
-  margin: 0 1.25rem 1rem;
+  margin: 1rem 1.25rem 1rem;
 }
 
 .messages-search-wrap svg {
@@ -9114,7 +9226,8 @@ button.producer-metric-card:hover {
 }
 
 @media (max-width: 900px) {
-  .messages-panels {
+  .messages-panels,
+  .messages-content {
     flex-direction: column;
   }
 
@@ -9122,6 +9235,10 @@ button.producer-metric-card:hover {
     width: 100%;
     min-width: 0;
     max-height: 40vh;
+  }
+
+  .messages-thread-pane {
+    min-height: 50vh;
   }
 }
 

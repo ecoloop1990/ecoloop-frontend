@@ -6,6 +6,7 @@ import { getMyTransactions } from "../services/transactionsApi";
 import { getMarketplaceListings, getListingsFeed } from "../services/listingsApi";
 import { getCo2Savings } from "../utils/environmentalImpact";
 import { saveBuyerSearch, getBuyerPreferredTerms, scoreRecommendation } from "../utils/buyerBehavior";
+import { computeBuyerProgressLevel } from "../utils/buyerProgress";
 
 const IconGrid = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -191,7 +192,8 @@ function transactionToTableRow(t) {
   const qty = t.quantity;
   const qtyNum = typeof qty === "number" ? qty : parseFloat(String(qty).replace(/[^0-9.]/g, "")) || 0;
   const quantityStr = qtyNum >= 1000 ? `${(qtyNum / 1000).toFixed(1)} Tons` : `${Math.round(qtyNum)} kg`;
-  const status = String(t?.status || "").toUpperCase() === "COMPLETED" ? "Completed" : "Pending";
+  const s = String(t?.status || "").toUpperCase();
+  const status = s === "COMPLETED" ? "Completed" : (s === "ACCEPTED" || s === "IN_TRANSIT" || s === "AWAITING_DELIVERY" || s === "SHIPPED" ? "Awaiting Delivery" : "Pending");
   return {
     material: t.listing?.title || t.listing?.materialType || "—",
     quantity: quantityStr,
@@ -305,30 +307,6 @@ function computeComparisonFromTransactions(completedTransactions) {
     const virgin = virginBench != null ? virginBench : Math.round(recycled / 0.72);
     return { name, recycled, virgin };
   });
-}
-
-/**
- * Buyer progress level from materials sourced (tons). Tiers: Bronze → Silver → Gold → Platinum.
- * Bar = progress through current tier (0–100%).
- */
-const PROGRESS_TIERS = [
-  { name: "Bronze", minTons: 0, maxTons: 1 },
-  { name: "Silver", minTons: 1, maxTons: 3 },
-  { name: "Gold", minTons: 3, maxTons: 8 },
-  { name: "Platinum", minTons: 8, maxTons: Infinity },
-];
-
-function computeBuyerProgressLevel(materialsSourcedTons) {
-  const tons = Number(materialsSourcedTons) || 0;
-  const tierIndex = PROGRESS_TIERS.findIndex((t) => tons < t.maxTons);
-  const tier = PROGRESS_TIERS[Math.min(Math.max(tierIndex, 0), PROGRESS_TIERS.length - 1)];
-  const tierNum = (PROGRESS_TIERS.indexOf(tier) ?? 0) + 1;
-  const range =
-    tier.maxTons === Infinity ? 5 : tier.maxTons - tier.minTons;
-  const progressInTier =
-    range > 0 ? Math.min(1, (tons - tier.minTons) / range) : 0;
-  const fillPct = Math.min(100, Math.max(0, Math.round(progressInTier * 100)));
-  return { tierName: tier.name, tierNum, fillPct };
 }
 
 function matchesSearch(query, ...values) {
@@ -470,6 +448,7 @@ export default function BuyerDashboard() {
   const monthlyTrends = computeMonthlyTrends(completedTransactionsForRec);
   const spendingPoints = valuesToPolyline(monthlyTrends.spendingByMonth);
   const savingsPoints = valuesToPolyline(monthlyTrends.savingsByMonth);
+  const activeOrdersCount = overviewTableRows.filter((r) => r.status === "Pending" || r.status === "Awaiting Delivery").length;
 
   return (
     <div className="buyer-layout">
@@ -549,19 +528,17 @@ export default function BuyerDashboard() {
           <Link to="/buyer/orders" className="buyer-stat-card buyer-stat-card-link">
             <div className="buyer-stat-icon buyer-stat-icon-blue">
               <IconDoc />
-              <span className="buyer-stat-badge buyer-stat-badge-down">-1</span>
             </div>
             <div className="buyer-stat-title">Active Orders</div>
-            <div className="buyer-stat-value">{String(overviewTableRows.filter((r) => r.status === "Pending").length).padStart(2, "0")}</div>
-            <div className="buyer-stat-meta">pending</div>
+            <div className="buyer-stat-value">{pulseLoading ? "—" : String(activeOrdersCount).padStart(2, "0")}</div>
+            <div className="buyer-stat-meta">pending & in delivery</div>
           </Link>
           <Link to="/buyer/orders" className="buyer-stat-card buyer-stat-card-link">
             <div className="buyer-stat-icon buyer-stat-icon-green">
               <IconDollar />
-              <span className="buyer-stat-badge buyer-stat-badge-up">+12%</span>
             </div>
             <div className="buyer-stat-title">Total Spend</div>
-            <div className="buyer-stat-value">P112,500</div>
+            <div className="buyer-stat-value">{pulseLoading ? "—" : `₦${Math.round(spendingMetrics.totalSpend).toLocaleString()}`}</div>
           </Link>
           <Link to="/marketplace" className="buyer-stat-card buyer-stat-card-link">
             <div className="buyer-stat-icon buyer-stat-icon-purple">

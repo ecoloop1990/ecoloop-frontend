@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
-import listingPlaceholder from "../assets/inventory/hdpe-plastic.png";
 import { createListingManual, createListingAi } from "../services/listingsApi";
 import {
   getQuantityTonsFromStorage,
@@ -180,22 +179,38 @@ export default function CreateListingReview() {
       const description = specialInstructions;
       const price = priceFromStorage;
       const currency = "NGN";
-      const state = "lagos";
+      const state = "Lagos";
       const materialTypeStr = (materialType || "PLASTIC").trim().toUpperCase();
+      const rawUnit = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.unit) || "tons") : "tons";
+      const isKg = rawUnit.toLowerCase().includes("kg");
+      const quantityForApi = isKg ? weightKg : Number(quantityTons.toFixed(1));
+      const unitForApi = isKg ? "kg" : "tons";
 
       let data;
       if (image && image.startsWith("data:")) {
-        data = await createListingAi({ image, title, description, price, currency, state, allowNegotiation });
-      } else {
-        data = await createListingManual({
+        data = await createListingAi({
+          image,
           title,
           description,
-          materialType: materialTypeStr,
-          weight: weightKg,
           price,
           currency,
           state,
+          location: "",
+          notes: description,
           allowNegotiation,
+        });
+      } else {
+        data = await createListingManual({
+          image,
+          title,
+          description,
+          materialType: materialTypeStr,
+          quantity: quantityForApi,
+          unit: unitForApi,
+          price,
+          currency,
+          state,
+          notes: description,
         });
       }
       const listingId = data.listing?.id ?? data.id ?? data.listingId;
@@ -317,7 +332,11 @@ export default function CreateListingReview() {
 
           <div className="review-card review-listing-card">
             <div className="review-listing-image-wrap">
-              <img src={listingPlaceholder} alt="Grade A Plastic Scrap" className="review-listing-image" />
+              {imagePreview ? (
+                <img src={imagePreview} alt={titleFromFlow || "Listing image"} className="review-listing-image" />
+              ) : (
+                <div className="review-listing-image-placeholder" aria-hidden="true" />
+              )}
             </div>
             <div className="review-listing-details">
               <button type="button" className="review-listing-menu-btn" aria-label="More options">
