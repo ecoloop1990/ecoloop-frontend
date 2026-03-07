@@ -1,10 +1,29 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import NotificationsBell from "../components/NotificationsBell";
 
 const ALLOW_NEGOTIATION_KEY = "ecoloop_create_listing_allow_negotiation";
 const PRICE_STORAGE_KEY = "ecoloop_create_listing_price";
+const SCAN_RESULT_STORAGE_KEY = "ecoloop_create_listing_scan_result";
+
+function getStoredScanResult() {
+  if (typeof sessionStorage === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(SCAN_RESULT_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function formatPriceRange(priceMin, priceMax) {
+  const min = Number(priceMin);
+  const max = Number(priceMax);
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return null;
+  return `₦${Math.round(min).toLocaleString("en-NG")} – ₦${Math.round(max).toLocaleString("en-NG")}`;
+}
 
 const IconGrid = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -85,6 +104,18 @@ export default function CreateListingSetPrice() {
   const priceNumber = Number(price);
   const canContinue = Number.isFinite(priceNumber) && priceNumber > 0;
 
+  const aiMarketRange = useMemo(() => {
+    const scan = getStoredScanResult();
+    const priceMin = scan?.priceMin ?? scan?.minPrice ?? scan?.suggestedPriceLow ?? scan?.market_price_min;
+    const priceMax = scan?.priceMax ?? scan?.maxPrice ?? scan?.suggestedPriceHigh ?? scan?.market_price_max;
+    const rangeText = formatPriceRange(priceMin, priceMax);
+    const demandNote = typeof scan?.demandNote === "string" && scan.demandNote.trim() ? scan.demandNote.trim() : null;
+    return {
+      rangeText: rangeText ?? null,
+      demandNote: demandNote ?? (rangeText ? "Use the range above as a guide based on current market data for this material." : "Complete the scan step to see AI-generated price suggestions."),
+    };
+  }, []);
+
   return (
     <div className="seller-layout seller-layout-create">
       <aside className="seller-sidebar seller-sidebar-white">
@@ -98,7 +129,7 @@ export default function CreateListingSetPrice() {
           <Link to="/seller/create-listing" className="seller-nav-item seller-nav-item-btn-active">
             <IconPlusSquare /> <span>Create Listing</span>
           </Link>
-          <Link to="/listings" className="seller-nav-item">
+          <Link to="/seller/inventory" className="seller-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
         </nav>
@@ -112,9 +143,9 @@ export default function CreateListingSetPrice() {
       <div className="seller-main-wrap seller-main-wrap-gray">
         <header className="seller-topbar seller-topbar-gray seller-topbar-with-breadcrumb">
           <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link to="/listings">Marketplace</Link>
+            <Link to="/seller/dashboard">Dashboard</Link>
             <span className="breadcrumb-sep">&gt;</span>
-            <Link to="/seller/create-listing">New Listing</Link>
+            <Link to="/seller/create-listing">Create Listing</Link>
             <span className="breadcrumb-sep">&gt;</span>
             <span className="breadcrumb-current">Set Price</span>
           </nav>
@@ -134,17 +165,35 @@ export default function CreateListingSetPrice() {
           <div className="create-listing-stepper material-details-stepper set-price-stepper">
             {STEPS.map((step, i) => (
               <div key={step.num} className="create-listing-step">
-                <div
-                  className={"create-listing-step-circle material-details-step-circle " +
-                    (step.completed ? "material-details-step-completed " : "") +
-                    (step.current ? "material-details-step-current " : "") +
-                    (!step.completed && !step.current ? "material-details-step-pending" : "")}
-                >
-                  {step.completed ? <IconCheck /> : step.num}
-                </div>
-                <span className={"create-listing-step-label " + (step.current ? "create-listing-step-label-active" : "")}>
-                  {step.label}
-                </span>
+                {step.num === 5 ? (
+                  <Link to="/seller/create-listing/review" className="create-listing-step-link">
+                    <div
+                      className={"create-listing-step-circle material-details-step-circle " +
+                        (step.completed ? "material-details-step-completed " : "") +
+                        (step.current ? "material-details-step-current " : "") +
+                        (!step.completed && !step.current ? "material-details-step-pending" : "")}
+                    >
+                      {step.completed ? <IconCheck /> : step.num}
+                    </div>
+                    <span className={"create-listing-step-label " + (step.current ? "create-listing-step-label-active" : "")}>
+                      {step.label}
+                    </span>
+                  </Link>
+                ) : (
+                  <>
+                    <div
+                      className={"create-listing-step-circle material-details-step-circle " +
+                        (step.completed ? "material-details-step-completed " : "") +
+                        (step.current ? "material-details-step-current " : "") +
+                        (!step.completed && !step.current ? "material-details-step-pending" : "")}
+                    >
+                      {step.completed ? <IconCheck /> : step.num}
+                    </div>
+                    <span className={"create-listing-step-label " + (step.current ? "create-listing-step-label-active" : "")}>
+                      {step.label}
+                    </span>
+                  </>
+                )}
                 {i < STEPS.length - 1 && (
                   <div
                     className={"create-listing-step-line " + (step.completed ? "material-details-line-completed" : "material-details-line-pending")}
@@ -166,8 +215,14 @@ export default function CreateListingSetPrice() {
                 <IconInfo />
               </button>
             </div>
-            <p className="set-price-market-range">₦150,000 – ₦180,000 <span className="set-price-market-unit">per ton</span></p>
-            <p className="set-price-market-note">Current demand is 12% higher than last month for this material type.</p>
+            <p className="set-price-market-range">
+              {aiMarketRange.rangeText ? (
+                <>{aiMarketRange.rangeText} <span className="set-price-market-unit">per ton</span></>
+              ) : (
+                <span className="set-price-market-unavailable">—</span>
+              )}
+            </p>
+            <p className="set-price-market-note">{aiMarketRange.demandNote}</p>
           </div>
 
           <div className="create-listing-card set-price-card">

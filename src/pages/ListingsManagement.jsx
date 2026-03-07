@@ -243,7 +243,7 @@ export default function ListingsManagement() {
       <div className="seller-main-wrap">
         <header className="seller-topbar seller-topbar-gray seller-topbar-with-breadcrumb">
           <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link to="/marketplace">Marketplace</Link>
+            <Link to="/seller/dashboard">Dashboard</Link>
             <span className="breadcrumb-sep">&gt;</span>
             <span className="breadcrumb-current">Listings</span>
           </nav>

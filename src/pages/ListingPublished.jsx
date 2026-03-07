@@ -58,6 +58,8 @@ export default function ListingPublished() {
   const { state } = useLocation();
   const listingId = state?.listingId ?? state?.listing?.id ?? state?.id ?? "12345";
   const allowNegotiation = state?.allowNegotiation === true || state?.listing?.allowNegotiation === true;
+  const hasPublishError = state?.publishError === true;
+  const errorMessage = state?.errorMessage;
   return (
     <div className="seller-layout confirmation-layout">
       <aside className="seller-sidebar seller-sidebar-confirm">
@@ -90,9 +92,9 @@ export default function ListingPublished() {
       <div className="seller-main-wrap confirmation-main">
         <header className="seller-topbar seller-topbar-gray seller-topbar-with-breadcrumb">
           <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link to="/listings">Marketplace</Link>
+            <Link to="/seller/dashboard">Dashboard</Link>
             <span className="breadcrumb-sep">&gt;</span>
-            <Link to="/seller/create-listing">New Listing</Link>
+            <Link to="/seller/create-listing">Create Listing</Link>
             <span className="breadcrumb-sep">&gt;</span>
             <span className="breadcrumb-current">Published</span>
           </nav>
@@ -117,25 +119,45 @@ export default function ListingPublished() {
             <div className="confirmation-check-wrap">
               <IconCheck />
             </div>
-            <p className="confirmation-received">SUBMISSION RECEIVED</p>
-            <h1 className="confirmation-title">Listing Published Successfully!</h1>
-            <p className="confirmation-desc">
-              {LISTING_PUBLISHED}
-            </p>
-            <div className="confirmation-id-tag">Listing ID: #{listingId}</div>
-            {allowNegotiation && (
-              <p className="confirmation-negotiation-note">
-                Buyers can negotiate or send counter-offers on this listing.
-              </p>
+            {hasPublishError ? (
+              <>
+                <p className="confirmation-received">SUBMISSION PENDING</p>
+                <h1 className="confirmation-title">There was a problem publishing</h1>
+                <p className="confirmation-desc">
+                  {errorMessage || "Your listing could not be published. Please try again from Review or save as draft and retry later."}
+                </p>
+                <div className="confirmation-actions">
+                  <Link to="/seller/create-listing/review" className="btn btn-primary confirmation-btn-primary">
+                    Back to Review
+                  </Link>
+                  <Link to="/seller/inventory" className="confirmation-btn-secondary">
+                    Go to Inventory
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="confirmation-received">SUBMISSION RECEIVED</p>
+                <h1 className="confirmation-title">Listing Published Successfully!</h1>
+                <p className="confirmation-desc">
+                  {LISTING_PUBLISHED}
+                </p>
+                <div className="confirmation-id-tag">Listing ID: #{listingId}</div>
+                {allowNegotiation && (
+                  <p className="confirmation-negotiation-note">
+                    Buyers can negotiate or send counter-offers on this listing.
+                  </p>
+                )}
+                <div className="confirmation-actions">
+                  <Link to="/listings" className="btn btn-primary confirmation-btn-primary">
+                    Go to Listings
+                  </Link>
+                  <Link to="/seller/create-listing" className="confirmation-btn-secondary">
+                    Create New Listing
+                  </Link>
+                </div>
+              </>
             )}
-            <div className="confirmation-actions">
-              <Link to="/listings" className="btn btn-primary confirmation-btn-primary">
-                Go to Listings
-              </Link>
-              <Link to="/seller/create-listing" className="confirmation-btn-secondary">
-                Create New Listing
-              </Link>
-            </div>
             <p className="confirmation-support">
               Need help with your listing? <Link to="/support" className="confirmation-support-link">Contact Support</Link>
             </p>

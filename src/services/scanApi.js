@@ -8,7 +8,11 @@
  *     "materialType": string,
  *     "subtype": string,
  *     "confidence": number,   // 0–100
- *     "recycled": boolean
+ *     "recycled": boolean,
+ *     // Optional AI-generated market price range (per unit, e.g. per ton):
+ *     "priceMin"?: number, "priceMax"?: number,
+ *     // or "minPrice", "maxPrice", "suggestedPriceLow", "suggestedPriceHigh", "market_price_min", "market_price_max"
+ *     "demandNote"?: string
  *   }
  */
 
@@ -21,12 +25,27 @@ async function dataUrlToBlob(dataUrl) {
   return await res.blob();
 }
 
+function toNumber(val) {
+  if (val == null) return undefined;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 function normalizeScanResponse(data) {
+  const priceMin = toNumber(
+    data?.priceMin ?? data?.minPrice ?? data?.suggestedPriceLow ?? data?.market_price_min
+  );
+  const priceMax = toNumber(
+    data?.priceMax ?? data?.maxPrice ?? data?.suggestedPriceHigh ?? data?.market_price_max
+  );
   return {
     materialType: data?.materialType ?? "Unknown",
     subtype: data?.subtype ?? "—",
     confidence: typeof data?.confidence === "number" ? data.confidence : 0,
     recycled: Boolean(data?.recycled),
+    priceMin,
+    priceMax,
+    demandNote: typeof data?.demandNote === "string" ? data.demandNote : undefined,
   };
 }
 
@@ -35,7 +54,7 @@ function normalizeScanResponse(data) {
  * Tries /api/v1/scan first (same prefix as auth/listings), then /api/scan.
  * Supports both JSON data-url and multipart/form-data (binary) depending on backend implementation.
  * @param {string|File|Blob} imageDataUrl - Data URL string or File/Blob
- * @returns {Promise<{ materialType: string, subtype: string, confidence: number, recycled: boolean }>}
+ * @returns {Promise<{ materialType: string, subtype: string, confidence: number, recycled: boolean, priceMin?: number, priceMax?: number, demandNote?: string }>}
  * @throws {Error} on network or server error
  */
 export async function scanMaterialImage(imageDataUrl) {

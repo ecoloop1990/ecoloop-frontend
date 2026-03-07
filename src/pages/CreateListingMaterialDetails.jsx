@@ -99,7 +99,7 @@ export default function CreateListingMaterialDetails() {
           <Link to="/seller/create-listing" className="seller-nav-item seller-nav-item-btn-active">
             <IconPlusSquare /> <span>Create Listing</span>
           </Link>
-          <Link to="/listings" className="seller-nav-item">
+          <Link to="/seller/inventory" className="seller-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
         </nav>
@@ -120,11 +120,11 @@ export default function CreateListingMaterialDetails() {
       <div className="seller-main-wrap seller-main-wrap-gray">
         <header className="seller-topbar seller-topbar-gray seller-topbar-with-breadcrumb">
           <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link to="/listings">Marketplace</Link>
+            <Link to="/seller/dashboard">Dashboard</Link>
             <span className="breadcrumb-sep">&gt;</span>
-            <Link to="/seller/create-listing">New Listing</Link>
+            <Link to="/seller/create-listing">Create Listing</Link>
             <span className="breadcrumb-sep">&gt;</span>
-            <span className="breadcrumb-current">Material Details</span>
+            <span className="breadcrumb-current">Quantity</span>
           </nav>
           <div className="seller-topbar-right">
             <NotificationsBell />
@@ -166,6 +166,19 @@ export default function CreateListingMaterialDetails() {
                     aria-disabled={!canContinue}
                   >
                     <div className={`create-listing-step-circle material-details-step-circle ${step.current ? "material-details-step-current" : ""} ${!step.completed && !step.current ? "material-details-step-pending" : ""}`}>
+                      {step.completed ? <IconCheck /> : step.num}
+                    </div>
+                    <span className={`create-listing-step-label ${step.current ? "create-listing-step-label-active" : ""}`}>{step.label}</span>
+                  </Link>
+                ) : step.num === 5 ? (
+                  <Link to="/seller/create-listing/review" className="create-listing-step-link">
+                    <div
+                      className={`create-listing-step-circle material-details-step-circle ${
+                        step.completed ? "material-details-step-completed" : ""
+                      } ${step.current ? "material-details-step-current" : ""} ${
+                        !step.completed && !step.current ? "material-details-step-pending" : ""
+                      }`}
+                    >
                       {step.completed ? <IconCheck /> : step.num}
                     </div>
                     <span className={`create-listing-step-label ${step.current ? "create-listing-step-label-active" : ""}`}>{step.label}</span>

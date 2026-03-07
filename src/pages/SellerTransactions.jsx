@@ -293,9 +293,6 @@ export default function SellerTransactions() {
           <Link to="/listings" className="producer-nav-item">
             <IconList /> <span>Listings</span>
           </Link>
-          <Link to="/seller/scan" className="producer-nav-item">
-            <IconCamera /> <span>Scan</span>
-          </Link>
           <Link to="/seller/transactions" className="producer-nav-item producer-nav-item-active">
             <IconArrows /> <span>Transactions</span>
           </Link>
@@ -318,6 +315,8 @@ export default function SellerTransactions() {
       <div className="seller-main-wrap">
         <header className="seller-topbar seller-topbar-gray seller-topbar-with-breadcrumb">
           <nav className="breadcrumb" aria-label="Breadcrumb">
+            <Link to="/seller/dashboard">Dashboard</Link>
+            <span className="breadcrumb-sep">&gt;</span>
             <span className="breadcrumb-current">Transactions</span>
           </nav>
           <div className="seller-topbar-right">

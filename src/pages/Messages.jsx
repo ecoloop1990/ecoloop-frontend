@@ -214,6 +214,8 @@ export default function Messages() {
       <div className="messages-app">
         <header className="seller-topbar seller-topbar-gray seller-topbar-with-breadcrumb">
           <nav className="breadcrumb" aria-label="Breadcrumb">
+            <Link to={isProducer ? "/seller/dashboard" : "/buyer/dashboard"}>Dashboard</Link>
+            <span className="breadcrumb-sep">&gt;</span>
             <span className="breadcrumb-current">Messages</span>
           </nav>
           <div className="seller-topbar-right">

@@ -222,9 +222,14 @@ export default function CreateListingReview() {
           allowNegotiation,
         },
       });
+      return;
     } catch (err) {
       const status = err && typeof err.status === "number" ? err.status : null;
-      setPublishError(getFriendlyMessage(status, err instanceof Error ? err.message : "Failed to publish listing", "listing"));
+      const message = getFriendlyMessage(status, err instanceof Error ? err.message : "Failed to publish listing", "listing");
+      setPublishError(message);
+      navigate("/seller/listing-published", {
+        state: { publishError: true, errorMessage: message },
+      });
     } finally {
       setPublishing(false);
     }
@@ -266,9 +271,9 @@ export default function CreateListingReview() {
       <div className="seller-main-wrap seller-main-wrap-gray">
         <header className="seller-topbar seller-topbar-gray seller-topbar-with-breadcrumb">
           <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link to="/listings">Marketplace</Link>
+            <Link to="/seller/dashboard">Dashboard</Link>
             <span className="breadcrumb-sep">&gt;</span>
-            <Link to="/seller/create-listing">New Listing</Link>
+            <Link to="/seller/create-listing">Create Listing</Link>
             <span className="breadcrumb-sep">&gt;</span>
             <span className="breadcrumb-current">Review</span>
           </nav>
@@ -304,8 +309,8 @@ export default function CreateListingReview() {
           <div className="create-listing-stepper material-details-stepper review-stepper">
             {STEPS.map((step, i) => {
               const isCurrent = step.num === 5;
-              return (
-                <div key={step.num} className="create-listing-step">
+              const stepContent = (
+                <>
                   <div
                     className={
                       "create-listing-step-circle material-details-step-circle " +
@@ -322,6 +327,17 @@ export default function CreateListingReview() {
                   >
                     {step.label.toUpperCase()}
                   </span>
+                </>
+              );
+              return (
+                <div key={step.num} className="create-listing-step">
+                  {step.num === 5 ? (
+                    <Link to="/seller/create-listing/review" className="create-listing-step-link" style={{ display: "flex", flexDirection: "column", alignItems: "center", textDecoration: "none", color: "inherit" }}>
+                      {stepContent}
+                    </Link>
+                  ) : (
+                    stepContent
+                  )}
                   {i < STEPS.length - 1 && (
                     <div className="create-listing-step-line material-details-line-completed" />
                   )}

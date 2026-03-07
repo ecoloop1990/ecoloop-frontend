@@ -138,7 +138,7 @@ export default function CreateListing() {
           <Link to="/seller/create-listing" className="seller-nav-item seller-nav-item-btn-active">
             <IconPlusSquare /> <span>Create Listing</span>
           </Link>
-          <Link to="/listings" className="seller-nav-item">
+          <Link to="/seller/inventory" className="seller-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
         </nav>
@@ -152,9 +152,9 @@ export default function CreateListing() {
       <div className="seller-main-wrap seller-main-wrap-gray">
         <header className="seller-topbar seller-topbar-gray seller-topbar-with-breadcrumb">
           <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link to="/listings">Marketplace</Link>
+            <Link to="/seller/dashboard">Dashboard</Link>
             <span className="breadcrumb-sep">&gt;</span>
-            <Link to="/seller/create-listing">New Listing</Link>
+            <Link to="/seller/create-listing">Create Listing</Link>
             <span className="breadcrumb-sep">&gt;</span>
             <span className="breadcrumb-current">Upload</span>
           </nav>
@@ -192,6 +192,15 @@ export default function CreateListing() {
                   </Link>
                 ) : i === 2 ? (
                   <Link to="/seller/create-listing/material-details" className="create-listing-step-link">
+                    <div className={`create-listing-step-circle ${i === 0 ? "create-listing-step-circle-active" : ""}`}>
+                      {step.num}
+                    </div>
+                    <span className={`create-listing-step-label ${i === 0 ? "create-listing-step-label-active" : ""}`}>
+                      {step.label}
+                    </span>
+                  </Link>
+                ) : step.num === 5 ? (
+                  <Link to="/seller/create-listing/review" className="create-listing-step-link">
                     <div className={`create-listing-step-circle ${i === 0 ? "create-listing-step-circle-active" : ""}`}>
                       {step.num}
                     </div>

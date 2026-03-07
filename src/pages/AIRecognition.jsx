@@ -53,6 +53,7 @@ const STEPS = [
 ];
 
 const UPLOAD_STORAGE_KEY = "ecoloop_create_listing_upload";
+const SCAN_RESULT_STORAGE_KEY = "ecoloop_create_listing_scan_result";
 
 function getFullNameAndInitials() {
   const fullName = typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Producer") : "Producer";
@@ -110,6 +111,14 @@ export default function AIRecognition() {
     }
   }, [isCreateListingFlow, uploadedImageUrl, hasUpload, previewUrl, runScan]);
 
+  useEffect(() => {
+    if (isCreateListingFlow && scanResult != null && typeof sessionStorage !== "undefined") {
+      try {
+        sessionStorage.setItem(SCAN_RESULT_STORAGE_KEY, JSON.stringify(scanResult));
+      } catch (_) {}
+    }
+  }, [isCreateListingFlow, scanResult]);
+
   const retryScan = useCallback(() => {
     if (imageToScan) runScan(imageToScan);
   }, [imageToScan, runScan]);
@@ -148,9 +157,6 @@ export default function AIRecognition() {
           <Link to="/listings" className="producer-nav-item">
             <IconList /> <span>Listings</span>
           </Link>
-          <Link to="/seller/scan" className="producer-nav-item producer-nav-item-active">
-            <IconCamera /> <span>Scan</span>
-          </Link>
           <Link to="/seller/transactions" className="producer-nav-item">
             <IconArrows /> <span>Transactions</span>
           </Link>
@@ -173,9 +179,17 @@ export default function AIRecognition() {
       <div className="marketplace-main ai-recognition-main">
         <header className="seller-topbar seller-topbar-gray seller-topbar-with-breadcrumb">
           <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link to="/listings">Marketplace</Link>
+            <Link to="/seller/dashboard">Dashboard</Link>
             <span className="breadcrumb-sep">&gt;</span>
-            <span className="breadcrumb-current">AI Recognition</span>
+            {isCreateListingFlow ? (
+              <>
+                <Link to="/seller/create-listing">Create Listing</Link>
+                <span className="breadcrumb-sep">&gt;</span>
+                <span className="breadcrumb-current">Scan</span>
+              </>
+            ) : (
+              <span className="breadcrumb-current">Scan</span>
+            )}
           </nav>
           <div className="seller-topbar-right">
             <NotificationsBell />
@@ -229,6 +243,22 @@ export default function AIRecognition() {
                   </Link>
                 ) : step.num === 4 ? (
                   <Link to="/seller/create-listing/price" className="ai-recognition-step-link" style={{ display: "flex", flexDirection: "column", alignItems: "center", textDecoration: "none", color: "inherit" }}>
+                    <div
+                      className={
+                        "ai-recognition-step-circle " +
+                        (step.completed ? "ai-recognition-step-completed " : "") +
+                        (step.current ? "ai-recognition-step-active " : "") +
+                        (!step.completed && !step.current ? "ai-recognition-step-pending" : "")
+                      }
+                    >
+                      {step.completed ? <IconCheck /> : step.num}
+                    </div>
+                    <span className={"ai-recognition-step-label " + (step.current ? "ai-recognition-step-label-active" : "")}>
+                      {step.label}
+                    </span>
+                  </Link>
+                ) : step.num === 5 ? (
+                  <Link to="/seller/create-listing/review" className="ai-recognition-step-link" style={{ display: "flex", flexDirection: "column", alignItems: "center", textDecoration: "none", color: "inherit" }}>
                     <div
                       className={
                         "ai-recognition-step-circle " +

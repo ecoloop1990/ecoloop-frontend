@@ -185,9 +185,6 @@ export default function AccountSettings() {
               <Link to="/listings" className="producer-nav-item">
                 <IconList /> <span>Listings</span>
               </Link>
-              <Link to="/seller/scan" className="producer-nav-item">
-                <IconCamera /> <span>Scan</span>
-              </Link>
               <Link to="/seller/transactions" className="producer-nav-item">
                 <IconArrows /> <span>Transactions</span>
               </Link>
