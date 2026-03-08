@@ -369,20 +369,22 @@ export default function AIRecognition() {
                 )}
               </div>
               {isCreateListingFlow ? (
-                <div className="material-details-actions" style={{ marginTop: "1rem" }}>
-                  <Link to="/seller/create-listing/price" className="material-details-back-btn">
-                    ← Back
-                  </Link>
-                  <Link to="/seller/create-listing/material-details" className="btn btn-secondary ai-recognition-proceed-btn">
-                    Manual Input
-                  </Link>
-                  <Link to="/seller/create-listing/review" className="btn btn-primary material-details-continue-btn">
-                    Proceed with AI Results
-                  </Link>
-                </div>
-                <p className="material-details-support" style={{ marginTop: "1rem" }}>
-                  Need help with your listing? <Link to="/#contact" className="material-details-support-link">Contact EcoLoop Support</Link>
-                </p>
+                <>
+                  <div className="material-details-actions" style={{ marginTop: "1rem" }}>
+                    <Link to="/seller/create-listing/price" className="material-details-back-btn">
+                      ← Back
+                    </Link>
+                    <Link to="/seller/create-listing/material-details" className="btn btn-secondary ai-recognition-proceed-btn">
+                      Manual Input
+                    </Link>
+                    <Link to="/seller/create-listing/review" className="btn btn-primary material-details-continue-btn">
+                      Proceed with AI Results
+                    </Link>
+                  </div>
+                  <p className="material-details-support" style={{ marginTop: "1rem" }}>
+                    Need help with your listing? <Link to="/#contact" className="material-details-support-link">Contact EcoLoop Support</Link>
+                  </p>
+                </>
               ) : (
                 <Link to="/seller/create-listing" className="btn btn-primary ai-recognition-create-btn">
                   Create Listing

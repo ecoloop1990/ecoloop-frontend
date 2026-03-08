@@ -29,10 +29,10 @@ function FooterSection() {
         </div>
         <div className="footer-links-col">
           <h4>Support</h4>
-          <Link to="/support">Customer Support</Link>
-          <Link to="/help">Help Center</Link>
+          <Link to="/#contact">Customer Support</Link>
+          <Link to="/#contact">Help Center</Link>
           <Link to="/faq">FAQ</Link>
-          <Link to="/contact">Contact Us</Link>
+          <Link to="/#contact">Contact Us</Link>
         </div>
         <div className="footer-links-col">
           <h4>Contact Us</h4>
