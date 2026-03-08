@@ -9,6 +9,7 @@ import { PROFILE_UPDATED } from "../utils/successMessages";
 import Avatar from "../components/Avatar";
 import AvatarMenu from "../components/AvatarMenu";
 import NotificationsBell from "../components/NotificationsBell";
+import GlobalSearchBar from "../components/GlobalSearchBar";
 
 const PROFILE_STORAGE_KEY = "ecoloop_profile";
 
@@ -216,6 +217,7 @@ export default function AccountSettings() {
             <span className="breadcrumb-current">Account Settings</span>
           </nav>
           <div className="seller-topbar-right">
+            <GlobalSearchBar />
             <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>

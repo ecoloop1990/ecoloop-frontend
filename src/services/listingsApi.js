@@ -351,6 +351,69 @@ export async function createListingManual(payload) {
 }
 
 /**
+ * Analyze a material image using the same AI endpoint as listing creation (scan-only, no listing created).
+ * POST /api/v1/listings/ai (multipart/form-data) with image and scanOnly=true.
+ * Backend may return analysis (materialType, confidence, etc.) without persisting a listing.
+ * @param {string|File|Blob} imageDataUrl - Data URL string or File/Blob
+ * @returns {Promise<{ materialType: string, subtype: string, confidence: number, recycled: boolean, priceMin?: number, priceMax?: number, demandNote?: string }>}
+ */
+export async function analyzeListingImage(imageDataUrl) {
+  const base = getApiBaseUrl();
+  const form = new FormData();
+
+  if (typeof imageDataUrl === "string" && imageDataUrl.startsWith("data:")) {
+    const res = await fetch(imageDataUrl);
+    const blob = await res.blob();
+    form.append("image", blob, "image.jpg");
+  } else if (imageDataUrl instanceof File || imageDataUrl instanceof Blob) {
+    form.append("image", imageDataUrl, imageDataUrl instanceof File ? imageDataUrl.name : "image.jpg");
+  } else {
+    throw new Error("Image missing");
+  }
+
+  form.append("scanOnly", "true");
+  form.append("title", "");
+  form.append("description", "");
+  form.append("price", "0");
+  form.append("currency", "NGN");
+  form.append("state", "");
+  form.append("location", "");
+  form.append("notes", "");
+
+  const url = `${base}/api/v1/listings/ai`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: authHeadersNoContentType(),
+    body: form,
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    const msg =
+      data.message ||
+      data.error ||
+      (res.status === 400 ? "Image missing" : res.status === 502 ? "AI analysis failed" : `AI analysis failed (${res.status})`);
+    const err = new Error(msg);
+    err.details = Array.isArray(data.details) ? data.details : [];
+    err.status = res.status;
+    throw err;
+  }
+
+  const raw = data.listing ?? data.analysis ?? data;
+  const toNum = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v) : undefined);
+  return {
+    materialType: raw?.materialType ?? raw?.title ?? raw?.material_type ?? "Unknown",
+    subtype: raw?.subtype ?? raw?.sub_type ?? "—",
+    confidence: typeof raw?.confidence === "number" ? raw.confidence : (toNum(raw?.confidence) ?? 0),
+    recycled: Boolean(raw?.recycled),
+    priceMin: toNum(raw?.priceMin ?? raw?.minPrice ?? raw?.price_min ?? raw?.suggestedPriceLow),
+    priceMax: toNum(raw?.priceMax ?? raw?.maxPrice ?? raw?.price_max ?? raw?.suggestedPriceHigh),
+    demandNote: typeof raw?.demandNote === "string" ? raw.demandNote : raw?.demand_note,
+  };
+}
+
+/**
  * Create a new listing using AI image analysis.
  * POST /api/v1/listings/ai (multipart/form-data)
  * Request body: image * (binary), title * (string), description (string), price * (number), currency (string), state (string), location (string), notes (string)

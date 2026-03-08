@@ -3,8 +3,9 @@ import { Link, useLocation } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
 import NotificationsBell from "../components/NotificationsBell";
+import GlobalSearchBar from "../components/GlobalSearchBar";
 import placeholderBottle from "../assets/inventory/hdpe-plastic.png";
-import { scanMaterialImage } from "../services/scanApi";
+import { analyzeListingImage } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
 
 const IconGrid = () => (
@@ -93,7 +94,7 @@ export default function AIRecognition() {
     setScanError(null);
     setScanResult(null);
     try {
-      const result = await scanMaterialImage(imageDataUrl);
+      const result = await analyzeListingImage(imageDataUrl);
       setScanResult(result);
     } catch (err) {
       const status = err && typeof err.status === "number" ? err.status : null;
@@ -192,6 +193,7 @@ export default function AIRecognition() {
             )}
           </nav>
           <div className="seller-topbar-right">
+            <GlobalSearchBar />
             <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>

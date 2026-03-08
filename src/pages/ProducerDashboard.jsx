@@ -6,6 +6,7 @@ import { getProducerLevel } from "../utils/producerLevel";
 import { getDisplayName } from "../utils/userDisplay";
 import AvatarMenu from "../components/AvatarMenu";
 import NotificationsBell from "../components/NotificationsBell";
+import GlobalSearchBar from "../components/GlobalSearchBar";
 
 const IconGrid9 = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="10" y="3" width="5" height="5" rx="0.5"/><rect x="17" y="3" width="4" height="5" rx="0.5"/><rect x="3" y="10" width="5" height="5" rx="0.5"/><rect x="10" y="10" width="5" height="5" rx="0.5"/><rect x="17" y="10" width="4" height="5" rx="0.5"/><rect x="3" y="17" width="5" height="4" rx="0.5"/><rect x="10" y="17" width="5" height="4" rx="0.5"/><rect x="17" y="17" width="4" height="4" rx="0.5"/></svg>
@@ -216,6 +217,7 @@ export default function ProducerDashboard() {
             <span className="breadcrumb-current">Dashboard</span>
           </nav>
           <div className="seller-topbar-right">
+            <GlobalSearchBar />
             <NotificationsBell showBadge messageCount={newMessagesCount} />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>

@@ -267,7 +267,7 @@ export default function BuyerMessages() {
                 <div className="messages-thread-body">
                   {threadMessages.map((m, idx) => (
                     <div key={idx} className={`messages-bubble-row ${m.from === "buyer" ? "from-me" : "from-them"}`}>
-                      <div className="messages-bubble">
+                      <div className={`messages-bubble ${m.from === "buyer" ? "messages-bubble-out" : "messages-bubble-in"}`}>
                         <p>{m.body}</p>
                         <span className="messages-bubble-meta">{formatTime(m.createdAt)}</span>
                       </div>

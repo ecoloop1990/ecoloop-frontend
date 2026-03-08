@@ -5,6 +5,7 @@ import { getListings } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
 import AvatarMenu from "../components/AvatarMenu";
 import NotificationsBell from "../components/NotificationsBell";
+import GlobalSearchBar from "../components/GlobalSearchBar";
 import { STORAGE_KEYS } from "../utils/environmentalImpact";
 
 const DRAFTS_STORAGE_KEY = "ecoloop_inventory_drafts";
@@ -196,9 +197,16 @@ export default function Inventory() {
     return () => { cancelled = true; };
   }, []);
 
-  const publishedCards = listings.map((l) => listingToCard(l, hdpePlasticImg));
-  const draftCards = drafts.map((d) => draftToCard(d, cardboardBoxesImg));
-  const allItems = [...publishedCards, ...draftCards];
+  let publishedCards = [];
+  let draftCards = [];
+  let allItems = [];
+  try {
+    publishedCards = listings.map((l) => listingToCard(l, hdpePlasticImg));
+    draftCards = drafts.map((d) => draftToCard(d, cardboardBoxesImg));
+    allItems = [...publishedCards, ...draftCards];
+  } catch (e) {
+    console.error("Inventory card mapping error", e);
+  }
 
   const filteredByTab = allItems.filter((item) => {
     if (activeTab === "all") return true;
@@ -259,6 +267,7 @@ export default function Inventory() {
             <span className="breadcrumb-current">Inventory</span>
           </nav>
           <div className="seller-topbar-right">
+            <GlobalSearchBar />
             <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
@@ -346,45 +355,47 @@ export default function Inventory() {
             </button>
           </div>
 
-          {loading ? (
-            <p className="inventory-subtitle">Loading inventory…</p>
-          ) : filteredItems.length === 0 ? (
-            <p className="inventory-subtitle">No items match this filter. Publish listings from Create Listing or save drafts on the Review page.</p>
-          ) : (
-          <div className="inventory-grid">
-            {filteredItems.map((item) => (
-              <article key={item.id} className="inventory-card">
-                <div className="inventory-card-image-wrap">
-                  <img src={item.img} alt={item.name} className="inventory-card-image" />
-                  <span className={`inventory-card-status inventory-card-status-${item.status.toLowerCase()}`}>{item.status}</span>
-                </div>
-                <div className="inventory-card-body">
-                  <div className="inventory-card-header">
-                    <h3 className="inventory-card-name">{item.name}</h3>
-                    <button type="button" className="inventory-card-menu" aria-label="Options"><IconEllipsisV /></button>
-                  </div>
-                  <div className="inventory-card-weight">{item.weight}</div>
-                  <div className="inventory-card-price">₦{item.price}</div>
-                  <div className="inventory-card-meta">
-                    <span className="inventory-card-meta-item"><IconMapPin /> {item.location}</span>
-                    <span className="inventory-card-meta-item"><IconCalendar /> {item.isDraft ? "Saved" : "Listed"} {item.listed}</span>
-                    <span className="inventory-card-meta-item"><IconEye /> {item.views} views</span>
-                    <span className="inventory-card-meta-item"><IconCO2 /> {item.co2}</span>
-                  </div>
-                  {item.isDraft && (
-                    <button
-                      type="button"
-                      className="inventory-card-edit-draft"
-                      onClick={() => handleEditDraft(item.id)}
-                    >
-                      Continue editing
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))}
+          <div className="inventory-list-area" aria-live="polite">
+            {loading ? (
+              <p className="inventory-subtitle">Loading inventory…</p>
+            ) : filteredItems.length === 0 ? (
+              <p className="inventory-subtitle">No items match this filter. Publish listings from Create Listing or save drafts on the Review page.</p>
+            ) : (
+              <div className="inventory-grid">
+                {filteredItems.map((item) => (
+                  <article key={item.id} className="inventory-card">
+                    <div className="inventory-card-image-wrap">
+                      <img src={item.img} alt={item.name} className="inventory-card-image" />
+                      <span className={`inventory-card-status inventory-card-status-${item.status.toLowerCase()}`}>{item.status}</span>
+                    </div>
+                    <div className="inventory-card-body">
+                      <div className="inventory-card-header">
+                        <h3 className="inventory-card-name">{item.name}</h3>
+                        <button type="button" className="inventory-card-menu" aria-label="Options"><IconEllipsisV /></button>
+                      </div>
+                      <div className="inventory-card-weight">{item.weight}</div>
+                      <div className="inventory-card-price">₦{item.price}</div>
+                      <div className="inventory-card-meta">
+                        <span className="inventory-card-meta-item"><IconMapPin /> {item.location}</span>
+                        <span className="inventory-card-meta-item"><IconCalendar /> {item.isDraft ? "Saved" : "Listed"} {item.listed}</span>
+                        <span className="inventory-card-meta-item"><IconEye /> {item.views} views</span>
+                        <span className="inventory-card-meta-item"><IconCO2 /> {item.co2}</span>
+                      </div>
+                      {item.isDraft && (
+                        <button
+                          type="button"
+                          className="inventory-card-edit-draft"
+                          onClick={() => handleEditDraft(item.id)}
+                        >
+                          Continue editing
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
-          )}
         </main>
       </div>
     </div>

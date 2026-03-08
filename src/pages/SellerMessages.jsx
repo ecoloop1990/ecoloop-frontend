@@ -7,6 +7,7 @@ import { getProducerLevelFromListings } from "../utils/producerLevel";
 import { addMessageToConversation, createConversation, getConversationsForProducer, getUnreadCount, markConversationAsRead } from "../utils/contactMessages";
 import { useToast } from "../contexts/ToastContext";
 import NotificationsBell from "../components/NotificationsBell";
+import GlobalSearchBar from "../components/GlobalSearchBar";
 
 const IconGrid = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -18,7 +19,7 @@ const IconMessagePlus = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="9" y1="10" x2="15" y2="10"/><line x1="12" y1="7" x2="12" y2="13"/></svg>
 );
 const IconBox = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
 );
 const IconChart = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
@@ -139,11 +140,15 @@ export default function SellerMessages() {
     return getConversationsForProducer(fullName);
   }, [isProducer, fullName, refreshKey]);
 
+  const location = useLocation();
   useEffect(() => {
-    if (!selectedConvId && producerConversations.length) {
+    const openId = location.state?.openConversationId;
+    if (openId && producerConversations.some((c) => c.id === openId)) {
+      setSelectedConvId(openId);
+    } else if (!selectedConvId && producerConversations.length) {
       setSelectedConvId(producerConversations[0].id);
     }
-  }, [producerConversations, selectedConvId]);
+  }, [producerConversations, selectedConvId, location.state?.openConversationId]);
 
   const selectedConv = useMemo(() => {
     if (!selectedConvId) return null;
@@ -279,18 +284,14 @@ export default function SellerMessages() {
           )}
         </nav>
         {isProducer && (
-          <div className="producer-sidebar-footer">
-            <div className="producer-level-card">
-              <div className="producer-level-header">
-                <span className="producer-level-label">{producerLevel.tierLabel}</span>
-                <span className="producer-level-icon"><IconCube /></span>
-              </div>
-              <div className="producer-level-progress">
-                <div className="producer-level-bar">
-                  <div className="producer-level-bar-inner" style={{ width: `${producerLevel.progressPercent || 0}%` }} />
-                </div>
-                <span className="producer-level-text">Profile completeness</span>
-              </div>
+          <div className="producer-level">
+            <div className="producer-level-label">PRODUCER LEVEL</div>
+            <div className="producer-level-tier">{producerLevel.tierLabel}</div>
+            <div className="producer-level-bar-wrap">
+              <div
+                className="producer-level-bar"
+                style={{ width: `${producerLevel.progressPercent ?? 0}%` }}
+              />
             </div>
           </div>
         )}
@@ -304,9 +305,7 @@ export default function SellerMessages() {
             <span className="breadcrumb-current">Messages</span>
           </nav>
           <div className="seller-topbar-right">
-            <button type="button" className="seller-topbar-icon-btn" aria-label="Search" onClick={() => searchInputRef.current?.focus()}>
-              <IconSearch />
-            </button>
+            <GlobalSearchBar />
             <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
@@ -403,7 +402,7 @@ export default function SellerMessages() {
                       key={idx}
                       className={`messages-bubble-row ${msg.from === "me" ? "from-me" : "from-them"}`}
                     >
-                      <div className="messages-bubble">
+                      <div className={`messages-bubble ${msg.from === "me" ? "messages-bubble-out" : "messages-bubble-in"}`}>
                         <p>{msg.text}</p>
                         <span className="messages-bubble-meta">
                           {formatMessageTime(msg.time)} {msg.from === "me" && <IconCheck />}
@@ -423,13 +422,13 @@ export default function SellerMessages() {
                         </p>
                       </div>
                       <div className="messages-bubble-row from-me">
-                        <div className="messages-bubble">
+                        <div className="messages-bubble messages-bubble-out">
                           <p>Hi, thanks for your interest in our HDPE listing. Pickup slots are available this week between 9 AM and 4 PM.</p>
                           <span className="messages-bubble-meta">09:20 AM <IconCheck /></span>
                         </div>
                       </div>
                       <div className="messages-bubble-row from-them">
-                        <div className="messages-bubble">
+                        <div className="messages-bubble messages-bubble-in">
                           <p>Great, can we schedule pickup for Wednesday morning? We&apos;ll send a 10T flatbed truck.</p>
                           <span className="messages-bubble-meta">09:24 AM</span>
                         </div>

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
 import NotificationsBell from "../components/NotificationsBell";
+import GlobalSearchBar from "../components/GlobalSearchBar";
 import { useToast } from "../contexts/ToastContext";
 import { getFriendlyMessage } from "../utils/errorMessages";
 import { getMyTransactions, updateTransactionStatus } from "../services/transactionsApi";
@@ -11,7 +12,7 @@ const IconGrid9 = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="10" y="3" width="5" height="5" rx="0.5"/><rect x="17" y="3" width="4" height="5" rx="0.5"/><rect x="3" y="10" width="5" height="5" rx="0.5"/><rect x="10" y="10" width="5" height="5" rx="0.5"/><rect x="17" y="10" width="4" height="5" rx="0.5"/><rect x="3" y="17" width="5" height="4" rx="0.5"/><rect x="10" y="17" width="5" height="4" rx="0.5"/><rect x="17" y="17" width="4" height="4" rx="0.5"/></svg>
 );
 const IconBox = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
 );
 const IconList = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
@@ -112,6 +113,47 @@ function csvEscape(val) {
   return s;
 }
 
+function escapeHtml(text) {
+  const s = String(text ?? "");
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** Generate and download a receipt (HTML) for a completed transaction row. */
+function downloadReceipt(row) {
+  const dateStr = formatDateShort(row.date);
+  const priceStr = formatMoney(row.price, "₦");
+  const quantityStr = formatTons(row.tons);
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Receipt - ${escapeHtml(row.material)}</title>
+<style>body{font-family:system-ui,sans-serif;max-width:480px;margin:2rem auto;padding:1.5rem;color:#1f2937;} h1{font-size:1.25rem;margin:0 0 1rem;} .row{margin:0.5rem 0;} .label{color:#6b7280;} strong{color:#1f2937;}</style></head>
+<body>
+<h1>EcoLoop – Transaction Receipt</h1>
+<div class="row"><span class="label">Transaction ID:</span> <strong>${escapeHtml(String(row.id))}</strong></div>
+<div class="row"><span class="label">Date:</span> <strong>${escapeHtml(dateStr)}</strong></div>
+<div class="row"><span class="label">Buyer:</span> <strong>${escapeHtml(row.buyerName)}</strong></div>
+<div class="row"><span class="label">Material:</span> <strong>${escapeHtml(row.material)}</strong></div>
+<div class="row"><span class="label">Quantity:</span> <strong>${escapeHtml(quantityStr)}</strong></div>
+<div class="row"><span class="label">Amount:</span> <strong>${escapeHtml(priceStr)}</strong></div>
+<div class="row"><span class="label">Status:</span> <strong>${escapeHtml(statusLabel(row.status))}</strong></div>
+<p style="margin-top:2rem;font-size:0.85rem;color:#6b7280;">Thank you for using EcoLoop. You can print this page or save as PDF.</p>
+</body>
+</html>`;
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `EcoLoop-Receipt-${String(row.id).replace(/[^a-zA-Z0-9-_]/g, "-")}.html`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 const PAGE_SIZE = 5;
 
 export default function SellerTransactions() {
@@ -124,7 +166,6 @@ export default function SellerTransactions() {
   const [transactions, setTransactions] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [viewing, setViewing] = useState(null);
-  const topSearchRef = useRef(null);
 
   const fullName = typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Industrial Recycle Co.") : "Industrial Recycle Co.";
 
@@ -132,7 +173,7 @@ export default function SellerTransactions() {
     let cancelled = false;
     setError("");
     setLoading(true);
-    getMyTransactions()
+    getMyTransactions("seller")
       .then(({ transactions: list, count }) => {
         if (cancelled) return;
         const txs = Array.isArray(list) ? list : [];
@@ -277,6 +318,29 @@ export default function SellerTransactions() {
     }
   };
 
+  const handleAccept = (row) => {
+    if (window.confirm("Accept this transaction from " + (row.buyerName || "the buyer") + "?")) {
+      handleUpdateStatus(row, "ACCEPTED");
+    }
+  };
+
+  const handleMarkCompleted = (row) => {
+    if (window.confirm("Mark this transaction as completed? This will finalize the sale.")) {
+      handleUpdateStatus(row, "COMPLETED");
+    }
+  };
+
+  const handleReject = (row) => {
+    if (window.confirm("Reject this transaction? The buyer will be notified. This cannot be undone.")) {
+      handleUpdateStatus(row, "REJECTED");
+    }
+  };
+
+  const handleReceipt = (row) => {
+    downloadReceipt(row);
+    showToast("Receipt downloaded.");
+  };
+
   return (
     <div className="seller-layout producer-dashboard-layout seller-transactions-layout">
       <aside className="producer-sidebar">
@@ -320,17 +384,7 @@ export default function SellerTransactions() {
             <span className="breadcrumb-current">Transactions</span>
           </nav>
           <div className="seller-topbar-right">
-            <div className="seller-topbar-search">
-              <IconSearch />
-              <input
-                ref={topSearchRef}
-                type="search"
-                className="seller-topbar-search-input"
-                placeholder="Search across app..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
+            <GlobalSearchBar />
             <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
@@ -410,17 +464,27 @@ export default function SellerTransactions() {
                           <IconEye />
                         </button>
                         {r.status === "COMPLETED" ? (
-                          <button type="button" className="seller-transactions-action" aria-label="Receipt" onClick={() => showToast("Receipt export is coming soon.")}>
+                          <button type="button" className="seller-transactions-action" aria-label="Download receipt" onClick={() => handleReceipt(r)}>
                             <IconReceipt />
                           </button>
                         ) : r.status === "REJECTED" ? null : (
                           <>
-                            {(r.status === "PENDING" || r.status === "ACCEPTED") && (
+                            {r.status === "PENDING" && (
                               <button
                                 type="button"
                                 className="seller-transactions-action seller-transactions-action-ok"
-                                aria-label={r.status === "PENDING" ? "Accept" : "Mark completed"}
-                                onClick={() => handleUpdateStatus(r, r.status === "PENDING" ? "ACCEPTED" : "COMPLETED")}
+                                aria-label="Accept transaction"
+                                onClick={() => handleAccept(r)}
+                              >
+                                <IconCheck />
+                              </button>
+                            )}
+                            {r.status === "ACCEPTED" && (
+                              <button
+                                type="button"
+                                className="seller-transactions-action seller-transactions-action-ok"
+                                aria-label="Mark as completed"
+                                onClick={() => handleMarkCompleted(r)}
                               >
                                 <IconCheck />
                               </button>
@@ -428,8 +492,8 @@ export default function SellerTransactions() {
                             <button
                               type="button"
                               className="seller-transactions-action seller-transactions-action-bad"
-                              aria-label="Reject"
-                              onClick={() => handleUpdateStatus(r, "REJECTED")}
+                              aria-label="Reject transaction"
+                              onClick={() => handleReject(r)}
                             >
                               <IconX />
                             </button>
@@ -496,6 +560,11 @@ export default function SellerTransactions() {
               <div><strong>ID:</strong> {String(viewing.id)}</div>
             </div>
             <div className="contact-seller-actions">
+              {viewing.status === "COMPLETED" && (
+                <button type="button" className="seller-transactions-export" style={{ marginRight: "0.5rem" }} onClick={() => { handleReceipt(viewing); }}>
+                  <IconReceipt /> Download receipt
+                </button>
+              )}
               <button type="button" className="contact-seller-close" onClick={() => setViewing(null)}>Close</button>
             </div>
           </div>
