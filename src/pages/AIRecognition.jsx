@@ -7,6 +7,7 @@ import GlobalSearchBar from "../components/GlobalSearchBar";
 import placeholderBottle from "../assets/inventory/hdpe-plastic.png";
 import { analyzeListingImage } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
+import { STORAGE_KEYS } from "../utils/environmentalImpact";
 
 const IconGrid9 = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="10" y="3" width="5" height="5" rx="0.5"/><rect x="17" y="3" width="4" height="5" rx="0.5"/><rect x="3" y="10" width="5" height="5" rx="0.5"/><rect x="10" y="10" width="5" height="5" rx="0.5"/><rect x="17" y="10" width="4" height="5" rx="0.5"/><rect x="3" y="17" width="5" height="4" rx="0.5"/><rect x="10" y="17" width="5" height="4" rx="0.5"/><rect x="17" y="17" width="4" height="4" rx="0.5"/></svg>
@@ -121,6 +122,10 @@ export default function AIRecognition() {
     if (isCreateListingFlow && scanResult != null && typeof sessionStorage !== "undefined") {
       try {
         sessionStorage.setItem(SCAN_RESULT_STORAGE_KEY, JSON.stringify(scanResult));
+        // Backend AI returns "title"; we show it as Material Type and pre-fill the Quantity step
+        if (scanResult.materialType) {
+          sessionStorage.setItem(STORAGE_KEYS.materialType, String(scanResult.materialType).trim());
+        }
       } catch (_) {}
     }
   }, [isCreateListingFlow, scanResult]);
@@ -157,10 +162,10 @@ export default function AIRecognition() {
           <Link to="/seller/dashboard" className="producer-nav-item">
             <IconGrid9 /> <span>Dashboard</span>
           </Link>
-          <Link to="/inventory" className="producer-nav-item">
+          <Link to="/seller/inventory" className="producer-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
-          <Link to="/listings" className="producer-nav-item">
+          <Link to="/seller/listings" className="producer-nav-item">
             <IconList /> <span>Listings</span>
           </Link>
           <Link to="/seller/transactions" className="producer-nav-item">

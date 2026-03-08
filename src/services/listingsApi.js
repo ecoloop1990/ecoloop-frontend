@@ -402,8 +402,10 @@ export async function analyzeListingImage(imageDataUrl) {
 
   const raw = data.listing ?? data.analysis ?? data;
   const toNum = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v) : undefined);
+  // Backend AI endpoint returns "title" for the detected material; UI shows this as "Material Type"
+  const materialType = raw?.materialType ?? raw?.title ?? raw?.material_type ?? "Unknown";
   return {
-    materialType: raw?.materialType ?? raw?.title ?? raw?.material_type ?? "Unknown",
+    materialType,
     subtype: raw?.subtype ?? raw?.sub_type ?? "—",
     confidence: typeof raw?.confidence === "number" ? raw.confidence : (toNum(raw?.confidence) ?? 0),
     recycled: Boolean(raw?.recycled),

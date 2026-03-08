@@ -73,10 +73,10 @@ export default function ListingPublished() {
           <Link to="/seller/dashboard" className="producer-nav-item">
             <IconGrid /> <span>Dashboard</span>
           </Link>
-          <Link to="/inventory" className="producer-nav-item">
+          <Link to="/seller/inventory" className="producer-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
-          <Link to="/listings" className="producer-nav-item">
+          <Link to="/seller/listings" className="producer-nav-item">
             <IconList /> <span>Listings</span>
           </Link>
           <Link to="/seller/transactions" className="producer-nav-item">
@@ -139,7 +139,7 @@ export default function ListingPublished() {
                   <Link to="/seller/create-listing/review" className="btn btn-primary confirmation-btn-primary">
                     Back to Review
                   </Link>
-                  <Link to="/inventory" className="confirmation-btn-secondary">
+                  <Link to="/seller/inventory" className="confirmation-btn-secondary">
                     Go to Inventory
                   </Link>
                 </div>
@@ -158,7 +158,7 @@ export default function ListingPublished() {
                   </p>
                 )}
                 <div className="confirmation-actions">
-                  <Link to="/listings" className="btn btn-primary confirmation-btn-primary">
+                  <Link to="/seller/listings" className="btn btn-primary confirmation-btn-primary">
                     Go to Listings
                   </Link>
                   <Link to="/seller/create-listing" className="confirmation-btn-secondary">
@@ -168,7 +168,7 @@ export default function ListingPublished() {
               </>
             )}
             <p className="confirmation-support">
-              Need help with your listing? <Link to="/support" className="confirmation-support-link">Contact Support</Link>
+              Need help with your listing? <Link to="/#contact" className="confirmation-support-link">Contact Support</Link>
             </p>
           </div>
         </main>

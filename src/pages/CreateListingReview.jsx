@@ -258,10 +258,10 @@ export default function CreateListingReview() {
           <Link to="/seller/dashboard" className="producer-nav-item">
             <IconGrid /> <span>Dashboard</span>
           </Link>
-          <Link to="/inventory" className="producer-nav-item">
+          <Link to="/seller/inventory" className="producer-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
-          <Link to="/listings" className="producer-nav-item producer-nav-item-active">
+          <Link to="/seller/listings" className="producer-nav-item producer-nav-item-active">
             <IconList /> <span>Listings</span>
           </Link>
           <Link to="/seller/transactions" className="producer-nav-item">

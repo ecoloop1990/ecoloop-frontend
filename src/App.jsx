@@ -48,6 +48,7 @@ function App() {
         <Route path="/seller/account" element={<AccountSettings />} />
         <Route path="/seller/scan" element={<AIRecognition />} />
         <Route path="/seller/transactions" element={<SellerTransactions />} />
+        <Route path="/seller/offers" element={<ListingsManagement />} />
         <Route path="/search" element={<Search />} />
         <Route path="/seller/listing-published" element={<ListingPublished />} />
         <Route path="/seller/create-listing/review" element={<CreateListingReview />} />

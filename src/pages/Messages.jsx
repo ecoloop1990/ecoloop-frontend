@@ -170,10 +170,10 @@ export default function Messages() {
               <Link to="/seller/dashboard" className="producer-nav-item">
                 <IconGrid9 /> <span>Dashboard</span>
               </Link>
-              <Link to="/inventory" className="producer-nav-item">
+              <Link to="/seller/inventory" className="producer-nav-item">
                 <IconBox /> <span>Inventory</span>
               </Link>
-              <Link to="/listings" className="producer-nav-item">
+              <Link to="/seller/listings" className="producer-nav-item">
                 <IconList /> <span>Listings</span>
               </Link>
               <Link to="/seller/transactions" className="producer-nav-item">
@@ -196,9 +196,6 @@ export default function Messages() {
               </Link>
               <Link to="/buyer/messages" className="buyer-nav-item buyer-nav-item-active">
                 <IconMessagePlus /> <span>Message</span>
-              </Link>
-              <Link to="/buyer/inventory" className="buyer-nav-item">
-                <IconBox /> <span>Inventory</span>
               </Link>
               <Link to="/buyer/orders" className="buyer-nav-item">
                 <IconOrder /> <span>Orders</span>
