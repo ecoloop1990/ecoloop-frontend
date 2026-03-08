@@ -39,11 +39,12 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
         <Route path="/listings" element={<ListingsManagement />} />
+        <Route path="/inventory" element={<Inventory />} />
         <Route path="/seller/listings" element={<ListingsManagement />} />
+        <Route path="/seller/inventory" element={<Inventory />} />
         <Route path="/marketplace" element={<Marketplace />} />
         <Route path="/seller/dashboard" element={<ProducerDashboard />} />
         <Route path="/seller/messages" element={<SellerMessages />} />
-        <Route path="/seller/inventory" element={<Inventory />} />
         <Route path="/seller/account" element={<AccountSettings />} />
         <Route path="/seller/scan" element={<AIRecognition />} />
         <Route path="/seller/transactions" element={<SellerTransactions />} />

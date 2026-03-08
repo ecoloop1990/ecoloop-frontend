@@ -359,7 +359,7 @@ export default function Marketplace() {
                   <Link to="/seller/create-listing/material-details" className="marketplace-nav-dropdown-option" onClick={() => { try { sessionStorage.setItem("ecoloop_create_listing_manual", "true"); sessionStorage.removeItem("ecoloop_create_listing_upload"); sessionStorage.removeItem("ecoloop_create_listing_scan_result"); } catch (_) {} }}>Manual</Link>
                 </div>
               </div>
-              <Link to="/seller/inventory" className="marketplace-nav-item">
+              <Link to="/inventory" className="marketplace-nav-item">
                 <IconBox /> <span>Inventory</span>
               </Link>
               <Link to="/marketplace" className="marketplace-nav-item marketplace-nav-item-active">
