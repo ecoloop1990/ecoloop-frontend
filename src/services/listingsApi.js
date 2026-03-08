@@ -353,17 +353,14 @@ export async function createListingManual(payload) {
 /**
  * Create a new listing using AI image analysis.
  * POST /api/v1/listings/ai (multipart/form-data)
- * Body: image * (binary), title *, description, price *, currency, state, location, notes
- * 201: AI listing created successfully
- * 400: Image missing
- * 502: AI analysis failed
- * @param {object} payload - { image: File|Blob|string (data URL or base64), title: string, description?: string, price: number, currency?: string, state?: string, location?: string, notes?: string }
- * @returns {Promise<object>} Created listing or response body
- * @throws {Error} on 400 (Image missing), 502 (AI analysis failed), or other error
+ * Request body: image * (binary), title * (string), description (string), price * (number), currency (string), state (string), location (string), notes (string)
+ * 201: AI listing created successfully | 400: Image missing | 502: AI analysis failed
+ * @param {object} payload - { image: File|Blob|string (data URL), title: string, description?: string, price: number, currency?: string, state?: string, location?: string, notes?: string }
  */
 export async function createListingAi(payload) {
   const base = getApiBaseUrl();
   const form = new FormData();
+
   let imageValue = payload.image;
   if (imageValue instanceof File || imageValue instanceof Blob) {
     form.append("image", imageValue);
@@ -380,22 +377,12 @@ export async function createListingAi(payload) {
   }
 
   form.append("title", String(payload.title ?? "").trim());
-  if (payload.description != null && String(payload.description).trim()) {
-    form.append("description", String(payload.description).trim());
-  }
+  form.append("description", String(payload.description ?? "").trim());
   form.append("price", String(Number(payload.price) ?? 0));
-  if (payload.currency != null && String(payload.currency).trim()) {
-    form.append("currency", String(payload.currency).trim());
-  }
-  if (payload.state != null && String(payload.state).trim()) {
-    form.append("state", String(payload.state).trim());
-  }
-  if (payload.location != null && String(payload.location).trim()) {
-    form.append("location", String(payload.location).trim());
-  }
-  if (payload.notes != null && String(payload.notes).trim()) {
-    form.append("notes", String(payload.notes).trim());
-  }
+  form.append("currency", String(payload.currency ?? "NGN").trim());
+  form.append("state", String(payload.state ?? "Lagos").trim());
+  form.append("location", String(payload.location ?? "").trim());
+  form.append("notes", String(payload.notes ?? "").trim());
   if (payload.allowNegotiation === true) {
     form.append("allowNegotiation", "true");
   }
