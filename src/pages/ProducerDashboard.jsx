@@ -184,7 +184,7 @@ export default function ProducerDashboard() {
           <Link to="/seller/inventory" className="producer-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
-          <Link to="/listings" className="producer-nav-item">
+          <Link to="/seller/listings" className="producer-nav-item">
             <IconList /> <span>Listings</span>
           </Link>
           <Link to="/seller/transactions" className="producer-nav-item">
@@ -321,7 +321,7 @@ export default function ProducerDashboard() {
               <section className="producer-listings-section">
                 <div className="producer-listings-header">
                   <h2 className="producer-listings-title">Recent Listings</h2>
-                  <Link to="/listings" className="producer-listings-viewall">View All</Link>
+                  <Link to="/seller/listings" className="producer-listings-viewall">View All</Link>
                 </div>
                 <div className="producer-table-wrap">
                   <table className="producer-table">

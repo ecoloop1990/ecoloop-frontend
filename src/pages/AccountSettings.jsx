@@ -183,7 +183,7 @@ export default function AccountSettings() {
               <Link to="/seller/inventory" className="producer-nav-item">
                 <IconBox /> <span>Inventory</span>
               </Link>
-              <Link to="/listings" className="producer-nav-item">
+              <Link to="/seller/listings" className="producer-nav-item">
                 <IconList /> <span>Listings</span>
               </Link>
               <Link to="/seller/transactions" className="producer-nav-item">

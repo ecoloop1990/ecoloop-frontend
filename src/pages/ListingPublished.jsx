@@ -76,7 +76,7 @@ export default function ListingPublished() {
           <Link to="/seller/inventory" className="producer-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
-          <Link to="/listings" className="producer-nav-item">
+          <Link to="/seller/listings" className="producer-nav-item">
             <IconList /> <span>Listings</span>
           </Link>
           <Link to="/seller/transactions" className="producer-nav-item">
@@ -158,7 +158,7 @@ export default function ListingPublished() {
                   </p>
                 )}
                 <div className="confirmation-actions">
-                  <Link to="/listings" className="btn btn-primary confirmation-btn-primary">
+                  <Link to="/seller/listings" className="btn btn-primary confirmation-btn-primary">
                     Go to Listings
                   </Link>
                   <Link to="/seller/create-listing" className="confirmation-btn-secondary">

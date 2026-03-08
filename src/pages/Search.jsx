@@ -121,7 +121,7 @@ export default function Search() {
           <Link to="/seller/inventory" className="producer-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
-          <Link to="/listings" className="producer-nav-item">
+          <Link to="/seller/listings" className="producer-nav-item">
             <IconList /> <span>Listings</span>
           </Link>
           <Link to="/seller/transactions" className="producer-nav-item">
@@ -178,7 +178,7 @@ export default function Search() {
                           const title = l.title ?? l.name ?? l.materialType ?? "Listing";
                           return (
                             <li key={l.id}>
-                              <Link to="/listings" className="search-result-link">
+                              <Link to="/seller/listings" className="search-result-link">
                                 {title}
                                 {l.id && <span className="search-result-meta">ID: {String(l.id).slice(0, 8)}</span>}
                               </Link>

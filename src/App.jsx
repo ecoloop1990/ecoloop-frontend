@@ -39,6 +39,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
         <Route path="/listings" element={<ListingsManagement />} />
+        <Route path="/seller/listings" element={<ListingsManagement />} />
         <Route path="/marketplace" element={<Marketplace />} />
         <Route path="/seller/dashboard" element={<ProducerDashboard />} />
         <Route path="/seller/messages" element={<SellerMessages />} />
