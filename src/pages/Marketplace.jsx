@@ -350,9 +350,15 @@ export default function Marketplace() {
               <Link to="/seller/dashboard" className="marketplace-nav-item">
                 <IconGrid /> <span>Dashboard</span>
               </Link>
-              <Link to="/seller/create-listing" className="marketplace-nav-item">
-                <IconPlusSquare /> <span>Create Listing</span>
-              </Link>
+              <div className="marketplace-nav-dropdown">
+                <span className="marketplace-nav-item marketplace-nav-dropdown-trigger">
+                  <IconPlusSquare /> <span>Create Listing</span>
+                </span>
+                <div className="marketplace-nav-dropdown-menu">
+                  <Link to="/seller/create-listing" className="marketplace-nav-dropdown-option" onClick={() => { try { sessionStorage.removeItem("ecoloop_create_listing_manual"); } catch (_) {} }}>AI Scan</Link>
+                  <Link to="/seller/create-listing/material-details" className="marketplace-nav-dropdown-option" onClick={() => { try { sessionStorage.setItem("ecoloop_create_listing_manual", "true"); sessionStorage.removeItem("ecoloop_create_listing_upload"); sessionStorage.removeItem("ecoloop_create_listing_scan_result"); } catch (_) {} }}>Manual</Link>
+                </div>
+              </div>
               <Link to="/seller/inventory" className="marketplace-nav-item">
                 <IconBox /> <span>Inventory</span>
               </Link>

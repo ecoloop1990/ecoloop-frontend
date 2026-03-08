@@ -60,7 +60,8 @@ function Login() {
         setError("The server did not return a valid session. Please try again or contact support.");
         return;
       }
-      const role = (data.user?.userType ?? data.user?.role ?? "") === "buyer" ? "buyer" : "seller";
+      const rawRole = (data.user?.userType ?? data.user?.role ?? "").toString().toLowerCase();
+      const role = rawRole === "buyer" ? "buyer" : "seller";
       setAuthSession(token, { ...data.user, userType: role, role });
       showToast(LOGIN_SUCCESS);
       const path = role === "buyer" ? "/buyer/dashboard" : "/seller/dashboard";

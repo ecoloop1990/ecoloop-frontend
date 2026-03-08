@@ -106,7 +106,7 @@ function Register() {
     setSubmitting(true);
     try {
       const name = fullName.trim();
-      const type = userType === "buyer" ? "buyer" : "seller";
+      const type = (userType || "").toString().toLowerCase() === "buyer" ? "buyer" : "seller";
       const username = name.toLowerCase().replace(/\s+/g, "");
       const data = await registerUser({
         name,

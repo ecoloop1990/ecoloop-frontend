@@ -64,7 +64,7 @@ function ContactSection() {
   };
 
   return (
-    <section className="section contact-section">
+    <section id="contact" className="section contact-section" aria-label="Contact">
       <div className="contact-section-top">
         {isLoggedIn ? (
           <Link to="/marketplace" className="contact-marketplace-btn">

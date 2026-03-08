@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import LandingPageCard1 from "../components/LandingPageCard1";
 import ChallengeSection from "../components/ChallengeSection";
@@ -10,15 +10,22 @@ import FooterSection from "../components/FooterSection";
 import { getAuthToken, getAuthUser } from "../utils/auth";
 
 function LandingPage() {
+  const location = useLocation();
   const token = getAuthToken();
   const user = getAuthUser();
   const isBuyer = (user?.userType ?? user?.role) === "buyer";
+  const isContactHash = location.hash === "#contact" || location.hash === "contact";
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+    if (isContactHash) {
+      const el = document.getElementById("contact");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [isContactHash]);
 
-  if (token && user) {
+  if (token && user && !isContactHash) {
     return <Navigate to={isBuyer ? "/buyer/dashboard" : "/seller/dashboard"} replace />;
   }
 

@@ -3709,6 +3709,70 @@ button.producer-metric-card:hover {
   flex-wrap: wrap;
 }
 
+.producer-create-listing-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.producer-create-listing-dropdown:hover .producer-create-listing-menu,
+.producer-create-listing-dropdown:focus-within .producer-create-listing-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.producer-create-listing-trigger {
+  cursor: pointer;
+}
+
+.producer-create-listing-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 0.25rem;
+  min-width: 160px;
+  padding: 0.35rem 0;
+  background: var(--white);
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.15s ease, visibility 0.15s ease, transform 0.15s ease;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.producer-create-listing-option {
+  display: block;
+  padding: 0.6rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #1f2937;
+  text-decoration: none;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.producer-create-listing-option:hover {
+  background: #f0fdf4;
+  color: var(--green-primary);
+}
+
+.producer-create-listing-option:first-child {
+  border-radius: 8px 8px 0 0;
+}
+
+.producer-create-listing-option:last-child {
+  border-radius: 0 0 8px 8px;
+}
+
 .producer-action-btn {
   display: inline-flex;
   align-items: center;
@@ -5558,6 +5622,11 @@ button.producer-metric-card:hover {
   color: #9ca3af;
 }
 
+.material-details-input-invalid {
+  border-color: #b91c1c;
+  outline-color: #b91c1c;
+}
+
 .material-details-hint {
   margin: 0.35rem 0 0;
   font-size: 0.8rem;
@@ -5778,6 +5847,16 @@ button.producer-metric-card:hover {
 
 .set-price-input::placeholder {
   color: #9ca3af;
+}
+
+.set-price-field-error {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.set-price-input-row-invalid .set-price-input {
+  border-color: #b91c1c;
+  outline-color: #b91c1c;
 }
 
 .set-price-unit-wrap {

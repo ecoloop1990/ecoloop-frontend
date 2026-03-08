@@ -299,9 +299,19 @@ export default function ProducerDashboard() {
                 <h2 className="producer-actions-title">Producer Actions</h2>
                 <p className="producer-actions-desc">Manage your waste materials and listing lifecycle.</p>
                 <div className="producer-actions-btns">
-                  <Link to="/seller/create-listing" className="btn btn-primary producer-action-btn">
-                    <IconPlus /> Create Listing
-                  </Link>
+                  <div className="producer-create-listing-dropdown">
+                    <button type="button" className="btn btn-primary producer-action-btn producer-create-listing-trigger" aria-haspopup="true" aria-expanded="false" aria-label="Create listing options">
+                      <IconPlus /> Create Listing
+                    </button>
+                    <div className="producer-create-listing-menu" role="menu">
+                      <Link to="/seller/create-listing" className="producer-create-listing-option" role="menuitem" onClick={() => { try { sessionStorage.removeItem("ecoloop_create_listing_manual"); } catch (_) {} }}>
+                        AI Scan
+                      </Link>
+                      <Link to="/seller/create-listing/material-details" className="producer-create-listing-option" role="menuitem" onClick={() => { try { sessionStorage.setItem("ecoloop_create_listing_manual", "true"); sessionStorage.removeItem("ecoloop_create_listing_upload"); sessionStorage.removeItem("ecoloop_create_listing_scan_result"); } catch (_) {} }}>
+                        Manual
+                      </Link>
+                    </div>
+                  </div>
                   <Link to="/seller/offers" className="btn producer-action-btn-outline">
                     <IconEye /> View Offers
                   </Link>

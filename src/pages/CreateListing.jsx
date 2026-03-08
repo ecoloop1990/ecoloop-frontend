@@ -4,14 +4,20 @@ import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
 import NotificationsBell from "../components/NotificationsBell";
 
-const IconGrid = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-);
-const IconPlusSquare = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+const IconGrid9 = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="10" y="3" width="5" height="5" rx="0.5"/><rect x="17" y="3" width="4" height="5" rx="0.5"/><rect x="3" y="10" width="5" height="5" rx="0.5"/><rect x="10" y="10" width="5" height="5" rx="0.5"/><rect x="17" y="10" width="4" height="5" rx="0.5"/><rect x="3" y="17" width="5" height="4" rx="0.5"/><rect x="10" y="17" width="5" height="4" rx="0.5"/><rect x="17" y="17" width="4" height="4" rx="0.5"/></svg>
 );
 const IconBox = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+);
+const IconList = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+);
+const IconArrows = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M7 17L17 7"/><path d="M17 7H7v10"/></svg>
+);
+const IconMessage = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 );
 const IconBarChart = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
@@ -37,10 +43,17 @@ const IconArrowRight = () => (
 
 const STEPS = [
   { num: 1, label: "Upload" },
-  { num: 2, label: "Scan" },
-  { num: 3, label: "Quantity" },
-  { num: 4, label: "Price" },
+  { num: 2, label: "Quantity" },
+  { num: 3, label: "Price" },
+  { num: 4, label: "Scan" },
   { num: 5, label: "Review" },
+];
+
+const STEPS_MANUAL = [
+  { num: 1, label: "Upload" },
+  { num: 2, label: "Quantity" },
+  { num: 3, label: "Price" },
+  { num: 4, label: "Review" },
 ];
 
 function getFullNameAndInitials() {
@@ -52,7 +65,9 @@ function getFullNameAndInitials() {
   return { fullName, initials };
 }
 
-const AI_SCAN_PATH = "/seller/create-listing/scan";
+const QUANTITY_PATH = "/seller/create-listing/material-details";
+
+const isManualMode = () => typeof sessionStorage !== "undefined" && sessionStorage.getItem("ecoloop_create_listing_manual") === "true";
 
 export default function CreateListing() {
   const navigate = useNavigate();
@@ -62,6 +77,8 @@ export default function CreateListing() {
   const [isImage, setIsImage] = useState(true);
   const [previewLoading, setPreviewLoading] = useState(false);
   const { fullName, initials } = getFullNameAndInitials();
+  const isManual = isManualMode();
+  const steps = isManual ? STEPS_MANUAL : STEPS;
 
   useEffect(() => {
     if (previewUrl || fileName) return;
@@ -78,6 +95,7 @@ export default function CreateListing() {
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setShowUploadError(false);
     setPreviewUrl(null);
     const type = (file.type || "").toLowerCase();
     const isImageByType = type.startsWith("image/");
@@ -124,29 +142,43 @@ export default function CreateListing() {
   };
 
   const canContinue = Boolean(previewUrl || fileName);
+  const [showUploadError, setShowUploadError] = useState(false);
+
+  const handleContinue = () => {
+    if (canContinue) {
+      setShowUploadError(false);
+      navigate(QUANTITY_PATH);
+    } else {
+      setShowUploadError(true);
+    }
+  };
 
   return (
     <div className="seller-layout seller-layout-create">
-      <aside className="seller-sidebar seller-sidebar-white">
-        <Link to="/" className="seller-sidebar-logo">
+      <aside className="producer-sidebar seller-sidebar-white">
+        <Link to="/" className="producer-sidebar-logo">
           <img src={ecoLoopLogo} alt="EcoLoop" />
         </Link>
-        <nav className="seller-sidebar-nav">
-          <Link to="/seller/dashboard" className="seller-nav-item">
-            <IconGrid /> <span>Dashboard</span>
+        <nav className="producer-sidebar-nav">
+          <Link to="/seller/dashboard" className="producer-nav-item">
+            <IconGrid9 /> <span>Dashboard</span>
           </Link>
-          <Link to="/seller/create-listing" className="seller-nav-item seller-nav-item-btn-active">
-            <IconPlusSquare /> <span>Create Listing</span>
-          </Link>
-          <Link to="/seller/inventory" className="seller-nav-item">
+          <Link to="/seller/inventory" className="producer-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
-        </nav>
-        <div className="seller-sidebar-footer">
-          <Link to="/seller/account" className="seller-nav-item">
+          <Link to="/listings" className="producer-nav-item">
+            <IconList /> <span>Listings</span>
+          </Link>
+          <Link to="/seller/transactions" className="producer-nav-item">
+            <IconArrows /> <span>Transactions</span>
+          </Link>
+          <Link to="/seller/messages" className="producer-nav-item">
+            <IconMessage /> <span>Messages</span>
+          </Link>
+          <Link to="/seller/account" className="producer-nav-item">
             <IconGear /> <span>Account Settings</span>
           </Link>
-        </div>
+        </nav>
       </aside>
 
       <div className="seller-main-wrap seller-main-wrap-gray">
@@ -172,55 +204,51 @@ export default function CreateListing() {
           <p className="create-listing-subtitle">Upload your material details to connect with verified recyclers.</p>
 
           <div className="create-listing-stepper">
-            {STEPS.map((step, i) => (
-              <div key={step.num} className="create-listing-step">
-                {i === 1 ? (
-                  <Link
-                    to={AI_SCAN_PATH}
-                    className={"create-listing-step-link" + (!canContinue ? " create-listing-step-link-disabled" : "")}
-                    onClick={(e) => {
-                      if (!canContinue) e.preventDefault();
-                    }}
-                    aria-disabled={!canContinue}
-                  >
-                    <div className={`create-listing-step-circle ${i === 0 ? "create-listing-step-circle-active" : ""}`}>
-                      {step.num}
-                    </div>
-                    <span className={`create-listing-step-label ${i === 0 ? "create-listing-step-label-active" : ""}`}>
-                      {step.label}
-                    </span>
-                  </Link>
-                ) : i === 2 ? (
-                  <Link to="/seller/create-listing/material-details" className="create-listing-step-link">
-                    <div className={`create-listing-step-circle ${i === 0 ? "create-listing-step-circle-active" : ""}`}>
-                      {step.num}
-                    </div>
-                    <span className={`create-listing-step-label ${i === 0 ? "create-listing-step-label-active" : ""}`}>
-                      {step.label}
-                    </span>
-                  </Link>
-                ) : step.num === 5 ? (
-                  <Link to="/seller/create-listing/review" className="create-listing-step-link">
-                    <div className={`create-listing-step-circle ${i === 0 ? "create-listing-step-circle-active" : ""}`}>
-                      {step.num}
-                    </div>
-                    <span className={`create-listing-step-label ${i === 0 ? "create-listing-step-label-active" : ""}`}>
-                      {step.label}
-                    </span>
-                  </Link>
-                ) : (
-                  <>
-                    <div className={`create-listing-step-circle ${i === 0 ? "create-listing-step-circle-active" : ""}`}>
-                      {step.num}
-                    </div>
-                    <span className={`create-listing-step-label ${i === 0 ? "create-listing-step-label-active" : ""}`}>
-                      {step.label}
-                    </span>
-                  </>
-                )}
-                {i < STEPS.length - 1 && <div className="create-listing-step-line" />}
-              </div>
-            ))}
+            {steps.map((step, i) => {
+              const isCurrent = i === 0;
+              const circle = (
+                <div className={`create-listing-step-circle ${isCurrent ? "create-listing-step-circle-active" : ""}`}>
+                  {step.num}
+                </div>
+              );
+              const label = (
+                <span className={`create-listing-step-label ${isCurrent ? "create-listing-step-label-active" : ""}`}>
+                  {step.label}
+                </span>
+              );
+              const to =
+                step.num === 2
+                  ? QUANTITY_PATH
+                  : step.num === 3
+                    ? "/seller/create-listing/price"
+                    : step.num === 4
+                      ? (isManual ? "/seller/create-listing/review" : "/seller/create-listing/scan")
+                      : step.num === 5
+                        ? "/seller/create-listing/review"
+                        : null;
+              const linkDisabled = step.num === 2 && !canContinue;
+              return (
+                <div key={step.num} className="create-listing-step">
+                  {to ? (
+                    <Link
+                      to={to}
+                      className={"create-listing-step-link" + (linkDisabled ? " create-listing-step-link-disabled" : "")}
+                      onClick={(e) => linkDisabled && e.preventDefault()}
+                      aria-disabled={linkDisabled}
+                    >
+                      {circle}
+                      {label}
+                    </Link>
+                  ) : (
+                    <>
+                      {circle}
+                      {label}
+                    </>
+                  )}
+                  {i < steps.length - 1 && <div className="create-listing-step-line" />}
+                </div>
+              );
+            })}
           </div>
 
           <div className="create-listing-card">
@@ -278,14 +306,21 @@ export default function CreateListing() {
             </div>
           </div>
 
+          {showUploadError && (
+            <div className="register-form-errors create-listing-field-errors" role="alert">
+              Please upload an image to continue.
+            </div>
+          )}
+          <p className="material-details-support">
+            Need help with your listing? <Link to="/#contact" className="material-details-support-link">Contact EcoLoop Support</Link>
+          </p>
           <div className="create-listing-actions">
             <button
               type="button"
               className="btn btn-primary create-listing-dashboard-btn"
-              onClick={() => canContinue && navigate(AI_SCAN_PATH)}
-              disabled={!canContinue}
+              onClick={handleContinue}
             >
-              Continue to AI Scan <IconArrowRight />
+              Continue to Quantity <IconArrowRight />
             </button>
           </div>
         </main>

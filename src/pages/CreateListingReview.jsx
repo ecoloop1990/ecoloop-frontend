@@ -37,6 +37,9 @@ const IconScan = () => (
 const IconArrows = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M7 17L17 7"/><path d="M17 7H7v10"/></svg>
 );
+const IconMessage = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+);
 const IconCheckCircle = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
 );
@@ -73,10 +76,17 @@ const IconArrowUp = () => (
 
 const STEPS = [
   { num: 1, label: "Upload", completed: true },
-  { num: 2, label: "Scan", completed: true },
-  { num: 3, label: "Quantity", completed: true },
-  { num: 4, label: "Price", completed: true },
+  { num: 2, label: "Quantity", completed: true },
+  { num: 3, label: "Price", completed: true },
+  { num: 4, label: "Scan", completed: true },
   { num: 5, label: "Review", completed: true },
+];
+
+const STEPS_MANUAL = [
+  { num: 1, label: "Upload", completed: true },
+  { num: 2, label: "Quantity", completed: true },
+  { num: 3, label: "Price", completed: true },
+  { num: 4, label: "Review", completed: true },
 ];
 
 const NOTES_STORAGE_KEY = "ecoloop_create_listing_notes";
@@ -99,9 +109,13 @@ function saveDraftToInventory(draft) {
   localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(drafts));
 }
 
+const isManualMode = () => typeof sessionStorage !== "undefined" && sessionStorage.getItem("ecoloop_create_listing_manual") === "true";
+
 export default function CreateListingReview() {
   const { fullName, initials } = getFullNameAndInitials();
   const navigate = useNavigate();
+  const isManual = isManualMode();
+  const steps = isManual ? STEPS_MANUAL : STEPS;
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState("");
   const [specialInstructions, setSpecialInstructions] = useState(() => {
@@ -236,22 +250,28 @@ export default function CreateListingReview() {
   };
   return (
     <div className="seller-layout seller-layout-create seller-layout-review">
-      <aside className="seller-sidebar seller-sidebar-green seller-sidebar-with-plan">
-        <Link to="/" className="seller-sidebar-logo">
+      <aside className="producer-sidebar seller-sidebar seller-sidebar-green seller-sidebar-with-plan">
+        <Link to="/" className="producer-sidebar-logo">
           <img src={ecoLoopLogo} alt="EcoLoop" />
         </Link>
-        <nav className="seller-sidebar-nav">
-          <Link to="/seller/dashboard" className="seller-nav-item">
+        <nav className="producer-sidebar-nav">
+          <Link to="/seller/dashboard" className="producer-nav-item">
             <IconGrid /> <span>Dashboard</span>
           </Link>
-          <Link to="/seller/inventory" className="seller-nav-item">
+          <Link to="/seller/inventory" className="producer-nav-item">
             <IconBox /> <span>Inventory</span>
           </Link>
-          <Link to="/listings" className="seller-nav-item seller-nav-item-btn-active">
+          <Link to="/listings" className="producer-nav-item producer-nav-item-active">
             <IconList /> <span>Listings</span>
           </Link>
-          <Link to="/seller/transactions" className="seller-nav-item">
+          <Link to="/seller/transactions" className="producer-nav-item">
             <IconArrows /> <span>Transactions</span>
+          </Link>
+          <Link to="/seller/messages" className="producer-nav-item">
+            <IconMessage /> <span>Messages</span>
+          </Link>
+          <Link to="/seller/account" className="producer-nav-item">
+            <IconGear /> <span>Account Settings</span>
           </Link>
         </nav>
         <div className="seller-sidebar-plan">
@@ -260,11 +280,6 @@ export default function CreateListingReview() {
             <div className="seller-sidebar-plan-bar" style={{ width: "85%" }} />
           </div>
           <div className="seller-sidebar-plan-text">85% of monthly limit used</div>
-        </div>
-        <div className="seller-sidebar-footer">
-          <Link to="/seller/account" className="seller-nav-item">
-            <IconGear /> <span>Account Settings</span>
-          </Link>
         </div>
       </aside>
 
@@ -303,42 +318,38 @@ export default function CreateListingReview() {
             </p>
           )}
           <div className="review-progress-row">
-            <span className="review-step-label">STEP 5 OF 5: REVIEW</span>
+            <span className="review-step-label">{isManual ? "STEP 4 OF 4" : "STEP 5 OF 5"}: REVIEW</span>
             <span className="review-percent">100% Complete</span>
           </div>
           <div className="create-listing-stepper material-details-stepper review-stepper">
-            {STEPS.map((step, i) => {
-              const isCurrent = step.num === 5;
+            {steps.map((step, i) => {
+              const isCurrent = isManual ? step.num === 4 : step.num === 5;
               const stepContent = (
                 <>
-                  <div
-                    className={
-                      "create-listing-step-circle material-details-step-circle " +
-                      (isCurrent ? "review-step-current" : "review-step-completed")
-                    }
-                  >
+                  <div className={"create-listing-step-circle material-details-step-circle " + (isCurrent ? "review-step-current" : "review-step-completed")}>
                     {isCurrent ? <span className="review-step-dot" /> : <IconCheck />}
                   </div>
-                  <span
-                    className={
-                      "create-listing-step-label " +
-                      (isCurrent ? "create-listing-step-label-active" : "review-step-label-completed")
-                    }
-                  >
+                  <span className={"create-listing-step-label " + (isCurrent ? "create-listing-step-label-active" : "review-step-label-completed")}>
                     {step.label.toUpperCase()}
                   </span>
                 </>
               );
+              const stepHref =
+                step.num === 1
+                  ? "/seller/create-listing"
+                  : step.num === 2
+                    ? "/seller/create-listing/material-details"
+                    : step.num === 3
+                      ? "/seller/create-listing/price"
+                      : step.num === 4
+                        ? (isManual ? "/seller/create-listing/review" : "/seller/create-listing/scan")
+                        : "/seller/create-listing/review";
               return (
                 <div key={step.num} className="create-listing-step">
-                  {step.num === 5 ? (
-                    <Link to="/seller/create-listing/review" className="create-listing-step-link" style={{ display: "flex", flexDirection: "column", alignItems: "center", textDecoration: "none", color: "inherit" }}>
-                      {stepContent}
-                    </Link>
-                  ) : (
-                    stepContent
-                  )}
-                  {i < STEPS.length - 1 && (
+                  <Link to={stepHref} className="create-listing-step-link" style={{ display: "flex", flexDirection: "column", alignItems: "center", textDecoration: "none", color: "inherit" }}>
+                    {stepContent}
+                  </Link>
+                  {i < steps.length - 1 && (
                     <div className="create-listing-step-line material-details-line-completed" />
                   )}
                 </div>
@@ -455,6 +466,10 @@ export default function CreateListingReview() {
               <IconArrowUp /> {publishing ? "Publishing…" : "Publish Listing"}
             </button>
           </div>
+
+          <p className="material-details-support">
+            Need help with your listing? <Link to="/#contact" className="material-details-support-link">Contact EcoLoop Support</Link>
+          </p>
 
           <p className="review-disclaimer">
             BY PUBLISHING, YOU AGREE TO ECOLOOP'S SELLER GUIDELINES AND CONFIRM THAT ALL MATERIAL SPECIFICATIONS PROVIDED ARE ACCURATE AND REPRESENT THE ACTUAL WASTE QUALITY.

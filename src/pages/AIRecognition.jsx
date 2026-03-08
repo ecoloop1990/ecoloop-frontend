@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
 import NotificationsBell from "../components/NotificationsBell";
@@ -8,8 +8,8 @@ import placeholderBottle from "../assets/inventory/hdpe-plastic.png";
 import { analyzeListingImage } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
 
-const IconGrid = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+const IconGrid9 = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="10" y="3" width="5" height="5" rx="0.5"/><rect x="17" y="3" width="4" height="5" rx="0.5"/><rect x="3" y="10" width="5" height="5" rx="0.5"/><rect x="10" y="10" width="5" height="5" rx="0.5"/><rect x="17" y="10" width="4" height="5" rx="0.5"/><rect x="3" y="17" width="5" height="4" rx="0.5"/><rect x="10" y="17" width="5" height="4" rx="0.5"/><rect x="17" y="17" width="4" height="4" rx="0.5"/></svg>
 );
 const IconBox = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
@@ -47,9 +47,9 @@ const IconCheck = () => (
 
 const STEPS = [
   { num: 1, label: "Upload", completed: true },
-  { num: 2, label: "Scan", current: true },
-  { num: 3, label: "Quantity" },
-  { num: 4, label: "Price" },
+  { num: 2, label: "Quantity", completed: true },
+  { num: 3, label: "Price", completed: true },
+  { num: 4, label: "Scan", current: true },
   { num: 5, label: "Review" },
 ];
 
@@ -67,6 +67,7 @@ function getFullNameAndInitials() {
 
 export default function AIRecognition() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const isCreateListingFlow = pathname.includes("/seller/create-listing/scan");
   const fileInputRef = useRef(null);
   const [hasUpload, setHasUpload] = useState(true);
@@ -83,10 +84,14 @@ export default function AIRecognition() {
 
   useEffect(() => {
     if (isCreateListingFlow && typeof window !== "undefined") {
+      if (sessionStorage.getItem("ecoloop_create_listing_manual") === "true") {
+        navigate("/seller/create-listing/review", { replace: true });
+        return;
+      }
       const url = sessionStorage.getItem(UPLOAD_STORAGE_KEY);
       setUploadedImageUrl(url);
     }
-  }, [isCreateListingFlow, pathname]);
+  }, [isCreateListingFlow, pathname, navigate]);
 
   const runScan = useCallback(async (imageDataUrl) => {
     if (!imageDataUrl || typeof imageDataUrl !== "string") return;
@@ -150,7 +155,7 @@ export default function AIRecognition() {
         </Link>
         <nav className="producer-sidebar-nav">
           <Link to="/seller/dashboard" className="producer-nav-item">
-            <IconGrid /> <span>Dashboard</span>
+            <IconGrid9 /> <span>Dashboard</span>
           </Link>
           <Link to="/seller/inventory" className="producer-nav-item">
             <IconBox /> <span>Inventory</span>
@@ -213,83 +218,38 @@ export default function AIRecognition() {
               <div key={step.num} className="ai-recognition-step">
                 {step.num === 1 ? (
                   <Link to="/seller/create-listing" className="ai-recognition-step-link" style={{ display: "flex", flexDirection: "column", alignItems: "center", textDecoration: "none", color: "inherit" }}>
-                    <div
-                      className={
-                        "ai-recognition-step-circle " +
-                        (step.completed ? "ai-recognition-step-completed " : "") +
-                        (step.current ? "ai-recognition-step-active " : "") +
-                        (!step.completed && !step.current ? "ai-recognition-step-pending" : "")
-                      }
-                    >
+                    <div className={"ai-recognition-step-circle " + (step.completed ? "ai-recognition-step-completed " : "") + (step.current ? "ai-recognition-step-active " : "") + (!step.completed && !step.current ? "ai-recognition-step-pending" : "")}>
                       {step.completed ? <IconCheck /> : step.num}
                     </div>
-                    <span className={"ai-recognition-step-label " + (step.current ? "ai-recognition-step-label-active" : "")}>
-                      {step.label}
-                    </span>
+                    <span className={"ai-recognition-step-label " + (step.current ? "ai-recognition-step-label-active" : "")}>{step.label}</span>
+                  </Link>
+                ) : step.num === 2 ? (
+                  <Link to="/seller/create-listing/material-details" className="ai-recognition-step-link" style={{ display: "flex", flexDirection: "column", alignItems: "center", textDecoration: "none", color: "inherit" }}>
+                    <div className={"ai-recognition-step-circle " + (step.completed ? "ai-recognition-step-completed " : "") + (step.current ? "ai-recognition-step-active " : "") + (!step.completed && !step.current ? "ai-recognition-step-pending" : "")}>
+                      {step.completed ? <IconCheck /> : step.num}
+                    </div>
+                    <span className={"ai-recognition-step-label " + (step.current ? "ai-recognition-step-label-active" : "")}>{step.label}</span>
                   </Link>
                 ) : step.num === 3 ? (
-                  <Link to="/seller/create-listing/material-details" className="ai-recognition-step-link" style={{ display: "flex", flexDirection: "column", alignItems: "center", textDecoration: "none", color: "inherit" }}>
-                    <div
-                      className={
-                        "ai-recognition-step-circle " +
-                        (step.completed ? "ai-recognition-step-completed " : "") +
-                        (step.current ? "ai-recognition-step-active " : "") +
-                        (!step.completed && !step.current ? "ai-recognition-step-pending" : "")
-                      }
-                    >
-                      {step.completed ? <IconCheck /> : step.num}
-                    </div>
-                    <span className={"ai-recognition-step-label " + (step.current ? "ai-recognition-step-label-active" : "")}>
-                      {step.label}
-                    </span>
-                  </Link>
-                ) : step.num === 4 ? (
                   <Link to="/seller/create-listing/price" className="ai-recognition-step-link" style={{ display: "flex", flexDirection: "column", alignItems: "center", textDecoration: "none", color: "inherit" }}>
-                    <div
-                      className={
-                        "ai-recognition-step-circle " +
-                        (step.completed ? "ai-recognition-step-completed " : "") +
-                        (step.current ? "ai-recognition-step-active " : "") +
-                        (!step.completed && !step.current ? "ai-recognition-step-pending" : "")
-                      }
-                    >
+                    <div className={"ai-recognition-step-circle " + (step.completed ? "ai-recognition-step-completed " : "") + (step.current ? "ai-recognition-step-active " : "") + (!step.completed && !step.current ? "ai-recognition-step-pending" : "")}>
                       {step.completed ? <IconCheck /> : step.num}
                     </div>
-                    <span className={"ai-recognition-step-label " + (step.current ? "ai-recognition-step-label-active" : "")}>
-                      {step.label}
-                    </span>
+                    <span className={"ai-recognition-step-label " + (step.current ? "ai-recognition-step-label-active" : "")}>{step.label}</span>
                   </Link>
                 ) : step.num === 5 ? (
                   <Link to="/seller/create-listing/review" className="ai-recognition-step-link" style={{ display: "flex", flexDirection: "column", alignItems: "center", textDecoration: "none", color: "inherit" }}>
-                    <div
-                      className={
-                        "ai-recognition-step-circle " +
-                        (step.completed ? "ai-recognition-step-completed " : "") +
-                        (step.current ? "ai-recognition-step-active " : "") +
-                        (!step.completed && !step.current ? "ai-recognition-step-pending" : "")
-                      }
-                    >
+                    <div className={"ai-recognition-step-circle " + (step.completed ? "ai-recognition-step-completed " : "") + (step.current ? "ai-recognition-step-active " : "") + (!step.completed && !step.current ? "ai-recognition-step-pending" : "")}>
                       {step.completed ? <IconCheck /> : step.num}
                     </div>
-                    <span className={"ai-recognition-step-label " + (step.current ? "ai-recognition-step-label-active" : "")}>
-                      {step.label}
-                    </span>
+                    <span className={"ai-recognition-step-label " + (step.current ? "ai-recognition-step-label-active" : "")}>{step.label}</span>
                   </Link>
                 ) : (
                   <>
-                    <div
-                      className={
-                        "ai-recognition-step-circle " +
-                        (step.completed ? "ai-recognition-step-completed " : "") +
-                        (step.current ? "ai-recognition-step-active " : "") +
-                        (!step.completed && !step.current ? "ai-recognition-step-pending" : "")
-                      }
-                    >
+                    <div className={"ai-recognition-step-circle " + (step.completed ? "ai-recognition-step-completed " : "") + (step.current ? "ai-recognition-step-active " : "") + (!step.completed && !step.current ? "ai-recognition-step-pending" : "")}>
                       {step.completed ? <IconCheck /> : step.num}
                     </div>
-                    <span className={"ai-recognition-step-label " + (step.current ? "ai-recognition-step-label-active" : "")}>
-                      {step.label}
-                    </span>
+                    <span className={"ai-recognition-step-label " + (step.current ? "ai-recognition-step-label-active" : "")}>{step.label}</span>
                   </>
                 )}
                 {i < STEPS.length - 1 && (
@@ -410,16 +370,19 @@ export default function AIRecognition() {
               </div>
               {isCreateListingFlow ? (
                 <div className="material-details-actions" style={{ marginTop: "1rem" }}>
-                  <Link to="/seller/create-listing" className="material-details-back-btn">
+                  <Link to="/seller/create-listing/price" className="material-details-back-btn">
                     ← Back
                   </Link>
-                  <Link to="/seller/create-listing/price" className="btn btn-secondary ai-recognition-proceed-btn">
-                    Proceed with AI result
+                  <Link to="/seller/create-listing/material-details" className="btn btn-secondary ai-recognition-proceed-btn">
+                    Manual Input
                   </Link>
-                  <Link to="/seller/create-listing/material-details" className="btn btn-primary material-details-continue-btn">
-                    Continue to details
+                  <Link to="/seller/create-listing/review" className="btn btn-primary material-details-continue-btn">
+                    Proceed with AI Results
                   </Link>
                 </div>
+                <p className="material-details-support" style={{ marginTop: "1rem" }}>
+                  Need help with your listing? <Link to="/#contact" className="material-details-support-link">Contact EcoLoop Support</Link>
+                </p>
               ) : (
                 <Link to="/seller/create-listing" className="btn btn-primary ai-recognition-create-btn">
                   Create Listing
