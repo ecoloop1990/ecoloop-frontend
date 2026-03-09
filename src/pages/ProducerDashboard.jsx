@@ -308,7 +308,7 @@ export default function ProducerDashboard() {
                         AI Scan
                       </Link>
                       <Link to="/seller/create-listing/material-details" className="producer-create-listing-option" role="menuitem" onClick={() => { try { sessionStorage.setItem("ecoloop_create_listing_manual", "true"); sessionStorage.removeItem("ecoloop_create_listing_upload"); sessionStorage.removeItem("ecoloop_create_listing_scan_result"); } catch (_) {} }}>
-                        Manual
+                        Manual Entry
                       </Link>
                     </div>
                   </div>

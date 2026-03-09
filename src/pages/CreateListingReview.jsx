@@ -5,6 +5,7 @@ import AvatarMenu from "../components/AvatarMenu";
 import { createListingManual, createListingAi } from "../services/listingsApi";
 import {
   getQuantityTonsFromStorage,
+  hasQuantityInStorage,
   getMaterialTypeFromStorage,
   getCo2Savings,
   getRecyclabilityPercent,
@@ -146,14 +147,14 @@ export default function CreateListingReview() {
     const quantity = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.quantity) || String(quantityTons) : String(quantityTons);
     const unit = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.unit) || "tons" : "tons";
     const draft = {
-      title: "Grade A Plastic Scrap",
+      title: titleFromFlow || "Listing",
       description: specialInstructions,
       quantityDisplay,
       quantityTons,
       quantity,
       unit,
       materialType: materialType || "PLASTIC",
-      price: 165000,
+      price: Number.isFinite(priceFromStorage) && priceFromStorage > 0 ? priceFromStorage : 165000,
       currency: "NGN",
       allowNegotiation,
     };
@@ -166,6 +167,8 @@ export default function CreateListingReview() {
 
   const quantityTons = getQuantityTonsFromStorage();
   const materialType = getMaterialTypeFromStorage();
+  const hasQuantity = hasQuantityInStorage();
+  const hasMaterialType = (materialType || "").trim().length > 0;
   const { display: co2Display } = getCo2Savings(quantityTons);
   const recyclabilityPercent = getRecyclabilityPercent(materialType);
   const quantityDisplay = quantityTons >= 1
@@ -176,10 +179,13 @@ export default function CreateListingReview() {
     ? String(sessionStorage.getItem("ecoloop_create_listing_price") || "")
     : "";
   const priceFromStorage = parseFloat(rawPriceFromStorage.replace(/[^0-9.]/g, ""));
+  const allowNegotiationFromStorage = typeof sessionStorage !== "undefined" && sessionStorage.getItem("ecoloop_create_listing_allow_negotiation") === "true";
   const weightKg = Math.round(quantityTons * 1000) || 5000;
   const cleanMaterialType = (materialType || "").trim();
   const titleFromFlow = cleanMaterialType;
   const imagePreview = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null;
+  const impactStepName = isManual ? "Quantity step" : "Input Details";
+  const impactStepPath = isManual ? "/seller/create-listing/material-details" : "/seller/create-listing";
 
   /** Publish listing to the marketplace only when the user clicks "Publish Listing". No auto-publish on load or navigation. */
   const handlePublish = async (e) => {
@@ -381,8 +387,8 @@ export default function CreateListingReview() {
               <button type="button" className="review-listing-menu-btn" aria-label="More options">
                 <IconMenu />
               </button>
-              <h2 className="review-listing-name">Grade A Plastic Scrap</h2>
-              <p className="review-listing-type">Industrial Polymer • Recyclable</p>
+              <h2 className="review-listing-name">{titleFromFlow || "Listing"}</h2>
+              <p className="review-listing-type">{(cleanMaterialType || "Material")} • Recyclable</p>
               <div className="review-listing-meta">
                 <div className="review-listing-meta-item">
                   <span className="review-listing-meta-label">QUANTITY</span>
@@ -390,8 +396,21 @@ export default function CreateListingReview() {
                 </div>
                 <div className="review-listing-meta-item">
                   <span className="review-listing-meta-label">PRICING</span>
-                  <span className="review-listing-meta-value">₦165,000 / ton</span>
+                  <span className="review-listing-meta-value">
+                    {Number.isFinite(priceFromStorage) && priceFromStorage > 0
+                      ? (() => {
+                          const unitLabel = (typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.unit) || "tons") : "tons").toLowerCase();
+                          return isManual ? `₦${Number(priceFromStorage).toLocaleString()} / ${unitLabel}` : `₦${Number(priceFromStorage).toLocaleString()} total`;
+                        })()
+                      : "—"}
+                  </span>
                 </div>
+                {isManual && (
+                  <div className="review-listing-meta-item">
+                    <span className="review-listing-meta-label">NEGOTIATION</span>
+                    <span className="review-listing-meta-value">{allowNegotiationFromStorage ? "Price negotiable" : "Fixed price"}</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -434,32 +453,51 @@ export default function CreateListingReview() {
             )}
           </section>
 
-          <section className="review-section">
-            <h3 className="review-section-title review-section-title-main">
+          <section className="review-section" aria-labelledby="review-impact-heading">
+            <h3 id="review-impact-heading" className="review-section-title review-section-title-main">
               <IconSpark className="review-section-icon" />
               ENVIRONMENTAL IMPACT INSIGHTS
             </h3>
+            <p className="review-impact-caption">
+              {hasQuantity && hasMaterialType
+                ? (isManual ? "Based on your quantity and material type from the Quantity step." : "Based on your quantity and material type from Input Details.")
+                : (isManual ? "Complete the Quantity step (quantity and material type) to see your listing's impact." : "Complete Input Details (quantity and material type) to see your listing's impact.")}
+            </p>
             <div className="review-impact-cards">
               <div className="review-impact-card">
                 <div className="review-impact-icon review-impact-icon-green">
                   <IconLeaf />
                 </div>
                 <span className="review-impact-label">CO₂ SAVINGS</span>
-                <span className="review-impact-value">{co2Display}</span>
+                <span className="review-impact-value" title={hasQuantity ? undefined : `Add quantity in ${impactStepName}`}>
+                  {hasQuantity ? co2Display : "—"}
+                </span>
+                {!hasQuantity && (
+                  <span className="review-impact-hint">
+                    {isManual ? <Link to={impactStepPath} className="review-impact-hint-link">Go to Quantity step</Link> : "Add quantity to see estimate"}
+                  </span>
+                )}
               </div>
               <div className="review-impact-card">
                 <div className="review-impact-icon review-impact-icon-green">
                   <IconRecycle />
                 </div>
                 <span className="review-impact-label">RECYCLABILITY</span>
-                <span className="review-impact-value">{recyclabilityPercent}%</span>
+                <span className="review-impact-value" title={hasMaterialType ? undefined : `Add material type in ${impactStepName}`}>
+                  {hasMaterialType ? `${recyclabilityPercent}%` : "—"}
+                </span>
+                {!hasMaterialType && (
+                  <span className="review-impact-hint">
+                    {isManual ? <Link to={impactStepPath} className="review-impact-hint-link">Go to Quantity step</Link> : "Add material type to see estimate"}
+                  </span>
+                )}
               </div>
             </div>
           </section>
 
           <div className="material-details-actions review-actions">
-            <Link to="/seller/create-listing/price" className="material-details-back-btn">
-              <IconHelp /> Back to Pricing
+            <Link to={isManual ? "/seller/create-listing/price" : "/seller/create-listing"} className="material-details-back-btn">
+              <IconHelp /> {isManual ? "Back to Pricing" : "Back to Input Details"}
             </Link>
             <button
               type="button"

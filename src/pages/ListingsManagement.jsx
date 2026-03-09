@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { getListings } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
@@ -147,18 +147,40 @@ export default function ListingsManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [viewItem, setViewItem] = useState(null);
+  const [viewIsEditMode, setViewIsEditMode] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const filteredListings = filterListings(listings, searchQuery, categoryFilter);
   const highlightedRowRef = useRef(null);
+  const navigate = useNavigate();
 
-  const handleView = (row) => setViewItem(row);
-  const closeView = () => setViewItem(null);
+  const handleView = (row) => {
+    setViewItem(row);
+    setViewIsEditMode(false);
+  };
+  const handleEdit = (row) => {
+    if (!["DRAFT", "PUBLISHED", "ACTIVE"].includes(row.status)) return;
+    setViewItem(row);
+    setViewIsEditMode(true);
+  };
+  const closeView = () => {
+    setViewItem(null);
+    setViewIsEditMode(false);
+  };
+
+  const performDelete = (row) => {
+    if (!row) {
+      setDeleteTarget(null);
+      return;
+    }
+    const targetId = row.id;
+    setListings((prev) => prev.filter((item) => String(item.id) !== String(targetId)));
+    if (totalCount > 0) setTotalCount((c) => Math.max(0, c - 1));
+    if (viewItem && String(viewItem.id) === String(targetId)) setViewItem(null);
+    setDeleteTarget(null);
+  };
 
   const handleDelete = (row) => {
-    const displayName = row.name ?? row.title ?? "this item";
-    if (!window.confirm(`Remove "${displayName}" from your listings?`)) return;
-    setListings((prev) => prev.filter((item) => String(item.id) !== String(row.id)));
-    if (totalCount > 0) setTotalCount((c) => Math.max(0, c - 1));
-    if (viewItem && String(viewItem.id) === String(row.id)) setViewItem(null);
+    setDeleteTarget(row);
   };
 
   const handleDownload = () => {
@@ -283,7 +305,7 @@ export default function ListingsManagement() {
                   AI Scan
                 </Link>
                 <Link to="/seller/create-listing/material-details" className="producer-create-listing-option" role="menuitem" onClick={() => { try { sessionStorage.setItem("ecoloop_create_listing_manual", "true"); sessionStorage.removeItem("ecoloop_create_listing_upload"); sessionStorage.removeItem("ecoloop_create_listing_scan_result"); } catch (_) {} }}>
-                  Manual
+                  Manual Entry
                 </Link>
               </div>
             </div>
@@ -374,7 +396,8 @@ export default function ListingsManagement() {
                           className={`listings-action-btn ${["DRAFT", "PUBLISHED", "ACTIVE"].includes(row.status) ? "" : "listings-action-btn-disabled"}`}
                           aria-label="Edit"
                           disabled={!["DRAFT", "PUBLISHED", "ACTIVE"].includes(row.status)}
-                          title={["DRAFT", "PUBLISHED", "ACTIVE"].includes(row.status) ? "Edit" : "Edit only available for Draft and Published items"}
+                          title={["DRAFT", "PUBLISHED", "ACTIVE"].includes(row.status) ? "Edit listing" : "Edit only available for Draft and Published items"}
+                          onClick={() => handleEdit(row)}
                         >
                           <IconPencil />
                         </button>
@@ -431,6 +454,49 @@ export default function ListingsManagement() {
         </main>
       </div>
 
+      {deleteTarget && (
+        <div
+          className="listings-view-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="listings-delete-title"
+          onClick={() => setDeleteTarget(null)}
+        >
+          <div className="listings-view-card-wrap" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="listings-view-close"
+              aria-label="Close delete confirmation"
+              onClick={() => setDeleteTarget(null)}
+            >
+              <IconX />
+            </button>
+            <h2 id="listings-delete-title" className="listings-view-heading">Delete listing?</h2>
+            <p className="listings-delete-message">
+              Are you sure you want to remove "
+              {deleteTarget.name ?? deleteTarget.title ?? "this item"}
+              " from your listings? This action cannot be undone.
+            </p>
+            <div className="listings-delete-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setDeleteTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => performDelete(deleteTarget)}
+              >
+                Delete listing
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {viewItem && (
         <div
           className="listings-view-overlay"
@@ -448,7 +514,7 @@ export default function ListingsManagement() {
             >
               <IconX />
             </button>
-            <h2 id="listings-view-title" className="listings-view-heading">Listing preview</h2>
+            <h2 id="listings-view-title" className="listings-view-heading">{viewIsEditMode ? "Edit listing" : "Listing preview"}</h2>
             <div className="review-card review-listing-card listings-view-card">
               <div className="review-listing-image-wrap">
                 <img src={viewItem.thumb} alt="" className="review-listing-image" />
@@ -488,6 +554,18 @@ export default function ListingsManagement() {
                 </span>
               </div>
             </section>
+            {viewIsEditMode && (
+              <div className="listings-view-actions">
+                <button type="button" className="btn btn-secondary" onClick={closeView}>Cancel</button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => navigate("/seller/create-listing", { state: { editListing: viewItem } })}
+                >
+                  Edit listing
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

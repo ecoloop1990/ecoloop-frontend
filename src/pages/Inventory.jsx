@@ -74,9 +74,6 @@ const IconBell = () => (
 const IconSearch = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
 );
-const IconFilter = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-);
 const IconMapPin = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
 );
@@ -101,6 +98,7 @@ function listingToCard(listing, img) {
   let displayStatus = "Active";
   if (status === "DRAFT" || status === "PENDING") displayStatus = status === "DRAFT" ? "Draft" : "Pending";
   else if (status === "SOLD" || status === "COMPLETED") displayStatus = status === "SOLD" ? "Completed" : "Completed";
+  else if (status === "ACTIVE" || status === "PUBLISHED") displayStatus = "Active";
 
   const title = listing.title || listing.name || "—";
   const quantity = listing.quantity ?? listing.totalWeight ?? listing.weight;
@@ -126,7 +124,7 @@ function listingToCard(listing, img) {
     views,
     co2: co2Str,
     img: listing.imageUrl || img,
-    isDraft: false,
+    isDraft: status === "DRAFT",
   };
 }
 
@@ -229,7 +227,7 @@ export default function Inventory() {
   const tabCounts = {
     all: allItems.length,
     active: allItems.filter((i) => i.status === "Active").length,
-    drafts: draftCards.length,
+    drafts: allItems.filter((i) => i.isDraft).length,
     pending: allItems.filter((i) => i.status === "Pending").length,
     completed: allItems.filter((i) => i.status === "Completed").length,
   };
@@ -303,9 +301,6 @@ export default function Inventory() {
               aria-label="Search"
             >
               Search
-            </button>
-            <button type="button" className="inventory-filters-btn">
-              <IconFilter /> More Filters
             </button>
           </div>
 

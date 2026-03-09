@@ -267,6 +267,17 @@ export default function CreateListing() {
     }
   };
 
+  const handleSwitchToManual = () => {
+    try {
+      if (typeof sessionStorage !== "undefined") {
+        sessionStorage.setItem("ecoloop_create_listing_manual", "true");
+        sessionStorage.removeItem("ecoloop_create_listing_upload");
+        sessionStorage.removeItem(SCAN_RESULT_STORAGE_KEY);
+      }
+    } catch (_) {}
+    navigate("/seller/create-listing/material-details");
+  };
+
   return (
     <div className="seller-layout seller-layout-create">
       <aside className="producer-sidebar seller-sidebar-white">
@@ -529,6 +540,11 @@ export default function CreateListing() {
             Need help with your listing? <Link to="/#contact" className="material-details-support-link">Contact EcoLoop Support</Link>
           </p>
           <div className="create-listing-actions">
+            {!isManual && (
+              <button type="button" className="btn btn-secondary create-listing-dashboard-btn" onClick={handleSwitchToManual}>
+                Manual Entry
+              </button>
+            )}
             <button type="button" className="btn btn-primary create-listing-dashboard-btn" onClick={handleContinue}>
               {isManual ? "Continue to Quantity" : "Continue to Review"} <IconArrowRight />
             </button>

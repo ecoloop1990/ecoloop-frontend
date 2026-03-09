@@ -3457,6 +3457,29 @@ button {
   margin-left: 0.2rem;
 }
 
+.listings-delete-message {
+  margin: 0.75rem 0 1.25rem;
+  font-size: 0.95rem;
+  color: #4b5563;
+  line-height: 1.5;
+}
+
+.listings-delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.listings-view-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e5e7eb;
+}
+
 /* ========== Producer Dashboard ========== */
 .producer-dashboard-layout .producer-sidebar {
   width: 220px;
@@ -6291,6 +6314,29 @@ button.producer-metric-card:hover {
   font-size: 1.35rem;
   font-weight: 700;
   color: #1f2937;
+}
+
+.review-impact-caption {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin: 0 0 1rem;
+  line-height: 1.4;
+}
+
+.review-impact-hint {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+.review-impact-hint-link {
+  color: var(--green-primary, #16a34a);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.review-impact-hint-link:hover {
+  text-decoration: underline;
 }
 
 .review-actions {

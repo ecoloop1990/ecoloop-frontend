@@ -15,7 +15,7 @@ const STORAGE_KEYS = {
 const DEFAULT_QUANTITY_TONS = 5;
 
 /**
- * Get quantity in tons from sessionStorage (set by Material Details step).
+ * Get quantity in tons from sessionStorage (set by Material Details or Input Details step).
  * @returns {number} Quantity in tons
  */
 export function getQuantityTonsFromStorage() {
@@ -26,6 +26,17 @@ export function getQuantityTonsFromStorage() {
   if (num <= 0) return DEFAULT_QUANTITY_TONS;
   if (unit.includes("kg")) return num / 1000;
   return num;
+}
+
+/**
+ * Whether the user has set a quantity in storage (non-empty and > 0).
+ * @returns {boolean}
+ */
+export function hasQuantityInStorage() {
+  if (typeof sessionStorage === "undefined") return false;
+  const raw = sessionStorage.getItem(STORAGE_KEYS.quantity);
+  const num = parseFloat(String(raw).replace(/[^0-9.]/g, "")) || 0;
+  return raw != null && String(raw).trim() !== "" && num > 0;
 }
 
 /**

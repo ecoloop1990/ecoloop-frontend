@@ -7,7 +7,7 @@ import imgHDPE from "../assets/services/hdpe.png";
 import { useToast } from "../contexts/ToastContext";
 import { MESSAGE_SENT } from "../utils/successMessages";
 import { sendContactMessage } from "../utils/contactMessages";
-import { getListings } from "../services/listingsApi";
+import { getMarketplaceListings } from "../services/listingsApi";
 import { createTransaction } from "../services/transactionsApi";
 import { saveBuyerSearch, saveBuyerListingClick } from "../utils/buyerBehavior";
 import { getAuthUser } from "../utils/auth";
@@ -227,10 +227,13 @@ export default function Marketplace() {
       return;
     }
     setListingsLoading(true);
-    getListings()
+    getMarketplaceListings()
       .then((res) => {
         if (cancelled) return;
-        const list = (res.listings || []).filter((l) => (l.status || "ACTIVE").toUpperCase() === "ACTIVE");
+        const status = (s) => (s || "").toUpperCase();
+        const list = (res.listings || []).filter((l) =>
+          ["ACTIVE", "PUBLISHED"].includes(status(l.status))
+        );
         setApiListings(list.map((l) => apiListingToMarketplaceCard(l, imgHDPE)));
       })
       .catch(() => {
@@ -356,14 +359,11 @@ export default function Marketplace() {
                 </span>
                 <div className="marketplace-nav-dropdown-menu">
                   <Link to="/seller/create-listing" className="marketplace-nav-dropdown-option" onClick={() => { try { sessionStorage.removeItem("ecoloop_create_listing_manual"); } catch (_) {} }}>AI Scan</Link>
-                  <Link to="/seller/create-listing/material-details" className="marketplace-nav-dropdown-option" onClick={() => { try { sessionStorage.setItem("ecoloop_create_listing_manual", "true"); sessionStorage.removeItem("ecoloop_create_listing_upload"); sessionStorage.removeItem("ecoloop_create_listing_scan_result"); } catch (_) {} }}>Manual</Link>
+                  <Link to="/seller/create-listing/material-details" className="marketplace-nav-dropdown-option" onClick={() => { try { sessionStorage.setItem("ecoloop_create_listing_manual", "true"); sessionStorage.removeItem("ecoloop_create_listing_upload"); sessionStorage.removeItem("ecoloop_create_listing_scan_result"); } catch (_) {} }}>Manual Entry</Link>
                 </div>
               </div>
               <Link to="/seller/inventory" className="marketplace-nav-item">
                 <IconBox /> <span>Inventory</span>
-              </Link>
-              <Link to="/marketplace" className="marketplace-nav-item marketplace-nav-item-active">
-                <IconShoppingBag /> <span>Marketplace</span>
               </Link>
               <Link to="/seller/transactions" className="marketplace-nav-item">
                 <IconArrows /> <span>Transactions</span>
