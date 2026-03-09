@@ -133,7 +133,7 @@ function filterListings(list, query, categoryFilter) {
 export default function ListingsManagement() {
   const location = useLocation();
   const highlightId = location.state?.highlightListingId;
-  const [listings, setListings] = useState(LISTINGS_FALLBACK);
+  const [listings, setListings] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

@@ -8803,7 +8803,7 @@ button.producer-metric-card:hover {
 .messages-topbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   padding: 1rem 1.5rem;
   background: var(--white);
   border-bottom: 1px solid #e5e7eb;

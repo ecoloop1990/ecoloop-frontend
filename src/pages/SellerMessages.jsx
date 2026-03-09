@@ -453,9 +453,6 @@ export default function SellerMessages() {
               </>
             ) : (
               <div className="messages-thread-empty">
-                <div className="messages-thread-empty-icon">
-                  <IconMessagePlus />
-                </div>
                 <h2>No conversation selected</h2>
                 <p>Select a buyer on the left to view and reply to messages about your listings.</p>
               </div>
