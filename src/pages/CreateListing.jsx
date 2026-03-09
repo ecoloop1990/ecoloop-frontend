@@ -156,7 +156,7 @@ export default function CreateListing() {
     setScanError(null);
     setScanResult(null);
     try {
-      const result = await analyzeListingImage(imageDataUrl);
+      const result = await analyzeListingImage(imageDataUrl, materialType);
       setScanResult(result);
       if (result.materialType) setMaterialType(String(result.materialType).trim());
       if (result.priceMin != null && Number.isFinite(result.priceMin) && !price)
@@ -167,7 +167,7 @@ export default function CreateListing() {
     } finally {
       setScanLoading(false);
     }
-  }, [price]);
+  }, [materialType, price]);
   const retryScan = useCallback(() => {
     const img = previewUrl || (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null);
     if (img) runScan(img);

@@ -355,9 +355,10 @@ export async function createListingManual(payload) {
  * POST /api/v1/listings/ai with scanOnly=true (same path as create listing using AI Scan).
  * Responses: 200 with analysis (materialType, confidence, etc.) | 400 Image missing | 502 AI analysis failed
  * @param {string|File|Blob} imageDataUrl - Data URL string or File/Blob
+ * @param {string} [materialType] - Optional material type to send as title (satisfies backend validation); fallback "Scanned Item"
  * @returns {Promise<{ materialType: string, subtype: string, confidence: number, recycled: boolean, priceMin?: number, priceMax?: number, demandNote?: string }>}
  */
-export async function analyzeListingImage(imageDataUrl) {
+export async function analyzeListingImage(imageDataUrl, materialType) {
   const base = getApiBaseUrl();
   const form = new FormData();
 
@@ -372,9 +373,8 @@ export async function analyzeListingImage(imageDataUrl) {
   }
 
   form.append("scanOnly", "true");
-  // Use a non-empty placeholder title/description so backend validation passes for scan-only requests
-  form.append("title", "Waste material scan");
-  form.append("description", "Uploaded from scan page");
+  form.append("title", (materialType && String(materialType).trim()) || "Scanned Item");
+  form.append("description", "");
   form.append("price", "0");
   form.append("currency", "NGN");
   form.append("state", "");
