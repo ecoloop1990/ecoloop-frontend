@@ -98,6 +98,9 @@ export default function CreateListingSetPrice() {
   const navigate = useNavigate();
   const isManual = isManualMode();
   const steps = isManual ? STEPS_MANUAL : STEPS;
+  useEffect(() => {
+    if (!isManual) navigate("/seller/create-listing", { replace: true });
+  }, [isManual, navigate]);
   const [allowNegotiation, setAllowNegotiation] = useState(() => {
     if (typeof sessionStorage === "undefined") return false;
     return sessionStorage.getItem(ALLOW_NEGOTIATION_KEY) === "true";
@@ -125,7 +128,7 @@ export default function CreateListingSetPrice() {
   const handleContinue = () => {
     if (canContinue) {
       setShowPriceError(false);
-      navigate(isManual ? "/seller/create-listing/review" : "/seller/create-listing/scan");
+      navigate(isManual ? "/seller/create-listing/review" : "/seller/create-listing");
     } else {
       setShowPriceError(true);
     }

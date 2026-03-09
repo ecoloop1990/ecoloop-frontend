@@ -89,8 +89,8 @@ export default function AIRecognition() {
         navigate("/seller/create-listing/review", { replace: true });
         return;
       }
-      const url = sessionStorage.getItem(UPLOAD_STORAGE_KEY);
-      setUploadedImageUrl(url);
+      navigate("/seller/create-listing", { replace: true });
+      return;
     }
   }, [isCreateListingFlow, pathname, navigate]);
 

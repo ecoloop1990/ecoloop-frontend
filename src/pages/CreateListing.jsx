@@ -1,8 +1,11 @@
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
 import NotificationsBell from "../components/NotificationsBell";
+import { STORAGE_KEYS } from "../utils/environmentalImpact";
+import { analyzeListingImage } from "../services/listingsApi";
+import { getFriendlyMessage } from "../utils/errorMessages";
 
 const IconGrid9 = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="10" y="3" width="5" height="5" rx="0.5"/><rect x="17" y="3" width="4" height="5" rx="0.5"/><rect x="3" y="10" width="5" height="5" rx="0.5"/><rect x="10" y="10" width="5" height="5" rx="0.5"/><rect x="17" y="10" width="4" height="5" rx="0.5"/><rect x="3" y="17" width="5" height="4" rx="0.5"/><rect x="10" y="17" width="5" height="4" rx="0.5"/><rect x="17" y="17" width="4" height="4" rx="0.5"/></svg>
@@ -40,6 +43,12 @@ const IconLightbulb = () => (
 const IconArrowRight = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
 );
+const IconChevronDown = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+);
+const IconSpark = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3l1.5 6.5L20 11l-6.5 1.5L12 19l-1.5-6.5L4 11l6.5-1.5L12 3z"/></svg>
+);
 
 const STEPS = [
   { num: 1, label: "Upload" },
@@ -56,6 +65,12 @@ const STEPS_MANUAL = [
   { num: 4, label: "Review" },
 ];
 
+/** AI Scan flow: single "Input Details" step then Review */
+const STEPS_AI_SCAN = [
+  { num: 1, label: "Input Details" },
+  { num: 2, label: "Review" },
+];
+
 function getFullNameAndInitials() {
   const fullName = typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Producer") : "Producer";
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -66,6 +81,9 @@ function getFullNameAndInitials() {
 }
 
 const QUANTITY_PATH = "/seller/create-listing/material-details";
+const PRICE_STORAGE_KEY = "ecoloop_create_listing_price";
+const ALLOW_NEGOTIATION_KEY = "ecoloop_create_listing_allow_negotiation";
+const SCAN_RESULT_STORAGE_KEY = "ecoloop_create_listing_scan_result";
 
 const isManualMode = () => typeof sessionStorage !== "undefined" && sessionStorage.getItem("ecoloop_create_listing_manual") === "true";
 
@@ -78,7 +96,26 @@ export default function CreateListing() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const { fullName, initials } = getFullNameAndInitials();
   const isManual = isManualMode();
-  const steps = isManual ? STEPS_MANUAL : STEPS;
+  const steps = isManual ? STEPS_MANUAL : STEPS_AI_SCAN;
+
+  const [materialType, setMaterialType] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.materialType) || "" : ""
+  );
+  const [quantity, setQuantity] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.quantity) || "" : ""
+  );
+  const [unit, setUnit] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.unit) || "tons" : "tons"
+  );
+  const [price, setPrice] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(PRICE_STORAGE_KEY) || "" : ""
+  );
+  const [allowNegotiation, setAllowNegotiation] = useState(() =>
+    typeof sessionStorage !== "undefined" && sessionStorage.getItem(ALLOW_NEGOTIATION_KEY) === "true"
+  );
+  const [scanLoading, setScanLoading] = useState(false);
+  const [scanError, setScanError] = useState(null);
+  const [scanResult, setScanResult] = useState(null);
 
   useEffect(() => {
     if (previewUrl || fileName) return;
@@ -91,6 +128,65 @@ export default function CreateListing() {
       }
     } catch (_) {}
   }, [previewUrl, fileName]);
+
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && materialType !== undefined)
+      sessionStorage.setItem(STORAGE_KEYS.materialType, materialType);
+  }, [materialType]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && quantity !== undefined)
+      sessionStorage.setItem(STORAGE_KEYS.quantity, quantity);
+  }, [quantity]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && unit !== undefined)
+      sessionStorage.setItem(STORAGE_KEYS.unit, unit);
+  }, [unit]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined")
+      sessionStorage.setItem(PRICE_STORAGE_KEY, price);
+  }, [price]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined")
+      sessionStorage.setItem(ALLOW_NEGOTIATION_KEY, allowNegotiation ? "true" : "false");
+  }, [allowNegotiation]);
+
+  const runScan = useCallback(async (imageDataUrl) => {
+    if (!imageDataUrl || typeof imageDataUrl !== "string") return;
+    setScanLoading(true);
+    setScanError(null);
+    setScanResult(null);
+    try {
+      const result = await analyzeListingImage(imageDataUrl);
+      setScanResult(result);
+      if (result.materialType) setMaterialType(String(result.materialType).trim());
+      if (result.priceMin != null && Number.isFinite(result.priceMin) && !price)
+        setPrice(String(Math.round(result.priceMin)));
+    } catch (err) {
+      const status = err && typeof err.status === "number" ? err.status : null;
+      setScanError(getFriendlyMessage(status, err instanceof Error ? err.message : "Scan failed", "scan"));
+    } finally {
+      setScanLoading(false);
+    }
+  }, [price]);
+  const retryScan = useCallback(() => {
+    const img = previewUrl || (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null);
+    if (img) runScan(img);
+  }, [previewUrl, runScan]);
+  useEffect(() => {
+    if (!isManual && scanResult != null && typeof sessionStorage !== "undefined") {
+      try {
+        sessionStorage.setItem(SCAN_RESULT_STORAGE_KEY, JSON.stringify(scanResult));
+        if (scanResult.materialType)
+          sessionStorage.setItem(STORAGE_KEYS.materialType, String(scanResult.materialType).trim());
+      } catch (_) {}
+    }
+  }, [isManual, scanResult]);
+
+  useEffect(() => {
+    if (!isManual && previewUrl && typeof previewUrl === "string" && previewUrl.startsWith("data:")) {
+      runScan(previewUrl);
+    }
+  }, [isManual, previewUrl, runScan]);
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -141,15 +237,25 @@ export default function CreateListing() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const canContinue = Boolean(previewUrl || fileName);
   const [showUploadError, setShowUploadError] = useState(false);
+  const canContinueUpload = Boolean(previewUrl || fileName);
+  const quantityNumber = parseFloat(String(quantity).replace(/,/g, "")) || 0;
+  const qtyKg = unit === "kg" ? quantityNumber : quantityNumber * 1000;
+  const priceNum = parseFloat(String(price).replace(/[^0-9.]/g, "")) || 0;
+  const canContinueAi = canContinueUpload && materialType.trim().length > 0 && Number.isFinite(qtyKg) && qtyKg >= 100 && Number.isFinite(priceNum) && priceNum > 0;
+  const canContinue = isManual ? canContinueUpload : canContinueAi;
 
   const handleContinue = () => {
-    if (canContinue) {
-      setShowUploadError(false);
-      navigate(QUANTITY_PATH);
+    if (isManual) {
+      if (canContinueUpload) {
+        setShowUploadError(false);
+        navigate(QUANTITY_PATH);
+      } else setShowUploadError(true);
     } else {
-      setShowUploadError(true);
+      if (canContinueAi) {
+        setShowUploadError(false);
+        navigate("/seller/create-listing/review");
+      } else setShowUploadError(true);
     }
   };
 
@@ -188,7 +294,7 @@ export default function CreateListing() {
             <span className="breadcrumb-sep">&gt;</span>
             <Link to="/seller/create-listing">Create Listing</Link>
             <span className="breadcrumb-sep">&gt;</span>
-            <span className="breadcrumb-current">Upload</span>
+            <span className="breadcrumb-current">{isManual ? "Upload" : "Input Details"}</span>
           </nav>
           <div className="seller-topbar-right">
             <NotificationsBell />
@@ -216,17 +322,13 @@ export default function CreateListing() {
                   {step.label}
                 </span>
               );
-              const to =
-                step.num === 2
-                  ? QUANTITY_PATH
-                  : step.num === 3
-                    ? "/seller/create-listing/price"
-                    : step.num === 4
-                      ? (isManual ? "/seller/create-listing/review" : "/seller/create-listing/scan")
-                      : step.num === 5
-                        ? "/seller/create-listing/review"
-                        : null;
-              const linkDisabled = step.num === 2 && !canContinue;
+              let to = null;
+              if (isManual) {
+                to = step.num === 2 ? QUANTITY_PATH : step.num === 3 ? "/seller/create-listing/price" : step.num === 4 ? "/seller/create-listing/review" : null;
+              } else {
+                to = step.num === 2 ? "/seller/create-listing/review" : null;
+              }
+              const linkDisabled = isManual && step.num === 2 && !canContinueUpload;
               return (
                 <div key={step.num} className="create-listing-step">
                   {to ? (
@@ -252,7 +354,7 @@ export default function CreateListing() {
           </div>
 
           <div className="create-listing-card">
-            <h2 className="create-listing-card-title">Step 1: Upload Material</h2>
+            <h2 className="create-listing-card-title">{isManual ? "Step 1: Upload Material" : "Upload image"}</h2>
             <div
               className="create-listing-upload-zone"
               onClick={() => !previewUrl && !fileName && fileInputRef.current?.click()}
@@ -306,21 +408,114 @@ export default function CreateListing() {
             </div>
           </div>
 
+          {!isManual && (
+            <>
+              <div className="create-listing-card material-details-card">
+                <div className="material-details-field">
+                  <label className="material-details-label">Material Type</label>
+                  <input
+                    type="text"
+                    className="material-details-input"
+                    placeholder="e.g., Polyethylene (PE)"
+                    aria-label="Material type"
+                    value={materialType}
+                    onChange={(e) => setMaterialType(e.target.value)}
+                  />
+                </div>
+                <div className="material-details-field">
+                  <label className="material-details-label">Quantity Available</label>
+                  <div className="material-details-quantity-row">
+                    <input
+                      type="text"
+                      className="material-details-input"
+                      placeholder="e.g., 500"
+                      aria-label="Quantity available"
+                      value={quantity}
+                      onChange={(e) => setQuantity(e.target.value)}
+                    />
+                    <div className="material-details-select-wrap material-details-unit-wrap">
+                      <select className="material-details-select material-details-unit-select" aria-label="Unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
+                        <option value="kg">kg</option>
+                        <option value="tons">tons</option>
+                      </select>
+                      <IconChevronDown />
+                    </div>
+                  </div>
+                  <p className="material-details-hint">Minimum listing requirement is 100 kg</p>
+                </div>
+              </div>
+              <div className="create-listing-card set-price-card">
+                <label className="material-details-label">Set Your Asking Price</label>
+                <div className="set-price-input-row">
+                  <span className="set-price-currency">₦</span>
+                  <input
+                    type="text"
+                    className="set-price-input"
+                    placeholder="0.00"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, "") || "")}
+                    aria-label="Asking price"
+                  />
+                  <div className="material-details-select-wrap set-price-unit-wrap">
+                    <select className="material-details-select set-price-unit-select" aria-label="Unit">
+                      <option>per ton</option>
+                    </select>
+                    <IconChevronDown />
+                  </div>
+                </div>
+                <label className="set-price-checkbox-wrap">
+                  <input type="checkbox" className="set-price-checkbox" checked={allowNegotiation} onChange={(e) => setAllowNegotiation(e.target.checked)} aria-label="Allow negotiation" />
+                  <span className="set-price-checkbox-label">Allow potential buyers to negotiate or send counter-offers</span>
+                </label>
+              </div>
+              <div className="create-listing-card ai-recognition-results-card">
+                <h3 className="ai-recognition-results-title">
+                  <IconSpark className="ai-recognition-results-icon" /> AI Scan
+                </h3>
+                {scanLoading && <div className="ai-recognition-scan-loading" aria-live="polite"><span className="ai-recognition-scan-loading-text">Scanning...</span></div>}
+                {scanError && !scanLoading && (
+                  <div className="ai-recognition-scan-error">
+                    <p className="ai-recognition-scan-error-text">{scanError}</p>
+                    {(previewUrl || (typeof sessionStorage !== "undefined" && sessionStorage.getItem("ecoloop_create_listing_upload"))) && (
+                      <button type="button" className="ai-recognition-scan-retry-btn" onClick={retryScan}>Retry scan</button>
+                    )}
+                  </div>
+                )}
+                {scanResult && !scanLoading && !scanError && (
+                  <>
+                    <div className="ai-recognition-field ai-recognition-field-highlight">
+                      <span className="ai-recognition-field-label">Material Type</span>
+                      <span className="ai-recognition-field-value">{scanResult.materialType}</span>
+                    </div>
+                    <div className="ai-recognition-field">
+                      <span className="ai-recognition-field-label">{scanResult.subtype}</span>
+                      <span className="ai-recognition-field-meta">Confidence: {scanResult.confidence}%</span>
+                    </div>
+                  </>
+                )}
+                {!scanLoading && !scanError && !scanResult && (previewUrl || fileName) && (
+                  <button type="button" className="btn btn-secondary" onClick={() => runScan(previewUrl || sessionStorage.getItem("ecoloop_create_listing_upload"))}>
+                    Run AI Scan
+                  </button>
+                )}
+                {!scanLoading && !scanError && !scanResult && !previewUrl && !fileName && (
+                  <p className="ai-recognition-scan-placeholder">Upload an image above to run AI scan.</p>
+                )}
+              </div>
+            </>
+          )}
+
           {showUploadError && (
             <div className="register-form-errors create-listing-field-errors" role="alert">
-              Please upload an image to continue.
+              {isManual ? "Please upload an image to continue." : "Please complete all fields: upload an image, material type, quantity (min 100 kg), and price."}
             </div>
           )}
           <p className="material-details-support">
             Need help with your listing? <Link to="/#contact" className="material-details-support-link">Contact EcoLoop Support</Link>
           </p>
           <div className="create-listing-actions">
-            <button
-              type="button"
-              className="btn btn-primary create-listing-dashboard-btn"
-              onClick={handleContinue}
-            >
-              Continue to Quantity <IconArrowRight />
+            <button type="button" className="btn btn-primary create-listing-dashboard-btn" onClick={handleContinue}>
+              {isManual ? "Continue to Quantity" : "Continue to Review"} <IconArrowRight />
             </button>
           </div>
         </main>

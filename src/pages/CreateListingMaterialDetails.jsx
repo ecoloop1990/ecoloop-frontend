@@ -73,6 +73,9 @@ export default function CreateListingMaterialDetails() {
   const navigate = useNavigate();
   const isManual = isManualMode();
   const steps = isManual ? STEPS_MANUAL : STEPS;
+  useEffect(() => {
+    if (!isManual) navigate("/seller/create-listing", { replace: true });
+  }, [isManual, navigate]);
   const [materialType, setMaterialType] = useState(() =>
     typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.materialType) || "" : ""
   );

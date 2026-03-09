@@ -75,11 +75,8 @@ const IconArrowUp = () => (
 );
 
 const STEPS = [
-  { num: 1, label: "Upload", completed: true },
-  { num: 2, label: "Quantity", completed: true },
-  { num: 3, label: "Price", completed: true },
-  { num: 4, label: "Scan", completed: true },
-  { num: 5, label: "Review", completed: true },
+  { num: 1, label: "Input Details", completed: true },
+  { num: 2, label: "Review", completed: true },
 ];
 
 const STEPS_MANUAL = [
@@ -115,7 +112,7 @@ export default function CreateListingReview() {
   const { fullName, initials } = getFullNameAndInitials();
   const navigate = useNavigate();
   const isManual = isManualMode();
-  const steps = isManual ? STEPS_MANUAL : STEPS;
+  const steps = isManual ? STEPS_MANUAL : STEPS; // AI Scan: 2 steps (Input Details, Review)
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState("");
   const [specialInstructions, setSpecialInstructions] = useState(() => {
@@ -180,6 +177,7 @@ export default function CreateListingReview() {
     : 165000;
   const weightKg = Math.round(quantityTons * 1000) || 5000;
   const titleFromFlow = materialType ? `${materialType.trim() || "Material"} Scrap` : "Grade A Plastic Scrap";
+  const imagePreview = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null;
 
   /** Publish listing to the marketplace only when the user clicks "Publish Listing". No auto-publish on load or navigation. */
   const handlePublish = async (e) => {
@@ -318,12 +316,12 @@ export default function CreateListingReview() {
             </p>
           )}
           <div className="review-progress-row">
-            <span className="review-step-label">{isManual ? "STEP 4 OF 4" : "STEP 5 OF 5"}: REVIEW</span>
+            <span className="review-step-label">{isManual ? "STEP 4 OF 4" : "STEP 2 OF 2"}: REVIEW</span>
             <span className="review-percent">100% Complete</span>
           </div>
           <div className="create-listing-stepper material-details-stepper review-stepper">
             {steps.map((step, i) => {
-              const isCurrent = isManual ? step.num === 4 : step.num === 5;
+              const isCurrent = isManual ? step.num === 4 : step.num === 2;
               const stepContent = (
                 <>
                   <div className={"create-listing-step-circle material-details-step-circle " + (isCurrent ? "review-step-current" : "review-step-completed")}>
@@ -334,16 +332,12 @@ export default function CreateListingReview() {
                   </span>
                 </>
               );
-              const stepHref =
-                step.num === 1
-                  ? "/seller/create-listing"
-                  : step.num === 2
-                    ? "/seller/create-listing/material-details"
-                    : step.num === 3
-                      ? "/seller/create-listing/price"
-                      : step.num === 4
-                        ? (isManual ? "/seller/create-listing/review" : "/seller/create-listing/scan")
-                        : "/seller/create-listing/review";
+              let stepHref;
+              if (isManual) {
+                stepHref = step.num === 1 ? "/seller/create-listing" : step.num === 2 ? "/seller/create-listing/material-details" : step.num === 3 ? "/seller/create-listing/price" : "/seller/create-listing/review";
+              } else {
+                stepHref = step.num === 1 ? "/seller/create-listing" : "/seller/create-listing/review";
+              }
               return (
                 <div key={step.num} className="create-listing-step">
                   <Link to={stepHref} className="create-listing-step-link" style={{ display: "flex", flexDirection: "column", alignItems: "center", textDecoration: "none", color: "inherit" }}>
