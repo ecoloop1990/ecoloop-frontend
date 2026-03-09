@@ -94,11 +94,12 @@ const IconMessage = () => (
 );
 
 function listingToCard(listing, img) {
-  const status = (listing.status || "ACTIVE").toUpperCase();
-  let displayStatus = "Active";
-  if (status === "DRAFT" || status === "PENDING") displayStatus = status === "DRAFT" ? "Draft" : "Pending";
-  else if (status === "SOLD" || status === "COMPLETED") displayStatus = status === "SOLD" ? "Completed" : "Completed";
-  else if (status === "ACTIVE" || status === "PUBLISHED") displayStatus = "Active";
+  const status = (listing.status || "").toUpperCase();
+  let displayStatus = "Listed";
+  if (status === "PUBLISHED") displayStatus = "Active";
+  else if (status === "DRAFT" || status === "PENDING") displayStatus = status === "DRAFT" ? "Draft" : "Pending";
+  else if (status === "SOLD" || status === "COMPLETED") displayStatus = "Completed";
+  else if (status === "ACTIVE") displayStatus = "Listed";
 
   const title = listing.title || listing.name || "—";
   const quantity = listing.quantity ?? listing.totalWeight ?? listing.weight;
@@ -123,7 +124,7 @@ function listingToCard(listing, img) {
     listed: listedStr,
     views,
     co2: co2Str,
-    img: listing.imageUrl || img,
+    img: listing.imageUrl || listing.image || img,
     isDraft: status === "DRAFT",
   };
 }

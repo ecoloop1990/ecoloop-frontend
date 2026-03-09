@@ -67,13 +67,6 @@ const IconDoc = () => (
 
 const CO2_KG_PER_TON = 500;
 
-const LISTINGS_FALLBACK = [
-  { id: 1, name: "PET Flakes (Clear)", sku: "PL-PET-001", category: "Plastics", quantity: "12.5", unit: "Tons", price: "420", priceUnit: "/ Ton", status: "PUBLISHED", created: "Oct 24, 2023", thumb: "https://picsum.photos/seed/pet1/80/80" },
-  { id: 2, name: "Copper Wire Scrap", sku: "MT-CU-012", category: "Metals", quantity: "8.2", unit: "Tons", price: "6,200", priceUnit: "/ Ton", status: "SOLD", created: "Oct 20, 2023", thumb: "https://picsum.photos/seed/metal1/80/80" },
-  { id: 3, name: "Mixed Paper (OCC)", sku: "PP-OCC-089", category: "Paper", quantity: "25.0", unit: "Tons", price: "180", priceUnit: "/ Ton", status: "PUBLISHED", created: "Oct 18, 2023", thumb: "https://picsum.photos/seed/paper1/80/80" },
-  { id: 4, name: "ABS Plastic Regrind", sku: "PL-ABS-044", category: "Plastics", quantity: "5.0", unit: "Tons", price: "890", priceUnit: "/ Ton", status: "DRAFT", created: "Oct 15, 2023", thumb: "https://picsum.photos/seed/abs1/80/80" },
-];
-
 function normalizeListing(row) {
   const priceNum = Number(row.price);
   const priceStr = Number.isFinite(priceNum) ? priceNum.toLocaleString() : (row.price ?? "—");
@@ -213,6 +206,8 @@ export default function ListingsManagement() {
     const token = typeof window !== "undefined" && window.localStorage && window.localStorage.getItem("ecoloop_token");
     if (!token) {
       setLoading(false);
+      setListings([]);
+      setTotalCount(0);
       return;
     }
     setLoading(true);
@@ -221,15 +216,16 @@ export default function ListingsManagement() {
       .then((res) => {
         if (cancelled) return;
         const list = res.listings && Array.isArray(res.listings) ? res.listings : [];
-        setListings(list.length ? list.map(normalizeListing) : LISTINGS_FALLBACK);
-        setTotalCount(typeof res.count === "number" ? res.count : list.length);
+        const normalized = list.map(normalizeListing);
+        setListings(normalized);
+        setTotalCount(typeof res.count === "number" ? res.count : normalized.length);
       })
       .catch((err) => {
         if (!cancelled) {
           const status = err && typeof err.status === "number" ? err.status : null;
           const raw = err instanceof Error ? err.message : "Failed to load listings";
           setError(getFriendlyMessage(status, raw, "listings"));
-          setListings(LISTINGS_FALLBACK);
+          setListings([]);
           setTotalCount(0);
         }
       })
@@ -383,8 +379,8 @@ export default function ListingsManagement() {
                     <td>{row.quantity} {row.unit}</td>
                     <td><span className="listings-price">${row.price} {row.priceUnit}</span></td>
                     <td>
-                      <span className={`listings-status listings-status-${row.status.toLowerCase()}`}>
-                        <span className="listings-status-dot" /> {row.status}
+                      <span className={`listings-status listings-status-${(row.status === "PUBLISHED" ? "active" : row.status).toLowerCase()}`}>
+                        <span className="listings-status-dot" /> {row.status === "PUBLISHED" ? "Active" : row.status}
                       </span>
                     </td>
                     <td>{row.created}</td>

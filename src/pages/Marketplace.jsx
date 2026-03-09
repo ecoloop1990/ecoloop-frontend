@@ -231,9 +231,8 @@ export default function Marketplace() {
       .then((res) => {
         if (cancelled) return;
         const status = (s) => (s || "").toUpperCase();
-        const list = (res.listings || []).filter((l) =>
-          ["ACTIVE", "PUBLISHED"].includes(status(l.status))
-        );
+        // Only published listings are treated as active/visible in the marketplace
+        const list = (res.listings || []).filter((l) => status(l.status) === "PUBLISHED");
         setApiListings(list.map((l) => apiListingToMarketplaceCard(l, imgHDPE)));
       })
       .catch(() => {
@@ -250,7 +249,7 @@ export default function Marketplace() {
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  const allListings = apiListings.length > 0 ? [...apiListings, ...LISTINGS] : LISTINGS;
+  const allListings = apiListings.length > 0 ? apiListings : LISTINGS;
   const filteredListings = allListings.filter((item) => {
     const matchCategory = activeFilterId === "all" || (item.category && item.category === activeFilterId);
     if (!matchCategory) return false;

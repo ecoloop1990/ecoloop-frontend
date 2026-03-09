@@ -372,7 +372,7 @@ export default function BuyerDashboard() {
     getMarketplaceListings()
       .then(({ listings }) => {
         if (cancelled) return;
-        const active = (listings || []).filter((l) => (l.status || "ACTIVE").toUpperCase() === "ACTIVE");
+        const active = (listings || []).filter((l) => String(l.status || "").toUpperCase() === "PUBLISHED");
         setRecommendedListingsFromApi(active.map((l) => listingToRecommendedCard(l)));
       })
       .catch(() => {

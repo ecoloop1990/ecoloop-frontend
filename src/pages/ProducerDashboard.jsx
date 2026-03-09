@@ -54,10 +54,10 @@ const IconBarChart = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
 );
 const RECENT_LISTINGS_FALLBACK = [
-  { id: 1, material: "Industrial Polyethylene (HDPE)", quantity: "1,200 kg", quantityNum: 1.2, price: "₦5,100,000", priceNum: 5100000, status: "ACTIVE" },
+  { id: 1, material: "Industrial Polyethylene (HDPE)", quantity: "1,200 kg", quantityNum: 1.2, price: "₦5,100,000", priceNum: 5100000, status: "PUBLISHED" },
   { id: 2, material: "Scrap Aluminum Mix", quantity: "500 kg", quantityNum: 0.5, price: "₦1,275,000", priceNum: 1275000, status: "PENDING" },
   { id: 3, material: "Recycled Cardboard Bales", quantity: "2.4 Tons", quantityNum: 2.4, price: "₦1,800,000", priceNum: 1800000, status: "SOLD" },
-  { id: 4, material: "Mixed Glass Cullet", quantity: "800 kg", quantityNum: 0.8, price: "₦630,000", priceNum: 630000, status: "ACTIVE" },
+  { id: 4, material: "Mixed Glass Cullet", quantity: "800 kg", quantityNum: 0.8, price: "₦630,000", priceNum: 630000, status: "PUBLISHED" },
 ];
 
 const PULSE_BARS_DEFAULT = [35, 45, 40, 55, 65, 75, 90];
@@ -100,7 +100,8 @@ function toDashboardRow(apiRow) {
 const CO2_KG_PER_TON = 500;
 
 function computeMetrics(rows) {
-  const active = rows.filter((r) => r.status === "ACTIVE" || r.status === "PUBLISHED").length;
+  // Only published listings are counted as active
+  const active = rows.filter((r) => r.status === "PUBLISHED").length;
   const pending = rows.filter((r) => r.status === "PENDING" || r.status === "DRAFT").length;
   const totalTons = rows.reduce((sum, r) => sum + (r.quantityNum ?? 0), 0);
   const totalRevenueNaira = rows.reduce((sum, r) => sum + (r.priceNum ?? 0), 0);
@@ -124,7 +125,7 @@ function filterRecentListings(list, query, statusFilter) {
     const s = statusFilter.toUpperCase();
     out = out.filter((row) => {
       const r = (row.status || "").toUpperCase();
-      if (s === "ACTIVE") return r === "ACTIVE" || r === "PUBLISHED";
+      if (s === "ACTIVE") return r === "PUBLISHED";
       if (s === "PENDING") return r === "PENDING" || r === "DRAFT";
       return r === s;
     });
