@@ -351,9 +351,9 @@ export async function createListingManual(payload) {
 }
 
 /**
- * Analyze a material image using the same AI endpoint as listing creation (scan-only, no listing created).
- * POST /api/v1/listings/ai (multipart/form-data) with image and scanOnly=true.
- * Backend may return analysis (materialType, confidence, etc.) without persisting a listing.
+ * Analyze material image (scan-only; does not create a listing).
+ * POST /api/v1/listings/ai with scanOnly=true (same path as create listing using AI Scan).
+ * Responses: 200 with analysis (materialType, confidence, etc.) | 400 Image missing | 502 AI analysis failed
  * @param {string|File|Blob} imageDataUrl - Data URL string or File/Blob
  * @returns {Promise<{ materialType: string, subtype: string, confidence: number, recycled: boolean, priceMin?: number, priceMax?: number, demandNote?: string }>}
  */
@@ -416,11 +416,13 @@ export async function analyzeListingImage(imageDataUrl) {
 }
 
 /**
- * Create a new listing using AI image analysis.
- * POST /api/v1/listings/ai (multipart/form-data)
- * Request body: image * (binary), title * (string), description (string), price * (number), currency (string), state (string), location (string), notes (string)
- * 201: AI listing created successfully | 400: Image missing | 502: AI analysis failed
- * @param {object} payload - { image: File|Blob|string (data URL), title: string, description?: string, price: number, currency?: string, state?: string, location?: string, notes?: string }
+ * Create listing using AI Scan.
+ * POST /api/v1/listings/ai (CREATE LISTING USING AI Scan)
+ * Content-Type: multipart/form-data
+ * Body: image * (binary), title * (string), description (string), price * (number), currency (string), state (string), location (string), notes (string), allowNegotiation (optional)
+ * Responses: 201 AI listing created successfully | 400 Image missing | 502 AI analysis failed (no links in response)
+ * @param {object} payload - { image: File|Blob|string (data URL), title: string, description?: string, price: number, currency?: string, state?: string, location?: string, notes?: string, allowNegotiation?: boolean }
+ * @returns {Promise<object>} Response body (listing/id optional)
  */
 export async function createListingAi(payload) {
   const base = getApiBaseUrl();
@@ -472,5 +474,6 @@ export async function createListingAi(payload) {
     throw err;
   }
 
-  return { ...data, message: LISTING_PUBLISHED };
+  // 201: backend returns no links; listing/id may be absent
+  return { ...data, message: data.message || LISTING_PUBLISHED };
 }

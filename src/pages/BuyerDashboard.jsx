@@ -593,7 +593,7 @@ export default function BuyerDashboard() {
             <span>Browse Marketplace</span>
           </Link>
           <Link to="/buyer/orders" className="buyer-quick-card">
-            <IconBox className="buyer-quick-icon buyer-quick-icon-blue" />
+            <IconOrder className="buyer-quick-icon buyer-quick-icon-blue" />
             <span>My Orders</span>
           </Link>
           <Link to="/buyer/pickup-routes" className="buyer-quick-card">
