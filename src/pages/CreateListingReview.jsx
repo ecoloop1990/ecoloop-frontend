@@ -200,6 +200,17 @@ export default function CreateListingReview() {
       const quantityForApi = isKg ? weightKg : Number(quantityTons.toFixed(1));
       const unitForApi = isKg ? "kg" : "tons";
 
+      // Debug logs to verify what we send to backend (remove after debugging)
+      // eslint-disable-next-line no-console
+      console.log("[CreateListingReview] publish payload snapshot", {
+        flow: image && image.startsWith("data:") ? "ai" : "manual",
+        materialTypeFromStorage: materialType,
+        titleFromFlow,
+        title,
+        price,
+        hasImage: Boolean(image),
+      });
+
       if (!image || !title || !Number.isFinite(price) || price <= 0) {
         setPublishError("Image, Material Type, and Price are required to publish. Please go back and complete these fields.");
         return;
