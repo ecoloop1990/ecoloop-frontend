@@ -162,8 +162,8 @@ export default function CreateListing() {
       if (result.priceMin != null && Number.isFinite(result.priceMin) && !price)
         setPrice(String(Math.round(result.priceMin)));
     } catch (err) {
-      const status = err && typeof err.status === "number" ? err.status : null;
-      setScanError(getFriendlyMessage(status, err instanceof Error ? err.message : "Scan failed", "scan"));
+      // Use backend AI Scan message directly (e.g. "Image missing", "AI analysis failed")
+      setScanError(err instanceof Error && err.message ? err.message : "AI analysis failed");
     } finally {
       setScanLoading(false);
     }
@@ -239,10 +239,18 @@ export default function CreateListing() {
 
   const [showUploadError, setShowUploadError] = useState(false);
   const canContinueUpload = Boolean(previewUrl || fileName);
+  const cleanMaterialType = materialType.trim();
   const quantityNumber = parseFloat(String(quantity).replace(/,/g, "")) || 0;
   const qtyKg = unit === "kg" ? quantityNumber : quantityNumber * 1000;
   const priceNum = parseFloat(String(price).replace(/[^0-9.]/g, "")) || 0;
-  const canContinueAi = canContinueUpload && materialType.trim().length > 0 && Number.isFinite(qtyKg) && qtyKg >= 100 && Number.isFinite(priceNum) && priceNum > 0;
+  const materialTypeLengthOk = cleanMaterialType.length >= 3 && cleanMaterialType.length <= 200;
+  const canContinueAi =
+    canContinueUpload &&
+    materialTypeLengthOk &&
+    Number.isFinite(qtyKg) &&
+    qtyKg >= 100 &&
+    Number.isFinite(priceNum) &&
+    priceNum > 0;
   const canContinue = isManual ? canContinueUpload : canContinueAi;
 
   const handleContinue = () => {
@@ -421,6 +429,13 @@ export default function CreateListing() {
                     value={materialType}
                     onChange={(e) => setMaterialType(e.target.value)}
                   />
+                  {showUploadError && (!materialTypeLengthOk) && (
+                    <span className="register-field-error" role="alert">
+                      {cleanMaterialType.length === 0
+                        ? "Title is required"
+                        : "Title must be between 3 and 200 characters"}
+                    </span>
+                  )}
                 </div>
                 <div className="material-details-field">
                   <label className="material-details-label">Quantity Available</label>

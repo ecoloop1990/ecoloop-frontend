@@ -102,12 +102,19 @@ export default function CreateListingMaterialDetails() {
     }
   }, [unit]);
 
+  const cleanMaterialType = materialType.trim();
   const quantityNumber = parseFloat(String(quantity).replace(/,/g, "")) || 0;
   const qtyKg = unit === "kg" ? quantityNumber : quantityNumber * 1000;
-  const canContinue = materialType.trim().length > 0 && Number.isFinite(qtyKg) && qtyKg >= 100;
+  const canContinue =
+    cleanMaterialType.length >= 3 &&
+    cleanMaterialType.length <= 200 &&
+    Number.isFinite(qtyKg) &&
+    qtyKg >= 100;
   const [showFieldErrors, setShowFieldErrors] = useState(false);
 
-  const materialTypeInvalid = showFieldErrors && materialType.trim().length === 0;
+  const materialTypeInvalid =
+    showFieldErrors &&
+    (cleanMaterialType.length === 0 || cleanMaterialType.length < 3 || cleanMaterialType.length > 200);
   const quantityInvalid = showFieldErrors && (!quantity.trim() || !Number.isFinite(qtyKg) || qtyKg < 100);
 
   const handleContinue = () => {
@@ -237,7 +244,9 @@ export default function CreateListingMaterialDetails() {
               />
               {materialTypeInvalid && (
                 <span id="material-type-error" className="register-field-error" role="alert">
-                  Material type is required.
+                  {cleanMaterialType.length === 0
+                    ? "Title is required"
+                    : "Title must be between 3 and 200 characters"}
                 </span>
               )}
             </div>

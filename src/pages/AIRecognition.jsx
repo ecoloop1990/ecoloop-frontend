@@ -103,8 +103,8 @@ export default function AIRecognition() {
       const result = await analyzeListingImage(imageDataUrl);
       setScanResult(result);
     } catch (err) {
-      const status = err && typeof err.status === "number" ? err.status : null;
-      setScanError(getFriendlyMessage(status, err instanceof Error ? err.message : "Scan failed", "scan"));
+      // Use backend AI Scan message directly (e.g. "Image missing", "AI analysis failed")
+      setScanError(err instanceof Error && err.message ? err.message : "AI analysis failed");
     } finally {
       setScanLoading(false);
     }

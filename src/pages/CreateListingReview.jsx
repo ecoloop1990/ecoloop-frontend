@@ -172,11 +172,13 @@ export default function CreateListingReview() {
     ? `${quantityTons.toFixed(1)} Tons`
     : `${Math.round(quantityTons * 1000)} kg`;
 
-  const priceFromStorage = typeof sessionStorage !== "undefined"
-    ? parseFloat(String(sessionStorage.getItem("ecoloop_create_listing_price") || "").replace(/[^0-9.]/g, "")) || 165000
-    : 165000;
+  const rawPriceFromStorage = typeof sessionStorage !== "undefined"
+    ? String(sessionStorage.getItem("ecoloop_create_listing_price") || "")
+    : "";
+  const priceFromStorage = parseFloat(rawPriceFromStorage.replace(/[^0-9.]/g, ""));
   const weightKg = Math.round(quantityTons * 1000) || 5000;
-  const titleFromFlow = materialType ? `${materialType.trim() || "Material"} Scrap` : "Grade A Plastic Scrap";
+  const cleanMaterialType = (materialType || "").trim();
+  const titleFromFlow = cleanMaterialType;
   const imagePreview = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null;
 
   /** Publish listing to the marketplace only when the user clicks "Publish Listing". No auto-publish on load or navigation. */
@@ -197,6 +199,11 @@ export default function CreateListingReview() {
       const isKg = rawUnit.toLowerCase().includes("kg");
       const quantityForApi = isKg ? weightKg : Number(quantityTons.toFixed(1));
       const unitForApi = isKg ? "kg" : "tons";
+
+      if (!image || !title || !Number.isFinite(price) || price <= 0) {
+        setPublishError("Image, Material Type, and Price are required to publish. Please go back and complete these fields.");
+        return;
+      }
 
       let data;
       if (image && image.startsWith("data:")) {
