@@ -372,8 +372,9 @@ export async function analyzeListingImage(imageDataUrl) {
   }
 
   form.append("scanOnly", "true");
-  form.append("title", "");
-  form.append("description", "");
+  // Use a non-empty placeholder title/description so backend validation passes for scan-only requests
+  form.append("title", "Waste material scan");
+  form.append("description", "Uploaded from scan page");
   form.append("price", "0");
   form.append("currency", "NGN");
   form.append("state", "");
