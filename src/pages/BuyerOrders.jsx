@@ -165,7 +165,7 @@ export default function BuyerOrders() {
             <IconMessage /> <span>Messages</span>
           </Link>
           <Link to="/buyer/orders" className="buyer-nav-item buyer-nav-item-active">
-            <IconOrder /> <span>Order</span>
+            <IconOrder /> <span>Orders</span>
           </Link>
           <Link to="/buyer/account" className="buyer-nav-item">
             <IconUser /> <span>Account Settings</span>

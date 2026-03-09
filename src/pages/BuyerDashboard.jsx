@@ -467,7 +467,7 @@ export default function BuyerDashboard() {
             <IconMessage /> <span>Messages</span>
           </Link>
           <Link to="/buyer/orders" className="buyer-nav-item">
-            <IconOrder /> <span>Order</span>
+            <IconOrder /> <span>Orders</span>
           </Link>
           <Link to="/buyer/account" className="buyer-nav-item">
             <IconUser /> <span>Account Settings</span>
