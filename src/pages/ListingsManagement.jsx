@@ -418,35 +418,6 @@ export default function ListingsManagement() {
             </div>
           </div>
 
-          <div className="listings-summary-cards">
-            <div className="listings-summary-card">
-              <div className="listings-summary-icon listings-summary-icon-green">
-                <IconRecycle />
-              </div>
-              <div>
-                <div className="listings-summary-label">ACTIVE INVENTORY</div>
-                <div className="listings-summary-value">45.7 <span className="listings-summary-unit">Tons</span></div>
-              </div>
-            </div>
-            <div className="listings-summary-card">
-              <div className="listings-summary-icon listings-summary-icon-blue">
-                <IconDollar />
-              </div>
-              <div>
-                <div className="listings-summary-label">TOTAL VALUE</div>
-                <div className="listings-summary-value">$18,450 <span className="listings-summary-unit">USD</span></div>
-              </div>
-            </div>
-            <div className="listings-summary-card">
-              <div className="listings-summary-icon listings-summary-icon-purple">
-                <IconDiamond />
-              </div>
-              <div>
-                <div className="listings-summary-label">PENDING OFFERS</div>
-                <div className="listings-summary-value">12 <span className="listings-summary-unit">Active</span></div>
-              </div>
-            </div>
-          </div>
         </main>
       </div>
 

@@ -83,13 +83,6 @@ function Stars({ value }) {
   );
 }
 
-const CONVERSATIONS = [
-  { id: "gt", name: "GreenTech Manufactur", last: "Industrial Polyethylene (HDPE)", time: "10:45 AM", online: true, unread: 2, selected: true },
-  { id: "mm", name: "Metro Metals Coi", last: "Scrap Aluminum Mix", time: "Yesterday", online: true, unread: 0, selected: false },
-  { id: "ep", name: "EcoPack Solutions", last: "Recycled Cardboard Bales", time: "2 days ago", online: false, unread: 0, selected: false },
-  { id: "cs", name: "CleanStream Indu", last: "PET Plastic Bottles", time: "3 days ago", online: false, unread: 0, selected: false },
-];
-
 const AVATAR_LABELS = { gt: "GT", mm: "MM", ep: "EP", cs: "CS" };
 const AVATAR_COLORS = { gt: "green", mm: "teal", ep: "blue", cs: "purple" };
 
@@ -169,10 +162,9 @@ export default function SellerMessages() {
     return () => { cancelled = true; };
   }, [isProducer]);
 
-  const conversationsRaw = producerConversations.length ? producerConversations : CONVERSATIONS;
   const conversations = useMemo(() => {
     // Normalize stored conversations into the UI shape used below.
-    const list = conversationsRaw.map((c) => {
+    const list = producerConversations.map((c) => {
       const msgs = Array.isArray(c.messages) ? c.messages : [];
       const last = msgs.length ? msgs[msgs.length - 1] : null;
       return {
@@ -193,7 +185,7 @@ export default function SellerMessages() {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return list;
     return list.filter((c) => String(c.name).toLowerCase().includes(q) || String(c.last).toLowerCase().includes(q) || String(c.listingTitle || "").toLowerCase().includes(q));
-  }, [conversationsRaw, searchQuery]);
+  }, [producerConversations, searchQuery]);
 
   const handleSelectConversation = (id) => {
     setSelectedConvId(id);
@@ -410,31 +402,6 @@ export default function SellerMessages() {
                       </div>
                     </div>
                   ))}
-                  {!selectedConv.messages && (
-                    <>
-                      <div className="messages-thread-intro">
-                        <p className="messages-thread-intro-title">Industrial Polyethylene (HDPE)</p>
-                        <p className="messages-thread-intro-meta">
-                          <IconMapPin /> Ikeja, Lagos • 3.5 km away
-                        </p>
-                        <p className="messages-thread-intro-text">
-                          Coordinate pickup time, vehicle type, and any special handling instructions directly with the buyer.
-                        </p>
-                      </div>
-                      <div className="messages-bubble-row from-me">
-                        <div className="messages-bubble messages-bubble-out">
-                          <p>Hi, thanks for your interest in our HDPE listing. Pickup slots are available this week between 9 AM and 4 PM.</p>
-                          <span className="messages-bubble-meta">09:20 AM <IconCheck /></span>
-                        </div>
-                      </div>
-                      <div className="messages-bubble-row from-them">
-                        <div className="messages-bubble messages-bubble-in">
-                          <p>Great, can we schedule pickup for Wednesday morning? We&apos;ll send a 10T flatbed truck.</p>
-                          <span className="messages-bubble-meta">09:24 AM</span>
-                        </div>
-                      </div>
-                    </>
-                  )}
                 </div>
 
                 <footer className="messages-thread-footer">

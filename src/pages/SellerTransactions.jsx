@@ -194,15 +194,7 @@ export default function SellerTransactions() {
 
   const rows = useMemo(() => {
     const list = Array.isArray(transactions) ? transactions : [];
-    const fallback = [
-      { id: "t1", buyer: { name: "GreenTech Solutions" }, listing: { title: "PET Plastic Flakes" }, quantity: 12.5, price: 4500, status: "PENDING", createdAt: "2026-01-24T10:00:00Z" },
-      { id: "t2", buyer: { name: "ReCycle Corp" }, listing: { title: "Aluminum Bale" }, quantity: 5.0, price: 8200, status: "ACCEPTED", createdAt: "2026-01-26T10:00:00Z" },
-      { id: "t3", buyer: { name: "Urban Renewals" }, listing: { title: "Mixed Glass" }, quantity: 20.0, price: 1500, status: "COMPLETED", createdAt: "2026-01-27T10:00:00Z" },
-      { id: "t4", buyer: { name: "EcoProcessors" }, listing: { title: "Cardboard Scrap" }, quantity: 15.0, price: 3100, status: "REJECTED", createdAt: "2026-01-28T10:00:00Z" },
-      { id: "t5", buyer: { name: "Global Polymers" }, listing: { title: "HDPE Flakes" }, quantity: 8.2, price: 6400, status: "PENDING", createdAt: "2026-02-02T10:00:00Z" },
-    ];
-    const base = list.length ? list : fallback;
-    return base.map((t) => {
+    return list.map((t) => {
       const buyerName = t.buyer?.name || t.buyerName || t.buyer?.fullName || "Buyer";
       const material = t.listing?.title || t.listing?.materialType || t.materialType || "Material";
       const tons = parseQuantityToTons(t.quantity ?? t.listing?.quantity ?? t.listing?.weight ?? t.weight);

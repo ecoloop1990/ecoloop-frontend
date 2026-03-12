@@ -34,12 +34,6 @@ const IconSend = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
 );
 
-const SAMPLE_CONVS = [
-  { id: 1, name: "GreenTech Manufacturing", last: "Pickup confirmed for Wednesday 10 AM", time: "10:45 AM", unread: 1 },
-  { id: 2, name: "CleanStream Industries", last: "Shared updated CO2 savings report", time: "Yesterday", unread: 0 },
-  { id: 3, name: "EcoPack Solutions", last: "Requested invoice copy for last order", time: "2 days ago", unread: 0 },
-];
-
 function formatTime(iso) {
   try {
     const d = new Date(iso);
@@ -94,7 +88,7 @@ export default function BuyerMessages() {
         listingTitle: c.listingTitle,
       };
     });
-    const base = fromStorage.length ? fromStorage : SAMPLE_CONVS;
+    const base = fromStorage;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return base;
     return base.filter((c) => String(c.name || "").toLowerCase().includes(q) || String(c.last || "").toLowerCase().includes(q));
@@ -102,21 +96,13 @@ export default function BuyerMessages() {
 
   const selectedConv = useMemo(() => {
     if (!selectedId) return null;
-    const conv = conversations.find((c) => String(c.id) === String(selectedId));
-    if (conv) return conv;
-    const fallback = SAMPLE_CONVS.find((c) => String(c.id) === String(selectedId));
-    return fallback ? { id: fallback.id, sellerName: fallback.name, listingTitle: "—", messages: [] } : null;
+    return conversations.find((c) => String(c.id) === String(selectedId)) || null;
   }, [conversations, selectedId]);
 
   const threadMessages = useMemo(() => {
     if (!selectedConv) return [];
     const msgs = Array.isArray(selectedConv.messages) ? selectedConv.messages : [];
-    if (msgs.length) return msgs;
-    // Fallback demo messages
-    return [
-      { from: "seller", body: "Hi! Thanks for reaching out. How can I help with your order?", createdAt: new Date(Date.now() - 10 * 60000).toISOString() },
-      { from: "buyer", body: "Hi, can we confirm the pickup window for tomorrow?", createdAt: new Date(Date.now() - 7 * 60000).toISOString() },
-    ];
+    return msgs;
   }, [selectedConv]);
 
   const handleSelect = (id) => {

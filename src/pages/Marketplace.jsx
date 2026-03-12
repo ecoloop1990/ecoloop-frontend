@@ -21,9 +21,6 @@ function getFullNameAndInitials() {
   return { fullName, initials };
 }
 
-// Marketplace listing images (place in public/marketplace/): aluminum.png, cardboard-bales.png, pet-bottles.png
-const IMG = (name) => `${import.meta.env.BASE_URL}marketplace/${name}`;
-
 const IconGrid = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
 );
@@ -135,73 +132,6 @@ const FILTERS = [
   { id: "paper", label: "Paper & Cardboard" },
 ];
 
-const LISTINGS = [
-  {
-    id: 1,
-    category: "plastics",
-    title: "Industrial Polyethylene (HDPE)",
-    img: imgHDPE,
-    price: "₦36,000",
-    co2: "180 kg CO₂ saved",
-    quantity: "1200 kg",
-    grade: "Virgin Grade",
-    condition: "Excellent",
-    seller: "GreenTech Manufacturing",
-    rating: 5.0,
-    location: "Industrial Zone, Lagos",
-    distance: "2.5 km",
-    listed: "2 days ago",
-  },
-  {
-    id: 2,
-    category: "metals",
-    title: "Scrap Aluminum Mix",
-    img: IMG("aluminum.png"),
-    price: "₦17,500",
-    co2: "95 kg CO₂ saved",
-    quantity: "500 kg",
-    grade: "Mixed Grade",
-    condition: "Good",
-    seller: "Metro Metals Corp",
-    rating: 4.0,
-    location: "Ikeja Industrial",
-    distance: "5.8 km",
-    listed: "5 hours ago",
-  },
-  {
-    id: 3,
-    category: "paper",
-    title: "Recycled Cardboard Bales",
-    img: IMG("cardboard-bales.png"),
-    price: "₦48,000",
-    co2: "320 kg CO₂ saved",
-    quantity: "2.4 Tons",
-    grade: "Grade A",
-    condition: "Excellent",
-    seller: "EcoPack Solutions",
-    rating: 5.0,
-    location: "Victoria Island",
-    distance: "3.2 km",
-    listed: "1 day ago",
-  },
-  {
-    id: 4,
-    category: "plastics",
-    title: "PET Plastic Bottles",
-    img: IMG("pet-bottles.png"),
-    price: "₦24,000",
-    co2: "240 kg CO₂ saved",
-    quantity: "800 kg",
-    grade: "Food Grade",
-    condition: "Very Good",
-    seller: "CleanStream Industries",
-    rating: 5.0,
-    location: "Lekki Phase 1",
-    distance: "7.1 km",
-    listed: "3 hours ago",
-  },
-];
-
 export default function Marketplace() {
   const { fullName, initials } = getFullNameAndInitials();
   const user = getAuthUser();
@@ -249,7 +179,7 @@ export default function Marketplace() {
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  const allListings = apiListings.length > 0 ? apiListings : LISTINGS;
+  const allListings = apiListings;
   const filteredListings = allListings.filter((item) => {
     const matchCategory = activeFilterId === "all" || (item.category && item.category === activeFilterId);
     if (!matchCategory) return false;

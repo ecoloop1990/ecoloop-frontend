@@ -53,13 +53,6 @@ const IconEye = () => (
 const IconBarChart = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
 );
-const RECENT_LISTINGS_FALLBACK = [
-  { id: 1, material: "Industrial Polyethylene (HDPE)", quantity: "1,200 kg", quantityNum: 1.2, price: "₦5,100,000", priceNum: 5100000, status: "PUBLISHED" },
-  { id: 2, material: "Scrap Aluminum Mix", quantity: "500 kg", quantityNum: 0.5, price: "₦1,275,000", priceNum: 1275000, status: "PENDING" },
-  { id: 3, material: "Recycled Cardboard Bales", quantity: "2.4 Tons", quantityNum: 2.4, price: "₦1,800,000", priceNum: 1800000, status: "SOLD" },
-  { id: 4, material: "Mixed Glass Cullet", quantity: "800 kg", quantityNum: 0.8, price: "₦630,000", priceNum: 630000, status: "PUBLISHED" },
-];
-
 const PULSE_BARS_DEFAULT = [35, 45, 40, 55, 65, 75, 90];
 
 /** Derive bar heights (%) from listing tonnage – each bar = one listing's share of total, up to 7 bars. */
@@ -137,8 +130,8 @@ export default function ProducerDashboard() {
   const [newMessagesCount] = useState(3);
   const [searchQuery, setSearchQuery] = useState("");
   const [metricFilter, setMetricFilter] = useState(null);
-  const [dashboardListings, setDashboardListings] = useState(RECENT_LISTINGS_FALLBACK);
-  const [metrics, setMetrics] = useState(() => computeMetrics(RECENT_LISTINGS_FALLBACK));
+  const [dashboardListings, setDashboardListings] = useState([]);
+  const [metrics, setMetrics] = useState(() => computeMetrics([]));
   const [metricsLoading, setMetricsLoading] = useState(true);
 
   useEffect(() => {
@@ -153,14 +146,14 @@ export default function ProducerDashboard() {
       .then((res) => {
         if (cancelled) return;
         const list = res.listings && Array.isArray(res.listings) ? res.listings : [];
-        const rows = list.length ? list.map(toDashboardRow) : RECENT_LISTINGS_FALLBACK;
+        const rows = list.length ? list.map(toDashboardRow) : [];
         setDashboardListings(rows);
         setMetrics(computeMetrics(rows));
       })
       .catch(() => {
         if (!cancelled) {
-          setDashboardListings(RECENT_LISTINGS_FALLBACK);
-          setMetrics(computeMetrics(RECENT_LISTINGS_FALLBACK));
+          setDashboardListings([]);
+          setMetrics(computeMetrics([]));
         }
       })
       .finally(() => { if (!cancelled) setMetricsLoading(false); });
