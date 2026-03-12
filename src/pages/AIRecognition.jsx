@@ -379,8 +379,18 @@ export default function AIRecognition() {
                     <Link to="/seller/create-listing/price" className="material-details-back-btn">
                       ← Back
                     </Link>
-                    <Link to="/seller/create-listing/material-details" className="btn btn-secondary ai-recognition-proceed-btn">
-                      Manual Input
+                    <Link
+                      to="/seller/create-listing/material-details"
+                      className="btn btn-secondary ai-recognition-proceed-btn"
+                      onClick={() => {
+                        try {
+                          sessionStorage.setItem("ecoloop_create_listing_manual", "true");
+                          sessionStorage.removeItem("ecoloop_create_listing_upload");
+                          sessionStorage.removeItem("ecoloop_create_listing_scan_result");
+                        } catch (_) {}
+                      }}
+                    >
+                      Manual Entry
                     </Link>
                     <Link to="/seller/create-listing/review" className="btn btn-primary material-details-continue-btn">
                       Proceed with AI Results

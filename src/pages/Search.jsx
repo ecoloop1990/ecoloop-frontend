@@ -58,7 +58,16 @@ export default function Search() {
     setLoading(true);
 
     Promise.all([
-      getListings().then((r) => (cancelled ? [] : (r.listings || []))).catch(() => (cancelled ? [] : [])),
+      getListings()
+        .then((r) => {
+          if (cancelled) return [];
+          const raw = Array.isArray(r.listings) ? r.listings : [];
+          return raw.filter((l) => {
+            const s = String(l.status || "").toUpperCase();
+            return s === "PUBLISHED" || s === "DRAFT" || s === "ACTIVE";
+          });
+        })
+        .catch(() => (cancelled ? [] : [])),
       getMyTransactions("seller").then((r) => (cancelled ? [] : (r.transactions || []))).catch(() => (cancelled ? [] : [])),
     ]).then(([listingsList, transactionsList]) => {
       if (cancelled) return;

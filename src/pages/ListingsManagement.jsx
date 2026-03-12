@@ -215,8 +215,12 @@ export default function ListingsManagement() {
     getListings()
       .then((res) => {
         if (cancelled) return;
-        const list = res.listings && Array.isArray(res.listings) ? res.listings : [];
-        const normalized = list.map(normalizeListing);
+        const raw = res.listings && Array.isArray(res.listings) ? res.listings : [];
+        const allowed = raw.filter((row) => {
+          const s = String(row.status || "").toUpperCase();
+          return s === "PUBLISHED" || s === "DRAFT" || s === "ACTIVE";
+        });
+        const normalized = allowed.map(normalizeListing);
         setListings(normalized);
         setTotalCount(typeof res.count === "number" ? res.count : normalized.length);
       })
@@ -377,7 +381,7 @@ export default function ListingsManagement() {
                     </td>
                     <td><span className="listings-badge">{row.category}</span></td>
                     <td>{row.quantity} {row.unit}</td>
-                    <td><span className="listings-price">${row.price} {row.priceUnit}</span></td>
+                    <td><span className="listings-price">₦{row.price} {row.priceUnit}</span></td>
                     <td>
                       <span className={`listings-status listings-status-${(row.status === "PUBLISHED" ? "active" : row.status).toLowerCase()}`}>
                         <span className="listings-status-dot" /> {row.status === "PUBLISHED" ? "Active" : row.status}
@@ -496,7 +500,7 @@ export default function ListingsManagement() {
                   </div>
                   <div className="review-listing-meta-item">
                     <span className="review-listing-meta-label">PRICING</span>
-                    <span className="review-listing-meta-value">${viewItem.price} {viewItem.priceUnit}</span>
+                    <span className="review-listing-meta-value">₦{viewItem.price} {viewItem.priceUnit}</span>
                   </div>
                   <div className="review-listing-meta-item">
                     <span className="review-listing-meta-label">STATUS</span>

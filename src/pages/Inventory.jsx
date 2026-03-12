@@ -185,7 +185,12 @@ export default function Inventory() {
     getListings()
       .then((res) => {
         if (cancelled) return;
-        setListings(res.listings || []);
+        const raw = Array.isArray(res.listings) ? res.listings : [];
+        const filtered = raw.filter((l) => {
+          const s = String(l.status || "").toUpperCase();
+          return s === "PUBLISHED" || s === "DRAFT" || s === "ACTIVE";
+        });
+        setListings(filtered);
       })
       .catch((err) => {
         if (!cancelled) {

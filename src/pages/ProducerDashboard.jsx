@@ -145,8 +145,12 @@ export default function ProducerDashboard() {
     getListings()
       .then((res) => {
         if (cancelled) return;
-        const list = res.listings && Array.isArray(res.listings) ? res.listings : [];
-        const rows = list.length ? list.map(toDashboardRow) : [];
+        const raw = res.listings && Array.isArray(res.listings) ? res.listings : [];
+        const allowed = raw.filter((row) => {
+          const s = String(row.status || "").toUpperCase();
+          return s === "PUBLISHED" || s === "DRAFT" || s === "ACTIVE";
+        });
+        const rows = allowed.length ? allowed.map(toDashboardRow) : [];
         setDashboardListings(rows);
         setMetrics(computeMetrics(rows));
       })
