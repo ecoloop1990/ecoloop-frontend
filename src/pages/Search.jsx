@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
-import NotificationsBell from "../components/NotificationsBell";
 import { getListings } from "../services/listingsApi";
 import { getMyTransactions } from "../services/transactionsApi";
 import { getConversationsForProducer } from "../utils/contactMessages";
@@ -154,7 +153,6 @@ export default function Search() {
           </nav>
           <div className="seller-topbar-right">
             <GlobalSearchBar />
-            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
               <span className="seller-topbar-user-role">Producer Account</span>

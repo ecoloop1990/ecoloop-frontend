@@ -164,8 +164,9 @@ export async function getListingsFeed(params = {}) {
 /**
  * Get a single listing by ID.
  * GET /api/v1/listings/{id}
- * 200: { listing: { id, title, description, materialType, ... } }
- * 404: Listing not found (err.message, err.status === 404)
+ * Path: id * (string UUID) – Listing ID, e.g. 123e4567-e89b-12d3-a456-426614174000
+ * 200: Listing retrieved successfully – { listing: { id, title, description, materialType, quantity, unit, price, currency, imageUrl, location, status, state, seller, createdAt, updatedAt, ... } }
+ * 404: Listing not found – { error: "Listing not found" } (err.status === 404)
  * @param {string} id - Listing ID (UUID)
  * @returns {Promise<{ listing: object }>}
  * @throws {Error} on 404 (listing not found), 4xx/5xx; err.details, err.status set when present

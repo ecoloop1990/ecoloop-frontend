@@ -24,6 +24,7 @@ export function getQuantityTonsFromStorage() {
   const unit = (sessionStorage.getItem(STORAGE_KEYS.unit) || "tons").toLowerCase();
   const num = parseFloat(String(raw).replace(/[^0-9.]/g, "")) || 0;
   if (num <= 0) return DEFAULT_QUANTITY_TONS;
+  if (unit === "pcs") return 0;
   if (unit.includes("kg")) return num / 1000;
   return num;
 }

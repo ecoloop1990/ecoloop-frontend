@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { STORAGE_KEYS } from "../utils/environmentalImpact";
 import AvatarMenu from "../components/AvatarMenu";
-import NotificationsBell from "../components/NotificationsBell";
 
 function getFullNameAndInitials() {
   const fullName = typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Producer") : "Producer";
@@ -104,18 +103,18 @@ export default function CreateListingMaterialDetails() {
 
   const cleanMaterialType = materialType.trim();
   const quantityNumber = parseFloat(String(quantity).replace(/,/g, "")) || 0;
-  const qtyKg = unit === "kg" ? quantityNumber : quantityNumber * 1000;
+  const qtyKg = unit === "kg" ? quantityNumber : unit === "tons" ? quantityNumber * 1000 : quantityNumber;
+  const quantityOk = unit === "pcs" ? (Number.isFinite(quantityNumber) && quantityNumber >= 1) : (Number.isFinite(qtyKg) && qtyKg >= 100);
   const canContinue =
     cleanMaterialType.length >= 3 &&
     cleanMaterialType.length <= 200 &&
-    Number.isFinite(qtyKg) &&
-    qtyKg >= 100;
+    quantityOk;
   const [showFieldErrors, setShowFieldErrors] = useState(false);
 
   const materialTypeInvalid =
     showFieldErrors &&
     (cleanMaterialType.length === 0 || cleanMaterialType.length < 3 || cleanMaterialType.length > 200);
-  const quantityInvalid = showFieldErrors && (!quantity.trim() || !Number.isFinite(qtyKg) || qtyKg < 100);
+  const quantityInvalid = showFieldErrors && (!quantity.trim() || (unit === "pcs" ? !Number.isFinite(quantityNumber) || quantityNumber < 1 : !Number.isFinite(qtyKg) || qtyKg < 100));
 
   const handleContinue = () => {
     if (canContinue) {
@@ -171,7 +170,6 @@ export default function CreateListingMaterialDetails() {
             <span className="breadcrumb-current">Quantity</span>
           </nav>
           <div className="seller-topbar-right">
-            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>
@@ -270,20 +268,21 @@ export default function CreateListingMaterialDetails() {
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
                   >
-                    <option value="kg">kg</option>
-                    <option value="tons">tons</option>
+                    <option value="tons">TONS</option>
+                    <option value="kg">KG</option>
+                    <option value="pcs">PCS</option>
                   </select>
                   <IconChevronDown />
                 </div>
               </div>
-              <p className="material-details-hint">Minimum listing requirement is 100kg</p>
+              <p className="material-details-hint">{unit === "pcs" ? "Minimum 1 piece." : "Minimum listing requirement is 100 kg."}</p>
               {quantityInvalid && (
                 <span id="quantity-error" className="register-field-error" role="alert">
                   {!quantity.trim()
                     ? "Quantity is required."
-                    : !Number.isFinite(qtyKg) || qtyKg < 100
-                      ? "Quantity must be at least 100 kg."
-                      : ""}
+                    : unit === "pcs"
+                      ? (!Number.isFinite(quantityNumber) || quantityNumber < 1 ? "Quantity must be at least 1 piece." : "")
+                      : (!Number.isFinite(qtyKg) || qtyKg < 100 ? "Quantity must be at least 100 kg." : "")}
                 </span>
               )}
             </div>

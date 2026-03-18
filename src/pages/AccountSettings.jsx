@@ -8,7 +8,6 @@ import { getAuthUser, updateStoredUserProfile } from "../utils/auth";
 import { PROFILE_UPDATED } from "../utils/successMessages";
 import Avatar from "../components/Avatar";
 import AvatarMenu from "../components/AvatarMenu";
-import NotificationsBell from "../components/NotificationsBell";
 import GlobalSearchBar from "../components/GlobalSearchBar";
 
 const PROFILE_STORAGE_KEY = "ecoloop_profile";
@@ -111,7 +110,7 @@ export default function AccountSettings() {
     const stored = getStoredProfile();
     setFormFullName(user?.name ?? localStorage.getItem("ecoloop_fullName") ?? "");
     setEmail(user?.email ?? stored.email ?? "");
-    setPhone(stored.phone ?? "");
+    setPhone(user?.phone ?? stored.phone ?? "");
     setBio(stored.bio ?? "");
     if (stored.language) setLanguage(stored.language);
     if (stored.timezone) setTimezone(stored.timezone);
@@ -137,10 +136,11 @@ export default function AccountSettings() {
     e.preventDefault();
     const name = formFullName.trim();
     const emailVal = email.trim();
-    updateStoredUserProfile({ name: name || undefined, email: emailVal || undefined });
+    const phoneVal = phone.trim();
+    updateStoredUserProfile({ name: name || undefined, email: emailVal || undefined, phone: phoneVal });
     if (name) localStorage.setItem("ecoloop_fullName", name);
     setStoredProfile({
-      phone: phone.trim(),
+      phone: phoneVal,
       bio: bio.trim(),
       language,
       timezone,
@@ -218,7 +218,6 @@ export default function AccountSettings() {
           </nav>
           <div className="seller-topbar-right">
             <GlobalSearchBar />
-            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
               <span className="seller-topbar-user-role">{roleLabel}</span>

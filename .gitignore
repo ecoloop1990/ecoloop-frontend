@@ -12,8 +12,13 @@ dist
 dist-ssr
 *.local
 
-# Environment (use .env.example as template)
+# Environment (never commit – contains secrets like API URL)
 .env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
 
 # Editor directories and files
 .vscode/*

@@ -5,6 +5,7 @@ import AvatarMenu from "../components/AvatarMenu";
 import { getMyTransactions } from "../services/transactionsApi";
 import { getMarketplaceListings, getListingsFeed } from "../services/listingsApi";
 import { getCo2Savings } from "../utils/environmentalImpact";
+import { getListingImageUrl } from "../utils/apiConfig";
 import { saveBuyerSearch, getBuyerPreferredTerms, scoreRecommendation } from "../utils/buyerBehavior";
 import { computeBuyerProgressLevel } from "../utils/buyerProgress";
 
@@ -244,7 +245,7 @@ function listingToRecommendedCard(listing, defaultImg = "https://picsum.photos/s
     rating: listing.rating ?? 4,
     location: listing.location || listing.state || "—",
     co2,
-    img: listing.imageUrl || listing.image || defaultImg,
+    img: getListingImageUrl(listing, defaultImg),
   };
 }
 
@@ -462,9 +463,6 @@ export default function BuyerDashboard() {
           </Link>
           <Link to="/marketplace" className="buyer-nav-item">
             <IconBag /> <span>My Marketplace</span>
-          </Link>
-          <Link to="/buyer/messages" className="buyer-nav-item">
-            <IconMessage /> <span>Messages</span>
           </Link>
           <Link to="/buyer/orders" className="buyer-nav-item">
             <IconOrder /> <span>Orders</span>

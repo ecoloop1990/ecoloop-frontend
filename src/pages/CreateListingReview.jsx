@@ -169,11 +169,15 @@ export default function CreateListingReview() {
   const materialType = getMaterialTypeFromStorage();
   const hasQuantity = hasQuantityInStorage();
   const hasMaterialType = (materialType || "").trim().length > 0;
+  const rawUnitFromStorage = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.unit) || "tons").toLowerCase() : "tons";
+  const rawQuantityFromStorage = typeof sessionStorage !== "undefined" ? parseFloat(String(sessionStorage.getItem(STORAGE_KEYS.quantity) || "").replace(/[^0-9.]/g, "")) || 0 : 0;
+  const quantityDisplay = rawUnitFromStorage === "pcs"
+    ? `${Math.round(rawQuantityFromStorage)} PCS`
+    : quantityTons >= 1
+      ? `${quantityTons.toFixed(1)} Tons`
+      : `${Math.round(quantityTons * 1000)} kg`;
   const { display: co2Display } = getCo2Savings(quantityTons);
   const recyclabilityPercent = getRecyclabilityPercent(materialType);
-  const quantityDisplay = quantityTons >= 1
-    ? `${quantityTons.toFixed(1)} Tons`
-    : `${Math.round(quantityTons * 1000)} kg`;
 
   const rawPriceFromStorage = typeof sessionStorage !== "undefined"
     ? String(sessionStorage.getItem("ecoloop_create_listing_price") || "")
@@ -182,7 +186,11 @@ export default function CreateListingReview() {
   const allowNegotiationFromStorage = typeof sessionStorage !== "undefined" && sessionStorage.getItem("ecoloop_create_listing_allow_negotiation") === "true";
   const weightKg = Math.round(quantityTons * 1000) || 5000;
   const cleanMaterialType = (materialType || "").trim();
-  const titleFromFlow = cleanMaterialType;
+  const rawTitleFromStorage = typeof sessionStorage !== "undefined"
+    ? String(sessionStorage.getItem("ecoloop_create_listing_title") || "")
+    : "";
+  const cleanTitleFromStorage = rawTitleFromStorage.trim();
+  const titleFromFlow = cleanTitleFromStorage || cleanMaterialType;
   const imagePreview = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null;
   const impactStepName = isManual ? "Quantity step" : "Input Details";
   const impactStepPath = isManual ? "/seller/create-listing/material-details" : "/seller/create-listing";
@@ -201,10 +209,10 @@ export default function CreateListingReview() {
       const currency = "NGN";
       const state = "Lagos";
       const materialTypeStr = (materialType || "PLASTIC").trim().toUpperCase();
-      const rawUnit = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.unit) || "tons") : "tons";
-      const isKg = rawUnit.toLowerCase().includes("kg");
-      const quantityForApi = isKg ? weightKg : Number(quantityTons.toFixed(1));
-      const unitForApi = isKg ? "kg" : "tons";
+      const rawUnit = (typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.unit) || "tons") : "tons").toLowerCase();
+      const rawQty = typeof sessionStorage !== "undefined" ? parseFloat(String(sessionStorage.getItem(STORAGE_KEYS.quantity) || "").replace(/[^0-9.]/g, "")) || 0 : 0;
+      const quantityForApi = rawUnit === "pcs" ? Math.round(rawQty) : rawUnit === "kg" ? weightKg : Number(quantityTons.toFixed(1));
+      const unitForApi = rawUnit === "pcs" ? "pcs" : rawUnit === "kg" ? "kg" : "tons";
 
       // Debug logs to verify what we send to backend (remove after debugging)
       // eslint-disable-next-line no-console
@@ -218,7 +226,7 @@ export default function CreateListingReview() {
       });
 
       if (!image || !title || !Number.isFinite(price) || price <= 0) {
-        setPublishError("Image, Material Type, and Price are required to publish. Please go back and complete these fields.");
+        setPublishError("Image, Title, Material Type, and Price are required to publish. Please go back and complete these fields.");
         return;
       }
 

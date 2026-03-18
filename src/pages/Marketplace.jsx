@@ -2,12 +2,10 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
-import NotificationsBell from "../components/NotificationsBell";
 import imgHDPE from "../assets/services/hdpe.png";
 import { useToast } from "../contexts/ToastContext";
-import { MESSAGE_SENT } from "../utils/successMessages";
-import { sendContactMessage } from "../utils/contactMessages";
 import { getMarketplaceListings } from "../services/listingsApi";
+import { getListingImageUrl } from "../utils/apiConfig";
 import { createTransaction } from "../services/transactionsApi";
 import { saveBuyerSearch, saveBuyerListingClick } from "../utils/buyerBehavior";
 import { getAuthUser } from "../utils/auth";
@@ -90,6 +88,7 @@ function apiListingToMarketplaceCard(listing, defaultImg) {
   const priceNum = Number(listing.price) ?? 0;
   const priceStr = priceNum >= 1000 ? `₦${(priceNum / 1000).toFixed(0)}K` : `₦${priceNum}`;
   const seller = listing.sellerName || (typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Seller") : "Seller");
+  const sellerPhone = listing.sellerPhone ?? listing.sellerPhoneNumber ?? listing.seller?.phone ?? "";
   const location = listing.location ?? listing.state ?? "—";
   const listed = listing.createdAt || listing.listedAt || listing.listed;
   const listedStr = listed ? (() => {
@@ -111,13 +110,14 @@ function apiListingToMarketplaceCard(listing, defaultImg) {
     category,
     materialType: materialType || title,
     title,
-    img: listing.imageUrl || listing.image || defaultImg,
+    img: getListingImageUrl(listing, defaultImg),
     price: priceStr,
     co2: co2Str,
     quantity: quantityStr,
     grade,
     condition,
     seller,
+    sellerPhone,
     rating: listing.rating ?? 5.0,
     location,
     distance: listing.distance ?? "—",
@@ -139,8 +139,6 @@ export default function Marketplace() {
   const isBuyer = userTypeRaw === "buyer";
   const showToast = useToast();
   const [contactModal, setContactModal] = useState(null);
-  const [contactMessage, setContactMessage] = useState("");
-  const [sending, setSending] = useState(false);
   const [orderModal, setOrderModal] = useState(null);
   const [orderQtyKg, setOrderQtyKg] = useState("");
   const [ordering, setOrdering] = useState(false);
@@ -196,12 +194,19 @@ export default function Marketplace() {
   const openContact = (item) => {
     saveBuyerListingClick({ id: item.id, title: item.title, materialType: item.materialType, category: item.category });
     setContactModal(item);
-    setContactMessage("");
   };
 
-  const closeContact = () => {
-    setContactModal(null);
-    setContactMessage("");
+  const closeContact = () => setContactModal(null);
+
+  const copySellerPhone = () => {
+    const phone = contactModal?.sellerPhone?.trim();
+    if (!phone) return;
+    try {
+      navigator.clipboard.writeText(phone);
+      showToast("Phone number copied to clipboard.");
+    } catch {
+      showToast("Could not copy. Please note the number manually.");
+    }
   };
 
   const openOrder = (item) => {
@@ -217,25 +222,6 @@ export default function Marketplace() {
   const closeOrder = () => {
     setOrderModal(null);
     setOrderQtyKg("");
-  };
-
-  const handleSendContact = () => {
-    const body = contactMessage.trim();
-    if (!body || !contactModal) return;
-    setSending(true);
-    try {
-      sendContactMessage(
-        { listingId: contactModal.id, listingTitle: contactModal.title, sellerName: contactModal.seller },
-        fullName,
-        body
-      );
-      showToast(MESSAGE_SENT);
-      closeContact();
-    } catch (e) {
-      showToast("Could not send message. Try again.");
-    } finally {
-      setSending(false);
-    }
   };
 
   const handleCreateOrder = async () => {
@@ -316,7 +302,6 @@ export default function Marketplace() {
             <span className="breadcrumb-current">Marketplace</span>
           </nav>
           <div className="seller-topbar-right">
-            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>
@@ -414,30 +399,25 @@ export default function Marketplace() {
         <div className="contact-seller-overlay" role="dialog" aria-modal="true" aria-labelledby="contact-seller-title">
           <div className="contact-seller-modal">
             <h2 id="contact-seller-title" className="contact-seller-title">
-              Message seller
+              Contact seller
             </h2>
             <p className="contact-seller-subtitle">
-              Contact <strong>{contactModal.seller}</strong> about &ldquo;{contactModal.title}&rdquo;
+              <strong>{contactModal.seller}</strong> — &ldquo;{contactModal.title}&rdquo;
             </p>
-            <textarea
-              className="contact-seller-textarea"
-              placeholder="Type your message..."
-              value={contactMessage}
-              onChange={(e) => setContactMessage(e.target.value)}
-              rows={4}
-              aria-label="Your message"
-            />
+            <div className="contact-seller-phone-wrap">
+              <span className="contact-seller-phone-label">Phone number</span>
+              <p className="contact-seller-phone-value">
+                {contactModal.sellerPhone?.trim() || "Phone number not available"}
+              </p>
+              {contactModal.sellerPhone?.trim() && (
+                <button type="button" className="btn btn-primary contact-seller-copy" onClick={copySellerPhone}>
+                  Copy number
+                </button>
+              )}
+            </div>
             <div className="contact-seller-actions">
               <button type="button" className="btn btn-secondary" onClick={closeContact}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleSendContact}
-                disabled={sending || !contactMessage.trim()}
-              >
-                {sending ? "Sending…" : "Send message"}
+                Close
               </button>
             </div>
             <button type="button" className="contact-seller-close" aria-label="Close" onClick={closeContact}>

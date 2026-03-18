@@ -12,10 +12,10 @@ const FALLBACK_NAME = "User";
  */
 export function getDisplayName() {
   if (typeof window === "undefined") return FALLBACK_NAME;
-  const fromStorage = localStorage.getItem("ecoloop_fullName");
-  if (fromStorage && fromStorage.trim()) return fromStorage.trim();
   const user = getAuthUser();
   if (user && user.name && String(user.name).trim()) return String(user.name).trim();
+  const fromStorage = localStorage.getItem("ecoloop_fullName");
+  if (fromStorage && fromStorage.trim()) return fromStorage.trim();
   return FALLBACK_NAME;
 }
 

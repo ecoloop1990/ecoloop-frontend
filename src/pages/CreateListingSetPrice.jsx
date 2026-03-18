@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
-import NotificationsBell from "../components/NotificationsBell";
 
 const ALLOW_NEGOTIATION_KEY = "ecoloop_create_listing_allow_negotiation";
 const PRICE_STORAGE_KEY = "ecoloop_create_listing_price";
@@ -184,7 +183,6 @@ export default function CreateListingSetPrice() {
             <span className="breadcrumb-current">Set Price</span>
           </nav>
           <div className="seller-topbar-right">
-            <NotificationsBell />
             <div className="set-price-help">
               <span className="set-price-help-text">Help Center</span>
               <IconInfo />

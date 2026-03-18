@@ -31,8 +31,13 @@ const IconLockOpen = () => (
     <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
   </svg>
 );
+const IconPhone = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+  </svg>
+);
 
-const initialErrors = { fullName: "", email: "", password: "", confirmPassword: "", agreeTerms: "", userType: "" };
+const initialErrors = { fullName: "", email: "", phone: "", password: "", confirmPassword: "", agreeTerms: "", userType: "" };
 
 const USER_ALREADY_EXISTS_MSG = "User already exists, please Sign in";
 
@@ -48,6 +53,10 @@ function getUserFriendlyMessage(rawMessage, field, status) {
   if (field === "name" || msg.includes("name")) {
     if (msg.includes("required")) return "Full name is required.";
     if (msg.includes("length") || msg.includes("short")) return "Please enter your full name.";
+  }
+  if (field === "phone" || msg.includes("phone")) {
+    if (msg.includes("required")) return "Phone number is required.";
+    if (msg.includes("invalid") || msg.includes("valid")) return "Please enter a valid phone number.";
   }
   if (field === "password" || msg.includes("password")) {
     if (msg.includes("match") || msg.includes("confirm")) return "Passwords do not match.";
@@ -74,6 +83,7 @@ function Register() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -86,6 +96,9 @@ function Register() {
     if (!fullName.trim()) next.fullName = "Full name is required.";
     if (!email.trim()) next.email = "Email address is required.";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Please enter a valid email address.";
+    const digitsOnly = (phone || "").replace(/\D/g, "");
+    if (!phone.trim()) next.phone = "Phone number is required.";
+    else if (digitsOnly.length < 10) next.phone = "Please enter a valid phone number (at least 10 digits).";
     if (!userType) next.userType = "Please select Buyer or Seller/Producer.";
     if (!password) next.password = "Password is required.";
     else if (password.length < 6) next.password = "Password must be at least 6 characters.";
@@ -111,13 +124,14 @@ function Register() {
       const data = await registerUser({
         name,
         email: email.trim(),
+        phone: phone.trim(),
         password,
         confirmPassword,
         role: type,
         username: username || email.trim().toLowerCase().split("@")[0],
         termsAccepted: agreeTerms,
       });
-      setAuthSession(data.token, { ...data.user, userType: type, role: type });
+      setAuthSession(data.token, { ...data.user, userType: type, role: type, phone: phone.trim() });
       showToast(REGISTER_SUCCESS);
       const path = type === "buyer" ? "/buyer/dashboard" : "/seller/dashboard";
       setTimeout(() => navigate(path), 800);
@@ -132,6 +146,7 @@ function Register() {
           const friendlyMsg = getUserFriendlyMessage(d.message || "", field, status);
           if (field === "name") next.fullName = friendlyMsg;
           else if (field === "email") next.email = friendlyMsg;
+          else if (field === "phone") next.phone = friendlyMsg;
           else if (field === "password") next.password = friendlyMsg;
           else if (field === "confirmPassword") next.confirmPassword = friendlyMsg;
           else if (field === "role") next.userType = friendlyMsg;
@@ -207,6 +222,24 @@ function Register() {
                 />
               </span>
               {errors.email && <span id="register-email-error" className="register-field-error">{errors.email}</span>}
+            </label>
+
+            <label className="register-field">
+              <span className="register-field-label">Phone Number <span className="register-required" aria-hidden="true">*</span></span>
+              <span className="register-input-wrap">
+                <span className="register-input-icon" aria-hidden="true"><IconPhone /></span>
+                <input
+                  type="tel"
+                  name="phone"
+                  placeholder="e.g. +234 800 000 0000"
+                  value={phone}
+                  onChange={(e) => { setPhone(e.target.value); setErrors((err) => ({ ...err, phone: "" })); setApiError(""); }}
+                  aria-invalid={!!errors.phone}
+                  aria-describedby={errors.phone ? "register-phone-error" : undefined}
+                  required
+                />
+              </span>
+              {errors.phone && <span id="register-phone-error" className="register-field-error">{errors.phone}</span>}
             </label>
 
             <div className="register-field">

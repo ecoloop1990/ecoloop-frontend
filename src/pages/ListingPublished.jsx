@@ -2,7 +2,6 @@ import { Link, useLocation } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { LISTING_PUBLISHED } from "../utils/successMessages";
 import AvatarMenu from "../components/AvatarMenu";
-import NotificationsBell from "../components/NotificationsBell";
 
 const IconGrid = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -112,7 +111,6 @@ export default function ListingPublished() {
               <IconSearch />
               <input type="search" placeholder="Search listing ID, buyer..." className="confirmation-search-input" aria-label="Search" />
             </div>
-            <NotificationsBell />
             <button type="button" className="seller-topbar-icon-btn" aria-label="Documents">
               <IconDoc />
             </button>

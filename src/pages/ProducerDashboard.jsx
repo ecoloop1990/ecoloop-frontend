@@ -5,7 +5,6 @@ import { getListings } from "../services/listingsApi";
 import { getProducerLevel } from "../utils/producerLevel";
 import { getDisplayName } from "../utils/userDisplay";
 import AvatarMenu from "../components/AvatarMenu";
-import NotificationsBell from "../components/NotificationsBell";
 import GlobalSearchBar from "../components/GlobalSearchBar";
 
 const IconGrid9 = () => (
@@ -127,7 +126,6 @@ function filterRecentListings(list, query, statusFilter) {
 }
 
 export default function ProducerDashboard() {
-  const [newMessagesCount] = useState(3);
   const [searchQuery, setSearchQuery] = useState("");
   const [metricFilter, setMetricFilter] = useState(null);
   const [dashboardListings, setDashboardListings] = useState([]);
@@ -188,9 +186,6 @@ export default function ProducerDashboard() {
           <Link to="/seller/transactions" className="producer-nav-item">
             <IconArrows /> <span>Transactions</span>
           </Link>
-          <Link to="/seller/messages" className="producer-nav-item">
-            <IconMessage /> <span>Messages</span>
-          </Link>
           <Link to="/seller/account" className="producer-nav-item">
             <IconGear /> <span>Account Settings</span>
           </Link>
@@ -216,7 +211,6 @@ export default function ProducerDashboard() {
           </nav>
           <div className="seller-topbar-right">
             <GlobalSearchBar />
-            <NotificationsBell showBadge messageCount={newMessagesCount} />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>

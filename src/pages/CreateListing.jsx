@@ -2,7 +2,6 @@ import { useRef, useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
-import NotificationsBell from "../components/NotificationsBell";
 import { STORAGE_KEYS } from "../utils/environmentalImpact";
 import { analyzeListingImage } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
@@ -81,6 +80,7 @@ function getFullNameAndInitials() {
 }
 
 const QUANTITY_PATH = "/seller/create-listing/material-details";
+const TITLE_STORAGE_KEY = "ecoloop_create_listing_title";
 const PRICE_STORAGE_KEY = "ecoloop_create_listing_price";
 const ALLOW_NEGOTIATION_KEY = "ecoloop_create_listing_allow_negotiation";
 const SCAN_RESULT_STORAGE_KEY = "ecoloop_create_listing_scan_result";
@@ -98,6 +98,9 @@ export default function CreateListing() {
   const isManual = isManualMode();
   const steps = isManual ? STEPS_MANUAL : STEPS_AI_SCAN;
 
+  const [title, setTitle] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(TITLE_STORAGE_KEY) || "" : ""
+  );
   const [materialType, setMaterialType] = useState(() =>
     typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.materialType) || "" : ""
   );
@@ -129,6 +132,10 @@ export default function CreateListing() {
     } catch (_) {}
   }, [previewUrl, fileName]);
 
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && title !== undefined)
+      sessionStorage.setItem(TITLE_STORAGE_KEY, title);
+  }, [title]);
   useEffect(() => {
     if (typeof sessionStorage !== "undefined" && materialType !== undefined)
       sessionStorage.setItem(STORAGE_KEYS.materialType, materialType);
@@ -239,16 +246,19 @@ export default function CreateListing() {
 
   const [showUploadError, setShowUploadError] = useState(false);
   const canContinueUpload = Boolean(previewUrl || fileName);
+  const cleanTitle = title.trim();
   const cleanMaterialType = materialType.trim();
   const quantityNumber = parseFloat(String(quantity).replace(/,/g, "")) || 0;
-  const qtyKg = unit === "kg" ? quantityNumber : quantityNumber * 1000;
+  const qtyKg = unit === "kg" ? quantityNumber : unit === "tons" ? quantityNumber * 1000 : quantityNumber;
+  const quantityOk = unit === "pcs" ? (Number.isFinite(quantityNumber) && quantityNumber >= 1) : (Number.isFinite(qtyKg) && qtyKg >= 100);
   const priceNum = parseFloat(String(price).replace(/[^0-9.]/g, "")) || 0;
+  const titleLengthOk = cleanTitle.length >= 3 && cleanTitle.length <= 200;
   const materialTypeLengthOk = cleanMaterialType.length >= 3 && cleanMaterialType.length <= 200;
   const canContinueAi =
     canContinueUpload &&
+    titleLengthOk &&
     materialTypeLengthOk &&
-    Number.isFinite(qtyKg) &&
-    qtyKg >= 100 &&
+    quantityOk &&
     Number.isFinite(priceNum) &&
     priceNum > 0;
   const canContinue = isManual ? canContinueUpload : canContinueAi;
@@ -316,7 +326,6 @@ export default function CreateListing() {
             <span className="breadcrumb-current">{isManual ? "Upload" : "Input Details"}</span>
           </nav>
           <div className="seller-topbar-right">
-            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>
@@ -431,20 +440,38 @@ export default function CreateListing() {
             <>
               <div className="create-listing-card material-details-card">
                 <div className="material-details-field">
-                  <label className="material-details-label">Material Type</label>
+                  <label className="material-details-label">Title</label>
                   <input
                     type="text"
                     className="material-details-input"
-                    placeholder="e.g., Polyethylene (PE)"
-                    aria-label="Material type"
-                    value={materialType}
-                    onChange={(e) => setMaterialType(e.target.value)}
+                    placeholder="e.g., HDPE Plastic Pellets"
+                    aria-label="Listing title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
                   />
-                  {showUploadError && (!materialTypeLengthOk) && (
+                  {showUploadError && !titleLengthOk && (
                     <span className="register-field-error" role="alert">
-                      {cleanMaterialType.length === 0
+                      {cleanTitle.length === 0
                         ? "Title is required"
                         : "Title must be between 3 and 200 characters"}
+                    </span>
+                  )}
+                </div>
+                <div className="material-details-field">
+                  <label className="material-details-label">Material Type</label>
+                  <div
+                    className="material-details-input material-details-input-readonly"
+                    aria-label="Material type (from AI scan)"
+                  >
+                    {scanResult?.materialType ?? materialType ? (
+                      <span className="material-details-readonly-value">{scanResult?.materialType || materialType}</span>
+                    ) : (
+                      <span className="material-details-readonly-placeholder">Material type will appear here after you run AI Scan</span>
+                    )}
+                  </div>
+                  {showUploadError && (!materialTypeLengthOk) && (
+                    <span className="register-field-error" role="alert">
+                      Upload an image and run AI Scan to detect material type.
                     </span>
                   )}
                 </div>
@@ -461,13 +488,14 @@ export default function CreateListing() {
                     />
                     <div className="material-details-select-wrap material-details-unit-wrap">
                       <select className="material-details-select material-details-unit-select" aria-label="Unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
-                        <option value="kg">kg</option>
-                        <option value="tons">tons</option>
+                        <option value="tons">TONS</option>
+                        <option value="kg">KG</option>
+                        <option value="pcs">PCS</option>
                       </select>
                       <IconChevronDown />
                     </div>
                   </div>
-                  <p className="material-details-hint">Minimum listing requirement is 100 kg</p>
+                  <p className="material-details-hint">{unit === "pcs" ? "Minimum 1 piece." : "Minimum listing requirement is 100 kg."}</p>
                 </div>
               </div>
               <div className="create-listing-card set-price-card">
@@ -533,7 +561,9 @@ export default function CreateListing() {
 
           {showUploadError && (
             <div className="register-form-errors create-listing-field-errors" role="alert">
-              {isManual ? "Please upload an image to continue." : "Please complete all fields: upload an image, material type, quantity (min 100 kg), and price."}
+              {isManual
+                ? "Please upload an image to continue."
+                : "Please complete all fields: upload an image, title, material type, quantity (min 100 kg or 1 piece), and price."}
             </div>
           )}
           <p className="material-details-support">

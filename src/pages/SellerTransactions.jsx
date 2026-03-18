@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
-import NotificationsBell from "../components/NotificationsBell";
 import GlobalSearchBar from "../components/GlobalSearchBar";
 import { useToast } from "../contexts/ToastContext";
 import { getFriendlyMessage } from "../utils/errorMessages";
@@ -377,7 +376,6 @@ export default function SellerTransactions() {
           </nav>
           <div className="seller-topbar-right">
             <GlobalSearchBar />
-            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
               <span className="seller-topbar-user-role">Producer Account</span>

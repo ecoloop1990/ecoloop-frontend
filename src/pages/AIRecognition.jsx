@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
-import NotificationsBell from "../components/NotificationsBell";
 import GlobalSearchBar from "../components/GlobalSearchBar";
 import placeholderBottle from "../assets/inventory/hdpe-plastic.png";
 import { analyzeListingImage } from "../services/listingsApi";
@@ -204,7 +203,6 @@ export default function AIRecognition() {
           </nav>
           <div className="seller-topbar-right">
             <GlobalSearchBar />
-            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>

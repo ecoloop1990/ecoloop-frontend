@@ -3,8 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { getListings } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
+import { getListingImageUrl } from "../utils/apiConfig";
 import AvatarMenu from "../components/AvatarMenu";
-import NotificationsBell from "../components/NotificationsBell";
 import GlobalSearchBar from "../components/GlobalSearchBar";
 import { STORAGE_KEYS } from "../utils/environmentalImpact";
 
@@ -124,7 +124,7 @@ function listingToCard(listing, img) {
     listed: listedStr,
     views,
     co2: co2Str,
-    img: listing.imageUrl || listing.image || img,
+    img: getListingImageUrl(listing, img),
     isDraft: status === "DRAFT",
   };
 }
@@ -275,7 +275,6 @@ export default function Inventory() {
           </nav>
           <div className="seller-topbar-right">
             <GlobalSearchBar />
-            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>

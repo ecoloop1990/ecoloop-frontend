@@ -16,15 +16,27 @@ function normalizeUserType(user) {
   return raw === "buyer" ? "buyer" : "seller";
 }
 
+function normalizeDisplayName(user) {
+  const candidate =
+    user?.name ??
+    user?.fullName ??
+    user?.full_name ??
+    user?.username ??
+    "";
+  const s = String(candidate || "").trim();
+  return s || "";
+}
+
 /** Store auth after successful register or login (backend API). Ensures user has userType for role-based redirects. */
 export function setAuthSession(token, user) {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
   if (user) {
     const userType = normalizeUserType(user);
-    const normalized = { ...user, userType, role: userType };
+    const displayName = normalizeDisplayName(user);
+    const normalized = { ...user, name: displayName || user?.name, userType, role: userType };
     localStorage.setItem(USER_KEY, JSON.stringify(normalized));
-    if (normalized.name) localStorage.setItem("ecoloop_fullName", normalized.name);
+    if (displayName) localStorage.setItem("ecoloop_fullName", displayName);
   } else {
     localStorage.removeItem(USER_KEY);
   }
@@ -55,9 +67,9 @@ export function getAuthUser() {
 }
 
 /**
- * Update stored user profile (name, email). Merges into existing ecoloop_user and updates ecoloop_fullName.
+ * Update stored user profile (name, email, phone). Merges into existing ecoloop_user and updates ecoloop_fullName.
  * Use after user edits profile in Account Settings (client-side only; no API call).
- * @param {{ name?: string, email?: string }} updates
+ * @param {{ name?: string, email?: string, phone?: string }} updates
  */
 export function updateStoredUserProfile(updates) {
   if (typeof localStorage === "undefined") return;
@@ -69,6 +81,7 @@ export function updateStoredUserProfile(updates) {
     if (next.name) localStorage.setItem("ecoloop_fullName", next.name);
   }
   if (updates.email !== undefined) next.email = String(updates.email).trim() || next.email;
+  if (updates.phone !== undefined) next.phone = String(updates.phone).trim();
   localStorage.setItem(USER_KEY, JSON.stringify(next));
 }
 

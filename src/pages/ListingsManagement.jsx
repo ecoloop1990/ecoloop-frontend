@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
-import { getListings } from "../services/listingsApi";
+import { getListings, updateListingStatus } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
+import { getListingImageUrl } from "../utils/apiConfig";
+import { getFullNameAndInitials } from "../utils/userDisplay";
 import AvatarMenu from "../components/AvatarMenu";
-import NotificationsBell from "../components/NotificationsBell";
 import GlobalSearchBar from "../components/GlobalSearchBar";
 
 const IconGrid9 = () => (
@@ -86,8 +87,23 @@ function normalizeListing(row) {
     priceUnit,
     status: (row.status ?? "ACTIVE").toUpperCase(),
     created,
-    thumb: row.imageUrl ?? row.image ?? row.thumb ?? "https://picsum.photos/seed/listing/80/80",
+    thumb: getListingImageUrl(row, "https://picsum.photos/seed/listing/80/80"),
   };
+}
+
+const STATUS_OPTIONS = [
+  { value: "ACTIVE", label: "Active" },
+  { value: "COMPLETED", label: "Completed" },
+  { value: "PENDING", label: "Pending" },
+  { value: "CANCELLED", label: "Cancelled" },
+];
+
+function statusForDropdown(apiStatus) {
+  const s = String(apiStatus || "").toUpperCase();
+  if (s === "PUBLISHED") return "ACTIVE";
+  if (s === "DRAFT") return "PENDING";
+  if (["ACTIVE", "COMPLETED", "PENDING", "CANCELLED"].includes(s)) return s;
+  return "ACTIVE";
 }
 
 const CATEGORY_OPTIONS = [
@@ -133,6 +149,7 @@ function filterListings(list, query, categoryFilter) {
 export default function ListingsManagement() {
   const location = useLocation();
   const highlightId = location.state?.highlightListingId;
+  const { fullName } = getFullNameAndInitials();
   const [listings, setListings] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -142,9 +159,24 @@ export default function ListingsManagement() {
   const [viewItem, setViewItem] = useState(null);
   const [viewIsEditMode, setViewIsEditMode] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [statusUpdatingId, setStatusUpdatingId] = useState(null);
   const filteredListings = filterListings(listings, searchQuery, categoryFilter);
   const highlightedRowRef = useRef(null);
   const navigate = useNavigate();
+
+  const handleStatusChange = (row, newStatus) => {
+    const id = row.id;
+    if (!id || !newStatus) return;
+    setStatusUpdatingId(id);
+    updateListingStatus(id, newStatus)
+      .then((res) => {
+        const updated = res.listing ? normalizeListing(res.listing) : { ...row, status: newStatus };
+        setListings((prev) => prev.map((r) => (String(r.id) === String(id) ? updated : r)));
+        if (viewItem && String(viewItem.id) === String(id)) setViewItem(updated);
+      })
+      .catch(() => {})
+      .finally(() => setStatusUpdatingId(null));
+  };
 
   const handleView = (row) => {
     setViewItem(row);
@@ -216,11 +248,7 @@ export default function ListingsManagement() {
       .then((res) => {
         if (cancelled) return;
         const raw = res.listings && Array.isArray(res.listings) ? res.listings : [];
-        const allowed = raw.filter((row) => {
-          const s = String(row.status || "").toUpperCase();
-          return s === "PUBLISHED" || s === "DRAFT" || s === "ACTIVE";
-        });
-        const normalized = allowed.map(normalizeListing);
+        const normalized = raw.map(normalizeListing);
         setListings(normalized);
         setTotalCount(typeof res.count === "number" ? res.count : normalized.length);
       })
@@ -276,10 +304,8 @@ export default function ListingsManagement() {
           </nav>
           <div className="seller-topbar-right">
             <GlobalSearchBar />
-            <NotificationsBell />
-            <div className="seller-topbar-company">
-              <span className="seller-topbar-company-name">Industrial Recycle Co.</span>
-              <span className="seller-topbar-badge">Premium Partner</span>
+            <div className="seller-topbar-user">
+              <span className="seller-topbar-user-name">{fullName}</span>
             </div>
             <AvatarMenu accountPath="/seller/account" variant="seller-topbar" />
           </div>
@@ -383,9 +409,17 @@ export default function ListingsManagement() {
                     <td>{row.quantity} {row.unit}</td>
                     <td><span className="listings-price">₦{row.price} {row.priceUnit}</span></td>
                     <td>
-                      <span className={`listings-status listings-status-${(row.status === "PUBLISHED" ? "active" : row.status).toLowerCase()}`}>
-                        <span className="listings-status-dot" /> {row.status === "PUBLISHED" ? "Active" : row.status}
-                      </span>
+                      <select
+                        className={`listings-status-select listings-status listings-status-${(statusForDropdown(row.status) === "ACTIVE" ? "active" : statusForDropdown(row.status)).toLowerCase()}`}
+                        value={statusForDropdown(row.status)}
+                        onChange={(e) => handleStatusChange(row, e.target.value)}
+                        disabled={statusUpdatingId === row.id}
+                        aria-label="Listing status"
+                      >
+                        {STATUS_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>{opt.label}</option>
+                        ))}
+                      </select>
                     </td>
                     <td>{row.created}</td>
                     <td>

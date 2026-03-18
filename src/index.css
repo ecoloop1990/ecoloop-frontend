@@ -3306,6 +3306,38 @@ button {
   background-color: #6b7280;
 }
 
+.listings-status-select {
+  min-width: 7rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  appearance: auto;
+}
+.listings-status-select:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.listings-status-select.listings-status-active {
+  color: var(--green-primary, #22c55e);
+  border-color: rgba(34, 197, 94, 0.4);
+}
+.listings-status-select.listings-status-completed {
+  color: #2563eb;
+  border-color: rgba(37, 99, 235, 0.4);
+}
+.listings-status-select.listings-status-pending {
+  color: #d97706;
+  border-color: rgba(217, 119, 6, 0.4);
+}
+.listings-status-select.listings-status-cancelled {
+  color: #6b7280;
+  border-color: #e5e7eb;
+}
+
 .listings-actions {
   display: flex;
   align-items: center;
@@ -5650,6 +5682,21 @@ button.producer-metric-card:hover {
   outline-color: #b91c1c;
 }
 
+.material-details-input-readonly {
+  display: block;
+  min-height: 2.75rem;
+  background: #f9fafb;
+  color: #1f2937;
+  cursor: default;
+}
+.material-details-readonly-value {
+  font-weight: 500;
+}
+.material-details-readonly-placeholder {
+  color: #9ca3af;
+  font-style: italic;
+}
+
 .material-details-hint {
   margin: 0.35rem 0 0;
   font-size: 0.8rem;
@@ -7158,6 +7205,32 @@ button.producer-metric-card:hover {
 }
 .contact-seller-subtitle strong {
   color: #374151;
+}
+.contact-seller-phone-wrap {
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+  background: #f9fafb;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+.contact-seller-phone-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.35rem;
+}
+.contact-seller-phone-value {
+  margin: 0 0 0.75rem 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1f2937;
+  word-break: break-all;
+}
+.contact-seller-copy {
+  margin-top: 0.25rem;
 }
 .contact-seller-textarea {
   width: 100%;

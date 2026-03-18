@@ -6,7 +6,6 @@ import { getListings } from "../services/listingsApi";
 import { getProducerLevelFromListings } from "../utils/producerLevel";
 import { addMessageToConversation, createConversation, getConversationsForProducer, getUnreadCount, markConversationAsRead } from "../utils/contactMessages";
 import { useToast } from "../contexts/ToastContext";
-import NotificationsBell from "../components/NotificationsBell";
 import GlobalSearchBar from "../components/GlobalSearchBar";
 
 const IconGrid = () => (
@@ -298,7 +297,6 @@ export default function SellerMessages() {
           </nav>
           <div className="seller-topbar-right">
             <GlobalSearchBar />
-            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
             </div>

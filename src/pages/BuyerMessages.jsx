@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
-import NotificationsBell from "../components/NotificationsBell";
 import { useToast } from "../contexts/ToastContext";
 import { createConversation, addMessageToConversation, getConversationsForBuyer, getUnreadCount, markConversationAsRead } from "../utils/contactMessages";
 
@@ -181,7 +180,6 @@ export default function BuyerMessages() {
             <span className="breadcrumb-current">Messages</span>
           </nav>
           <div className="seller-topbar-right">
-            <NotificationsBell />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">
                 {typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Buyer") : "Buyer"}
