@@ -6,9 +6,9 @@ function FooterSection() {
     <footer className="footer">
       <div className="footer-main">
         <div className="footer-brand">
-          <span className="footer-logo">
+          <Link to="/" className="footer-logo" aria-label="EcoLoop Home">
             <img src={ecoLoopLogo} alt="EcoLoop" />
-          </span>
+          </Link>
           <p className="footer-desc">
             Connecting African factories with verified buyers to turn industrial waste into revenue and a cleaner planet.
           </p>
