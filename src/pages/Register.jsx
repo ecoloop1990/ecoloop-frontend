@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { registerUser } from "../services/authApi";
@@ -86,6 +86,7 @@ function getUserFriendlyMessage(rawMessage, field, status) {
 function Register() {
   const navigate = useNavigate();
   const showToast = useToast();
+  const emailInputRef = useRef(null);
   const [userType, setUserType] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -102,8 +103,9 @@ function Register() {
   const validate = () => {
     const next = { ...initialErrors };
     if (!fullName.trim()) next.fullName = "Full name is required.";
-    if (!email.trim()) next.email = "Email address is required.";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Please enter a valid email address.";
+    const emailValue = String(emailInputRef.current?.value ?? email ?? "").trim();
+    if (!emailValue) next.email = "Email address is required.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) next.email = "Please enter a valid email address.";
     if (!phone.trim()) next.phone = "Phone number is required.";
     else {
       const trimmed = phone.trim();
@@ -134,14 +136,16 @@ function Register() {
       const name = fullName.trim();
       const type = (userType || "").toString().toLowerCase() === "buyer" ? "buyer" : "seller";
       const username = name.toLowerCase().replace(/\s+/g, "");
+      const emailValue = String(emailInputRef.current?.value ?? email ?? "").trim();
+      if (emailValue && emailValue !== email) setEmail(emailValue);
       const data = await registerUser({
         name,
-        email: email.trim(),
+        email: emailValue,
         phone: phone.trim(),
         password,
         confirmPassword,
         role: type,
-        username: username || email.trim().toLowerCase().split("@")[0],
+        username: username || emailValue.toLowerCase().split("@")[0],
         termsAccepted: agreeTerms,
       });
       setAuthSession(data.token, { ...data.user, userType: type, role: type, phone: phone.trim() });
@@ -233,11 +237,13 @@ function Register() {
               <span className="register-input-wrap">
                 <span className="register-input-icon" aria-hidden="true"><IconEnvelope /></span>
                 <input
+                  ref={emailInputRef}
                   type="email"
                   name="email"
                   placeholder="john@example.com"
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); setErrors((err) => ({ ...err, email: "" })); }}
+                  onBlur={(e) => { setEmail(e.target.value); }}
                   aria-invalid={!!errors.email}
                   aria-describedby={errors.email ? "register-email-error" : undefined}
                 />
