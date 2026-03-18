@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
-import { getListings } from "../services/listingsApi";
+import { getListings, updateListingStatus } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
 import { getListingImageUrl } from "../utils/apiConfig";
 import AvatarMenu from "../components/AvatarMenu";
@@ -13,6 +13,25 @@ const NOTES_STORAGE_KEY = "ecoloop_create_listing_notes";
 const ALLOW_NEGOTIATION_KEY = "ecoloop_create_listing_allow_negotiation";
 const CO2_KG_PER_TON = 500;
 
+const INVENTORY_STATUS_OPTIONS = [
+  { value: "ACTIVE", label: "ACTIVE" },
+  { value: "PENDING", label: "PENDING" },
+  { value: "COMPLETED", label: "COMPLETED" },
+  { value: "CANCELLED", label: "CANCELLED" },
+];
+
+function statusKeyFromApi(apiStatus) {
+  const s = String(apiStatus || "").toUpperCase();
+  if (s === "PUBLISHED") return "ACTIVE";
+  if (s === "DRAFT") return "PENDING";
+  if (["ACTIVE", "COMPLETED", "PENDING", "CANCELLED"].includes(s)) return s;
+  return "ACTIVE";
+}
+
+const UPLOAD_STORAGE_KEY = "ecoloop_create_listing_upload";
+const PRICE_STORAGE_KEY = "ecoloop_create_listing_price";
+const TITLE_STORAGE_KEY = "ecoloop_create_listing_title";
+
 /** Restore draft data to sessionStorage so the Review page shows the draft when we navigate there. */
 function restoreDraftToSessionStorage(draft) {
   if (typeof sessionStorage === "undefined") return;
@@ -21,6 +40,17 @@ function restoreDraftToSessionStorage(draft) {
   sessionStorage.setItem(STORAGE_KEYS.materialType, draft.materialType ?? "PLASTIC");
   sessionStorage.setItem(ALLOW_NEGOTIATION_KEY, draft.allowNegotiation ? "true" : "false");
   sessionStorage.setItem(NOTES_STORAGE_KEY, draft.description ?? "");
+  if (draft.imageDataUrl && typeof draft.imageDataUrl === "string") {
+    sessionStorage.setItem(UPLOAD_STORAGE_KEY, draft.imageDataUrl);
+  } else {
+    sessionStorage.removeItem(UPLOAD_STORAGE_KEY);
+  }
+  if (draft.price != null && Number.isFinite(draft.price)) {
+    sessionStorage.setItem(PRICE_STORAGE_KEY, String(draft.price));
+  }
+  if (draft.title && typeof draft.title === "string") {
+    sessionStorage.setItem(TITLE_STORAGE_KEY, draft.title.trim());
+  }
 }
 
 function getSavedDrafts() {
@@ -94,12 +124,7 @@ const IconMessage = () => (
 );
 
 function listingToCard(listing, img) {
-  const status = (listing.status || "").toUpperCase();
-  let displayStatus = "Listed";
-  if (status === "PUBLISHED") displayStatus = "Active";
-  else if (status === "DRAFT" || status === "PENDING") displayStatus = status === "DRAFT" ? "Draft" : "Pending";
-  else if (status === "SOLD" || status === "COMPLETED") displayStatus = "Completed";
-  else if (status === "ACTIVE") displayStatus = "Listed";
+  const statusKey = statusKeyFromApi(listing.status);
 
   const title = listing.title || listing.name || "—";
   const quantity = listing.quantity ?? listing.totalWeight ?? listing.weight;
@@ -117,7 +142,7 @@ function listingToCard(listing, img) {
   return {
     id: listing.id,
     name: title,
-    status: displayStatus,
+    statusKey,
     weight: weightStr,
     price: priceStr,
     location,
@@ -125,7 +150,7 @@ function listingToCard(listing, img) {
     views,
     co2: co2Str,
     img: getListingImageUrl(listing, img),
-    isDraft: status === "DRAFT",
+    isDraft: false,
   };
 }
 
@@ -139,7 +164,7 @@ function draftToCard(draft, img) {
   return {
     id: draft.id,
     name: draft.title || "Draft listing",
-    status: "Draft",
+    statusKey: null,
     weight: draft.quantityDisplay || "—",
     price: priceStr,
     location: "—",
@@ -161,6 +186,25 @@ export default function Inventory() {
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
+  const [statusUpdatingId, setStatusUpdatingId] = useState(null);
+
+  const handleInventoryStatusChange = (listingId, newStatus) => {
+    if (!listingId || !newStatus) return;
+    setStatusUpdatingId(listingId);
+    updateListingStatus(listingId, newStatus)
+      .then((res) => {
+        const updated = res.listing;
+        setListings((prev) =>
+          prev.map((l) =>
+            String(l.id) === String(listingId)
+              ? { ...l, ...(updated && typeof updated === "object" ? updated : {}), status: newStatus }
+              : l
+          )
+        );
+      })
+      .catch(() => {})
+      .finally(() => setStatusUpdatingId(null));
+  };
 
   const handleEditDraft = (draftId) => {
     const rawDraft = drafts.find((d) => d.id === draftId);
@@ -186,11 +230,7 @@ export default function Inventory() {
       .then((res) => {
         if (cancelled) return;
         const raw = Array.isArray(res.listings) ? res.listings : [];
-        const filtered = raw.filter((l) => {
-          const s = String(l.status || "").toUpperCase();
-          return s === "PUBLISHED" || s === "DRAFT" || s === "ACTIVE";
-        });
-        setListings(filtered);
+        setListings(raw);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -218,9 +258,9 @@ export default function Inventory() {
   const filteredByTab = allItems.filter((item) => {
     if (activeTab === "all") return true;
     if (activeTab === "drafts") return item.isDraft;
-    if (activeTab === "active") return item.status === "Active";
-    if (activeTab === "pending") return item.status === "Pending";
-    if (activeTab === "completed") return item.status === "Completed";
+    if (activeTab === "active") return !item.isDraft && item.statusKey === "ACTIVE";
+    if (activeTab === "pending") return !item.isDraft && item.statusKey === "PENDING";
+    if (activeTab === "completed") return !item.isDraft && item.statusKey === "COMPLETED";
     return true;
   });
 
@@ -232,10 +272,10 @@ export default function Inventory() {
 
   const tabCounts = {
     all: allItems.length,
-    active: allItems.filter((i) => i.status === "Active").length,
+    active: allItems.filter((i) => !i.isDraft && i.statusKey === "ACTIVE").length,
     drafts: allItems.filter((i) => i.isDraft).length,
-    pending: allItems.filter((i) => i.status === "Pending").length,
-    completed: allItems.filter((i) => i.status === "Completed").length,
+    pending: allItems.filter((i) => !i.isDraft && i.statusKey === "PENDING").length,
+    completed: allItems.filter((i) => !i.isDraft && i.statusKey === "COMPLETED").length,
   };
 
   return (
@@ -369,7 +409,22 @@ export default function Inventory() {
                   <article key={item.id} className="inventory-card">
                     <div className="inventory-card-image-wrap">
                       <img src={item.img} alt={item.name} className="inventory-card-image" />
-                      <span className={`inventory-card-status inventory-card-status-${item.status.toLowerCase()}`}>{item.status}</span>
+                      {item.isDraft ? (
+                        <span className="inventory-card-status inventory-card-status-draft">Draft</span>
+                      ) : (
+                        <select
+                          className={`inventory-card-status-select inventory-card-status inventory-card-status-key-${(item.statusKey || "ACTIVE").toLowerCase()}`}
+                          value={item.statusKey || "ACTIVE"}
+                          onChange={(e) => handleInventoryStatusChange(item.id, e.target.value)}
+                          disabled={statusUpdatingId === item.id}
+                          aria-label="Listing status"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {INVENTORY_STATUS_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                     <div className="inventory-card-body">
                       <div className="inventory-card-header">

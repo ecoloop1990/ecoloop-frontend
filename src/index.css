@@ -3913,6 +3913,57 @@ button.producer-metric-card:hover {
   color: #374151;
 }
 
+.producer-table-material {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.producer-table-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.producer-table-material-name {
+  font-weight: 500;
+}
+
+.producer-table-status-select {
+  min-width: 7.5rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
+}
+.producer-table-status-select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.producer-table-status-select.producer-table-status-key-active {
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #15803d;
+}
+.producer-table-status-select.producer-table-status-key-pending {
+  border-color: rgba(217, 119, 6, 0.45);
+  color: #b45309;
+}
+.producer-table-status-select.producer-table-status-key-completed {
+  border-color: rgba(37, 99, 235, 0.45);
+  color: #1d4ed8;
+}
+.producer-table-status-select.producer-table-status-key-cancelled {
+  border-color: #e5e7eb;
+  color: #6b7280;
+}
+
 .producer-table tbody tr:last-child td {
   border-bottom: none;
 }
@@ -4356,6 +4407,45 @@ button.producer-metric-card:hover {
 .inventory-card-status-draft {
   background-color: #c2410c;
   color: var(--white);
+}
+
+.inventory-card-status-select {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  min-width: 7.25rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.25rem 0.4rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.95);
+  color: #1f2937;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.inventory-card-status-select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.inventory-card-status-select.inventory-card-status-key-active {
+  border-color: rgba(34, 197, 94, 0.5);
+  color: #15803d;
+}
+.inventory-card-status-select.inventory-card-status-key-pending {
+  border-color: rgba(217, 119, 6, 0.5);
+  color: #b45309;
+}
+.inventory-card-status-select.inventory-card-status-key-completed {
+  border-color: rgba(37, 99, 235, 0.5);
+  color: #1d4ed8;
+}
+.inventory-card-status-select.inventory-card-status-key-cancelled {
+  border-color: #d1d5db;
+  color: #6b7280;
 }
 
 .inventory-card-body {

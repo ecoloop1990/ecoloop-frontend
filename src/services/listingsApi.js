@@ -46,7 +46,34 @@ function dataUrlToBlob(dataUrl) {
 /**
  * Fetch current user's listings (my-listings).
  * GET /api/v1/listings/my-listings
- * 200: { listings: Array, count: number }
+ * 200 Listings retrieved successfully: {
+ *   listings: Array<{
+ *     id: string (uuid),
+ *     title: string,
+ *     description: string,
+ *     materialType: string,
+ *     quantity: number,
+ *     unit: string,
+ *     price: number,
+ *     currency: string,
+ *     imageUrl: string,
+ *     latitude: number,
+ *     longitude: number,
+ *     location: string,
+ *     status: string,
+ *     notes: string,
+ *     co2Saved: number,
+ *     recyclability: number,
+ *     detectedItems: string[],
+ *     totalWeight: number,
+ *     carbonFootprint: number,
+ *     state: string,
+ *     seller: { id, name, email, phoneNumber, username },
+ *     createdAt: string (ISO),
+ *     updatedAt: string (ISO)
+ *   }>,
+ *   count: number
+ * }
  * 401: { error: string, details?: [{ field, message }] }
  * @returns {Promise<{ listings: Array<object>, count: number }>}
  * @throws {Error} on 401 (unauthorized), 4xx/5xx; err.details set when present

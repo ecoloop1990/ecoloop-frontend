@@ -8,8 +8,8 @@ import { getApiBaseUrl } from "../utils/apiConfig";
 
 /**
  * Register a new user via backend.
- * Request body matches backend: name, email, password, confirmPassword, role, username, termsAccepted.
- * @param {{ name: string, email: string, phone?: string, password: string, confirmPassword: string, role: 'buyer'|'seller', username: string, termsAccepted: boolean }} payload
+ * Request body: name, email, phoneNumber (required), password, confirmPassword, userType, username, termsAccepted.
+ * @param {{ name: string, email: string, phone: string, password: string, confirmPassword: string, role: 'buyer'|'seller', username: string, termsAccepted: boolean }} payload
  * @returns {Promise<object>} API response
  * @throws {Error} on validation or server error
  */
@@ -20,7 +20,7 @@ export async function registerUser(payload) {
   const body = {
     name: (payload.name || "").trim(),
     email: (payload.email || "").trim().toLowerCase(),
-    ...(payload.phone != null && payload.phone !== "" && { phone: String(payload.phone).trim() }),
+    phoneNumber: (payload.phone != null && payload.phone !== "") ? String(payload.phone).trim() : "",
     password: payload.password,
     confirmPassword: payload.confirmPassword,
     userType,

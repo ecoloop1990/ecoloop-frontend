@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
-import { getListings } from "../services/listingsApi";
+import { getListings, updateListingStatus } from "../services/listingsApi";
 import { getProducerLevel } from "../utils/producerLevel";
 import { getDisplayName } from "../utils/userDisplay";
+import { getListingImageUrl } from "../utils/apiConfig";
 import AvatarMenu from "../components/AvatarMenu";
 import GlobalSearchBar from "../components/GlobalSearchBar";
 
@@ -66,6 +67,21 @@ function getPulseBarsFromListings(rows) {
 
 const USD_TO_NGN = 1500;
 
+const PRODUCER_STATUS_OPTIONS = [
+  { value: "ACTIVE", label: "ACTIVE" },
+  { value: "PENDING", label: "PENDING" },
+  { value: "COMPLETED", label: "COMPLETED" },
+  { value: "CANCELLED", label: "CANCELLED" },
+];
+
+function statusKeyFromApi(apiStatus) {
+  const s = String(apiStatus || "").toUpperCase();
+  if (s === "PUBLISHED") return "ACTIVE";
+  if (s === "DRAFT") return "PENDING";
+  if (["ACTIVE", "COMPLETED", "PENDING", "CANCELLED"].includes(s)) return s;
+  return "ACTIVE";
+}
+
 function toDashboardRow(apiRow) {
   const title = apiRow.title ?? apiRow.name ?? "—";
   const quantity = apiRow.quantity ?? apiRow.totalWeight ?? 0;
@@ -79,12 +95,15 @@ function toDashboardRow(apiRow) {
   const priceStr = "₦" + (inNaira >= 1e6 ? (inNaira / 1e6).toFixed(1) + "M" : inNaira.toLocaleString("en-NG", { maximumFractionDigits: 0 }));
   const status = (apiRow.status ?? "ACTIVE").toUpperCase();
   return {
+    id: apiRow.id ?? apiRow._id,
+    img: getListingImageUrl(apiRow, "https://picsum.photos/seed/listing/80/80"),
     material: title,
     quantity: quantityStr,
     quantityNum,
     price: priceStr,
     priceNum: inNaira,
     status,
+    statusKey: statusKeyFromApi(apiRow.status),
   };
 }
 
@@ -92,9 +111,14 @@ function toDashboardRow(apiRow) {
 const CO2_KG_PER_TON = 500;
 
 function computeMetrics(rows) {
-  // Only published listings are counted as active
-  const active = rows.filter((r) => r.status === "PUBLISHED").length;
-  const pending = rows.filter((r) => r.status === "PENDING" || r.status === "DRAFT").length;
+  const active = rows.filter((r) => {
+    const s = (r.status || "").toUpperCase();
+    return s === "PUBLISHED" || s === "ACTIVE";
+  }).length;
+  const pending = rows.filter((r) => {
+    const s = (r.status || "").toUpperCase();
+    return s === "PENDING" || s === "DRAFT";
+  }).length;
   const totalTons = rows.reduce((sum, r) => sum + (r.quantityNum ?? 0), 0);
   const totalRevenueNaira = rows.reduce((sum, r) => sum + (r.priceNum ?? 0), 0);
   const co2SavedKg = totalTons * CO2_KG_PER_TON;
@@ -117,7 +141,7 @@ function filterRecentListings(list, query, statusFilter) {
     const s = statusFilter.toUpperCase();
     out = out.filter((row) => {
       const r = (row.status || "").toUpperCase();
-      if (s === "ACTIVE") return r === "PUBLISHED";
+      if (s === "ACTIVE") return r === "PUBLISHED" || r === "ACTIVE";
       if (s === "PENDING") return r === "PENDING" || r === "DRAFT";
       return r === s;
     });
@@ -131,6 +155,27 @@ export default function ProducerDashboard() {
   const [dashboardListings, setDashboardListings] = useState([]);
   const [metrics, setMetrics] = useState(() => computeMetrics([]));
   const [metricsLoading, setMetricsLoading] = useState(true);
+  const [statusUpdatingId, setStatusUpdatingId] = useState(null);
+
+  const handleRecentStatusChange = (rowId, newStatus) => {
+    if (!rowId || !newStatus) return;
+    setStatusUpdatingId(rowId);
+    updateListingStatus(rowId, newStatus)
+      .then((res) => {
+        const nextStatus = String(res.listing?.status ?? newStatus).toUpperCase();
+        setDashboardListings((prev) => {
+          const next = prev.map((r) =>
+            String(r.id) === String(rowId)
+              ? { ...r, status: nextStatus, statusKey: statusKeyFromApi(nextStatus) }
+              : r
+          );
+          setMetrics(computeMetrics(next));
+          return next;
+        });
+      })
+      .catch(() => {})
+      .finally(() => setStatusUpdatingId(null));
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -144,11 +189,7 @@ export default function ProducerDashboard() {
       .then((res) => {
         if (cancelled) return;
         const raw = res.listings && Array.isArray(res.listings) ? res.listings : [];
-        const allowed = raw.filter((row) => {
-          const s = String(row.status || "").toUpperCase();
-          return s === "PUBLISHED" || s === "DRAFT" || s === "ACTIVE";
-        });
-        const rows = allowed.length ? allowed.map(toDashboardRow) : [];
+        const rows = raw.length ? raw.map(toDashboardRow) : [];
         setDashboardListings(rows);
         setMetrics(computeMetrics(rows));
       })
@@ -333,10 +374,27 @@ export default function ProducerDashboard() {
                       ) : (
                         recentSlice.map((row, i) => (
                           <tr key={row.id || i}>
-                            <td>{row.material}</td>
+                            <td>
+                              <div className="producer-table-material">
+                                <img src={row.img} alt="" className="producer-table-thumb" />
+                                <span className="producer-table-material-name">{row.material}</span>
+                              </div>
+                            </td>
                             <td>{row.quantity}</td>
                             <td>{row.price}</td>
-                            <td><span className={`producer-status producer-status-${(row.status || "").toLowerCase()}`}>{row.status}</span></td>
+                            <td>
+                              <select
+                                className={`producer-table-status-select producer-table-status-key-${(row.statusKey || "ACTIVE").toLowerCase()}`}
+                                value={row.statusKey || "ACTIVE"}
+                                onChange={(e) => handleRecentStatusChange(row.id, e.target.value)}
+                                disabled={!row.id || statusUpdatingId === row.id}
+                                aria-label="Listing status"
+                              >
+                                {PRODUCER_STATUS_OPTIONS.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                ))}
+                              </select>
+                            </td>
                           </tr>
                         ))
                       )}

@@ -146,6 +146,7 @@ export default function CreateListingReview() {
     const allowNegotiation = typeof sessionStorage !== "undefined" && sessionStorage.getItem("ecoloop_create_listing_allow_negotiation") === "true";
     const quantity = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.quantity) || String(quantityTons) : String(quantityTons);
     const unit = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.unit) || "tons" : "tons";
+    const imageDataUrl = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null;
     const draft = {
       title: titleFromFlow || "Listing",
       description: specialInstructions,
@@ -157,6 +158,7 @@ export default function CreateListingReview() {
       price: Number.isFinite(priceFromStorage) && priceFromStorage > 0 ? priceFromStorage : 165000,
       currency: "NGN",
       allowNegotiation,
+      imageDataUrl: imageDataUrl && typeof imageDataUrl === "string" && imageDataUrl.startsWith("data:") ? imageDataUrl : null,
     };
     if (typeof localStorage !== "undefined") {
       saveDraftToInventory(draft);
