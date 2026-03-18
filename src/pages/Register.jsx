@@ -44,21 +44,23 @@ const USER_ALREADY_EXISTS_MSG = "User already exists, please Sign in";
 /** Map raw API/backend messages to user-friendly UI messages */
 function getUserFriendlyMessage(rawMessage, field, status) {
   const msg = (rawMessage || "").toLowerCase();
+  const f = String(field || "").trim();
   if (status === 409 || msg.includes("already exists") || msg.includes("user already exists")) return USER_ALREADY_EXISTS_MSG;
   // Field-specific mappings
-  if (field === "email" || msg.includes("email")) {
+  if (f === "email" || msg.includes("email")) {
     if (msg.includes("already") || msg.includes("exists") || msg.includes("taken")) return USER_ALREADY_EXISTS_MSG;
     if (msg.includes("invalid") || msg.includes("valid")) return "Please enter a valid email address.";
+    if (msg.includes("required")) return "Email address is required.";
   }
-  if (field === "name" || msg.includes("name")) {
+  if (f === "name" || msg.includes("name")) {
     if (msg.includes("required")) return "Full name is required.";
     if (msg.includes("length") || msg.includes("short")) return "Please enter your full name.";
   }
-  if (field === "phone" || msg.includes("phone")) {
+  if (f === "phone" || f === "phoneNumber" || msg.includes("phone")) {
     if (msg.includes("required")) return "Phone number is required.";
-    if (msg.includes("invalid") || msg.includes("valid")) return "Please enter a valid phone number.";
+    if (msg.includes("invalid") || msg.includes("valid") || msg.includes("format")) return "Please enter a valid phone number in international format (e.g. +2348012345678).";
   }
-  if (field === "password" || msg.includes("password")) {
+  if (f === "password" || msg.includes("password")) {
     if (msg.includes("match") || msg.includes("confirm")) return "Passwords do not match.";
     if (msg.includes("length") || msg.includes("6") || msg.includes("minimum")) return "Password must be at least 6 characters.";
     if (msg.includes("uppercase") || msg.includes("capital")) return "Password must include at least one capital letter.";
@@ -66,9 +68,15 @@ function getUserFriendlyMessage(rawMessage, field, status) {
     if (msg.includes("special") || msg.includes("symbol") || msg.includes("character")) return "Password must include at least one special character (e.g. ! @ # $).";
     if (msg.includes("required")) return "Password is required.";
   }
-  if (field === "confirmPassword") return "Passwords do not match. Please confirm your password.";
-  if (field === "role" || msg.includes("role")) return "Please select whether you are a Buyer or Seller/Producer.";
-  if (msg.includes("terms")) return "You must agree to the Terms and Conditions.";
+  if (f === "confirmPassword") return "Passwords do not match. Please confirm your password.";
+  if (f === "role" || f === "userType" || msg.includes("role") || msg.includes("usertype") || msg.includes("user type")) {
+    return "Please select whether you are a Buyer or Seller/Producer.";
+  }
+  if (f === "termsAccepted" || msg.includes("terms") || msg.includes("accepted")) return "You must agree to the Terms and Conditions.";
+  if (f === "username" || msg.includes("username")) {
+    if (msg.includes("required")) return "Username is required.";
+    if (msg.includes("invalid") || msg.includes("format")) return "Username can only contain letters and numbers (no spaces).";
+  }
   // Generic API/status mappings (use shared friendly messages)
   if (msg.includes("409") || msg.includes("conflict")) return USER_ALREADY_EXISTS_MSG;
   if (msg.includes("403") || msg.includes("forbidden")) return "Registration isn't available right now. If this keeps happening, please contact support.";
@@ -96,9 +104,14 @@ function Register() {
     if (!fullName.trim()) next.fullName = "Full name is required.";
     if (!email.trim()) next.email = "Email address is required.";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Please enter a valid email address.";
-    const digitsOnly = (phone || "").replace(/\D/g, "");
     if (!phone.trim()) next.phone = "Phone number is required.";
-    else if (digitsOnly.length < 10) next.phone = "Please enter a valid phone number (at least 10 digits).";
+    else {
+      const trimmed = phone.trim();
+      const digitsOnly = trimmed.replace(/\D/g, "");
+      const looksLikeE164 = /^\+\d{10,15}$/.test(trimmed.replace(/\s+/g, ""));
+      if (!looksLikeE164 && digitsOnly.length < 10) next.phone = "Please enter a valid phone number (at least 10 digits).";
+      else if (!looksLikeE164 && trimmed.startsWith("+")) next.phone = "Please enter a valid phone number in international format (e.g. +2348012345678).";
+    }
     if (!userType) next.userType = "Please select Buyer or Seller/Producer.";
     if (!password) next.password = "Password is required.";
     else if (password.length < 6) next.password = "Password must be at least 6 characters.";
@@ -139,6 +152,13 @@ function Register() {
       const status = err && typeof err.status === "number" ? err.status : null;
       const rawMessage = err instanceof Error ? err.message : "Registration failed.";
       setApiError(getUserFriendlyMessage(rawMessage, undefined, status));
+      if (!(err.details && Array.isArray(err.details) && err.details.length)) {
+        // Some backends return a single message without field details (e.g. 409 user exists).
+        const maybeEmailMsg = getUserFriendlyMessage(rawMessage, "email", status);
+        if (maybeEmailMsg && maybeEmailMsg !== getFriendlyMessage(status ?? null, rawMessage)) {
+          setErrors((prev) => ({ ...prev, email: maybeEmailMsg }));
+        }
+      }
       if (err.details && Array.isArray(err.details)) {
         const next = { ...initialErrors };
         err.details.forEach((d) => {
@@ -146,10 +166,11 @@ function Register() {
           const friendlyMsg = getUserFriendlyMessage(d.message || "", field, status);
           if (field === "name") next.fullName = friendlyMsg;
           else if (field === "email") next.email = friendlyMsg;
-          else if (field === "phone") next.phone = friendlyMsg;
+          else if (field === "phone" || field === "phoneNumber") next.phone = friendlyMsg;
           else if (field === "password") next.password = friendlyMsg;
           else if (field === "confirmPassword") next.confirmPassword = friendlyMsg;
-          else if (field === "role") next.userType = friendlyMsg;
+          else if (field === "role" || field === "userType") next.userType = friendlyMsg;
+          else if (field === "termsAccepted") next.agreeTerms = friendlyMsg;
         });
         setErrors((prev) => ({ ...prev, ...next }));
       }

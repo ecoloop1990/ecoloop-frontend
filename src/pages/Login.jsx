@@ -32,6 +32,22 @@ const IconEyeOff = () => (
   </svg>
 );
 
+function getLoginFieldMessage(rawMessage, field, status) {
+  const msg = String(rawMessage || "").toLowerCase();
+  if (field === "email" || msg.includes("email")) {
+    if (msg.includes("required") || msg.includes("missing") || msg.includes("empty")) return "Email address is required.";
+    if (msg.includes("invalid") || msg.includes("valid")) return "Please enter a valid email address.";
+  }
+  if (field === "password" || msg.includes("password")) {
+    if (msg.includes("required") || msg.includes("missing") || msg.includes("empty")) return "Password is required.";
+    if (msg.includes("length") || msg.includes("short")) return "Password looks too short.";
+  }
+  if (Number(status) === 401 || msg.includes("unauthorized") || msg.includes("invalid email or password")) {
+    return "Email or password is incorrect.";
+  }
+  return getFriendlyMessage(status, rawMessage, "login");
+}
+
 function Login() {
   const navigate = useNavigate();
   const showToast = useToast();
@@ -45,13 +61,15 @@ function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    setErrors({ email: "", password: "" });
+    const next = { email: "", password: "" };
     const emailTrim = email.trim();
     const pass = password;
-    if (!emailTrim || !pass) {
-      setError("Please enter your email and password.");
-      return;
-    }
+    if (!emailTrim) next.email = "Email address is required.";
+    else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(emailTrim)) next.email = "Please enter a valid email address.";
+    if (!pass) next.password = "Password is required.";
+    setErrors(next);
+    if (next.email || next.password) return;
+
     setSubmitting(true);
     try {
       const data = await loginUserApi({ email: emailTrim, password: pass });
@@ -73,11 +91,17 @@ function Login() {
       if (err.details && Array.isArray(err.details)) {
         const next = { email: "", password: "" };
         err.details.forEach((d) => {
-          const friendly = getFriendlyMessage(status, d.message || "", d.field);
-          if (d.field === "email") next.email = friendly;
-          else if (d.field === "password") next.password = friendly;
+          const field = d.field;
+          const friendly = getLoginFieldMessage(d.message || "", field, status);
+          if (field === "email") next.email = friendly;
+          else if (field === "password") next.password = friendly;
         });
         setErrors(next);
+      }
+      // Wrong credentials often come without per-field details; still show field-level feedback.
+      if ((status === 401 || status === 403) && !(err.details && Array.isArray(err.details) && err.details.length)) {
+        const msg = getLoginFieldMessage(raw, undefined, status);
+        setErrors({ email: msg, password: msg });
       }
     } finally {
       setSubmitting(false);
