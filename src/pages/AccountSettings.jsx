@@ -163,16 +163,13 @@ export default function AccountSettings() {
                 <IconGrid9 /> <span>Dashboard</span>
               </Link>
               <Link to="/marketplace" className="buyer-nav-item">
-                <IconBag /> <span>Marketplace</span>
-              </Link>
-              <Link to="/buyer/messages" className="buyer-nav-item">
-                <IconMessage /> <span>Messages</span>
+                <IconBag /> <span>My Marketplace</span>
               </Link>
               <Link to="/buyer/orders" className="buyer-nav-item">
                 <IconOrder /> <span>Orders</span>
               </Link>
               <Link to="/buyer/account" className="buyer-nav-item buyer-nav-item-active">
-                <IconGear /> <span>Account Settings</span>
+                <IconPerson /> <span>Account Settings</span>
               </Link>
             </>
           ) : (

@@ -254,13 +254,13 @@ export default function Marketplace() {
                 <IconGrid /> <span>Dashboard</span>
               </Link>
               <Link to="/marketplace" className="marketplace-nav-item marketplace-nav-item-active">
-                <IconShoppingBag /> <span>Marketplace</span>
+                <IconShoppingBag /> <span>My Marketplace</span>
               </Link>
               <Link to="/buyer/orders" className="marketplace-nav-item">
                 <IconCart /> <span>Orders</span>
               </Link>
-              <Link to="/buyer/messages" className="marketplace-nav-item">
-                <IconBell /> <span>Messages</span>
+              <Link to="/buyer/account" className="marketplace-nav-item">
+                <IconUserGear /> <span>Account Settings</span>
               </Link>
             </>
           ) : (
@@ -289,11 +289,13 @@ export default function Marketplace() {
             </>
           )}
         </nav>
-        <div className="marketplace-sidebar-footer">
-          <Link to={isBuyer ? "/buyer/account" : "/seller/account"} className="marketplace-nav-item">
-            <IconUserGear /> <span>Account Settings</span>
-          </Link>
-        </div>
+        {!isBuyer && (
+          <div className="marketplace-sidebar-footer">
+            <Link to="/seller/account" className="marketplace-nav-item">
+              <IconUserGear /> <span>Account Settings</span>
+            </Link>
+          </div>
+        )}
       </aside>
 
       <div className="marketplace-main">

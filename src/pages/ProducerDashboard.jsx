@@ -203,6 +203,25 @@ export default function ProducerDashboard() {
     return () => { cancelled = true; };
   }, []);
 
+  useEffect(() => {
+    const onListingStatusSynced = (e) => {
+      const { listingId, status } = e.detail || {};
+      if (!listingId || !status) return;
+      const nextStatus = String(status).toUpperCase();
+      setDashboardListings((prev) => {
+        const next = prev.map((r) =>
+          String(r.id) === String(listingId)
+            ? { ...r, status: nextStatus, statusKey: statusKeyFromApi(nextStatus) }
+            : r
+        );
+        setMetrics(computeMetrics(next));
+        return next;
+      });
+    };
+    window.addEventListener("ecoloop-listing-status-updated", onListingStatusSynced);
+    return () => window.removeEventListener("ecoloop-listing-status-updated", onListingStatusSynced);
+  }, []);
+
   const recentFiltered = filterRecentListings(dashboardListings, searchQuery, metricFilter);
   const recentSlice = recentFiltered.slice(0, 5);
   const fullName = getDisplayName();

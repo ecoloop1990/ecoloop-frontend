@@ -267,6 +267,32 @@ export async function updateListingStatus(id, status) {
     throw err;
   }
 
+  const listingPayload =
+    data.listing && typeof data.listing === "object"
+      ? data.listing
+      : data && typeof data === "object" && data.id
+        ? data
+        : null;
+  const listingId = String((listingPayload && listingPayload.id) || id);
+  const nextStatus = String(
+    (listingPayload && listingPayload.status) || body.status || ""
+  ).toUpperCase();
+  if (typeof window !== "undefined" && listingId && nextStatus) {
+    try {
+      window.dispatchEvent(
+        new CustomEvent("ecoloop-listing-status-updated", {
+          detail: {
+            listingId,
+            status: nextStatus,
+            listing: listingPayload,
+          },
+        })
+      );
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
   return {
     message: LISTING_UPDATED,
     listing: data.listing ?? data,
