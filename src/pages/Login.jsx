@@ -63,7 +63,9 @@ function Login() {
     e.preventDefault();
     setError("");
     const next = { email: "", password: "" };
-    const emailValue = String(emailInputRef.current?.value ?? email ?? "").trim();
+    const rawEmail = String(emailInputRef.current?.value ?? email ?? "").trim();
+    // Autofill can sometimes include stray whitespace; remove all internal whitespace before validating.
+    const emailValue = rawEmail.replace(/\s+/g, "").toLowerCase();
     if (emailValue && emailValue !== email) setEmail(emailValue);
     const pass = password;
     if (!emailValue) next.email = "Email address is required.";
