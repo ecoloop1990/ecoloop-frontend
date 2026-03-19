@@ -53,6 +53,7 @@ function Login() {
   const showToast = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const emailInputRef = useRef(null);
+  const passwordInputRef = useRef(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -67,7 +68,7 @@ function Login() {
     // Autofill can sometimes include stray whitespace; remove all internal whitespace before validating.
     const emailValue = rawEmail.replace(/\s+/g, "").toLowerCase();
     if (emailValue && emailValue !== email) setEmail(emailValue);
-    const pass = password;
+    const pass = String(passwordInputRef.current?.value ?? password ?? "");
     if (!emailValue) next.email = "Email address is required.";
     else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(emailValue)) next.email = "Please enter a valid email address.";
     if (!pass) next.password = "Password is required.";
@@ -174,12 +175,14 @@ function Login() {
                 <span className="register-input-icon" aria-hidden="true"><IconLock /></span>
                 <input
                   id="login-password"
+                  ref={passwordInputRef}
                   type={showPassword ? "text" : "password"}
                   name="password"
                   placeholder="••••••••"
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => { setPassword(e.target.value); setError(""); setErrors((p) => ({ ...p, password: "" })); }}
+                  onBlur={(e) => { setPassword(e.target.value); }}
                   aria-invalid={!!errors.password}
                   aria-describedby={errors.password ? "login-password-error" : undefined}
                 />
