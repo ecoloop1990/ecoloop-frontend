@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import cardImg from "../assets/img2.svg";
-import { getApiBaseUrl } from "../utils/apiConfig";
+import { getMyTransactions } from "../services/transactionsApi";
+import { getAuthToken } from "../utils/auth";
 
 const HERO_STATS_FALLBACK = {
   tonsRecycled: 2500,
@@ -9,10 +10,45 @@ const HERO_STATS_FALLBACK = {
   co2SavedTons: 5200,
 };
 
+const CO2_KG_PER_TON = 500;
+
 function formatRevenueNaira(n) {
   if (n >= 1e6) return "N" + (n / 1e6).toFixed(0) + "M";
   if (n >= 1e3) return "N" + (n / 1e3).toFixed(0) + "K";
   return "N" + n.toLocaleString();
+}
+
+function quantityToTons(qty) {
+  if (qty == null || qty === "") return 0;
+  if (typeof qty === "number" && Number.isFinite(qty)) {
+    // In our transaction normalization, quantity is typically in kg.
+    return qty / 1000;
+  }
+  if (typeof qty !== "string") return 0;
+  const s = qty.trim().toLowerCase();
+  const num = parseFloat(s.replace(/[^0-9.]/g, "")) || 0;
+  if (s.includes("ton")) return num;
+  if (s.includes("kg")) return num / 1000;
+  return num;
+}
+
+function parseQuantityToKg(qty) {
+  if (qty == null || qty === "") return 0;
+  if (typeof qty === "number" && Number.isFinite(qty)) return qty;
+  const s = String(qty).toLowerCase();
+  const num = parseFloat(s.replace(/[^0-9.]/g, "")) || 0;
+  if (s.includes("ton")) return num * 1000;
+  if (s.includes("kg")) return num;
+  return num;
+}
+
+function computeTransactionRevenueNaira(t) {
+  const explicit = Number(t?.totalPrice ?? t?.totalAmount ?? t?.amount ?? 0);
+  if (Number.isFinite(explicit) && explicit > 0) return explicit;
+  const qtyKg = parseQuantityToKg(t?.quantity);
+  const unitPrice = Number(t?.price ?? t?.listing?.price ?? 0);
+  if (qtyKg > 0 && unitPrice > 0) return unitPrice * qtyKg;
+  return 0;
 }
 
 function scrollToSection(id) {
@@ -26,22 +62,63 @@ function LandingPageCard1() {
 
   useEffect(() => {
     let cancelled = false;
-    const base = getApiBaseUrl();
-    fetch(`${base}/api/v1/public/stats`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Not found"))))
-      .then((data) => {
+    const token = getAuthToken();
+    if (!token) {
+      setStats(HERO_STATS_FALLBACK);
+      setStatsLoading(false);
+      return () => { cancelled = true; };
+    }
+
+    async function loadStats() {
+      try {
+        setStatsLoading(true);
+
+        const results = await Promise.allSettled([
+          getMyTransactions("buyer"),
+          getMyTransactions("seller"),
+        ]);
+
+        const txs = [];
+        for (const r of results) {
+          if (r.status !== "fulfilled") continue;
+          const list = r.value?.transactions;
+          if (Array.isArray(list)) txs.push(...list);
+        }
+
+        // De-duplicate transactions (some backends may return overlapping sets).
+        const byId = new Map();
+        for (const t of txs) {
+          const id = String(t?.id ?? t?._id ?? t?.transactionId ?? "");
+          if (id) byId.set(id, t);
+        }
+        const unique = byId.size ? Array.from(byId.values()) : txs;
+
+        const completed = unique.filter(
+          (t) => String(t?.status ?? "").toUpperCase() === "COMPLETED"
+        );
+
+        const tonsRecycled = completed.reduce((sum, t) => sum + quantityToTons(t?.quantity), 0);
+        const revenueNaira = completed.reduce((sum, t) => sum + computeTransactionRevenueNaira(t), 0);
+        const co2SavedKg = tonsRecycled * CO2_KG_PER_TON;
+        const co2SavedTons = co2SavedKg / 1000;
+
         if (cancelled) return;
         setStats({
-          tonsRecycled: Number(data.tonsRecycled) || HERO_STATS_FALLBACK.tonsRecycled,
-          revenueNaira: Number(data.revenueNaira) || HERO_STATS_FALLBACK.revenueNaira,
-          co2SavedTons: Number(data.co2SavedTons) || HERO_STATS_FALLBACK.co2SavedTons,
+          tonsRecycled: Math.round(tonsRecycled) || HERO_STATS_FALLBACK.tonsRecycled,
+          revenueNaira: Math.round(revenueNaira) || HERO_STATS_FALLBACK.revenueNaira,
+          co2SavedTons: Math.round(co2SavedTons) || HERO_STATS_FALLBACK.co2SavedTons,
         });
-      })
-      .catch(() => {
+      } catch (_) {
         if (!cancelled) setStats(HERO_STATS_FALLBACK);
-      })
-      .finally(() => { if (!cancelled) setStatsLoading(false); });
-    return () => { cancelled = true; };
+      } finally {
+        if (!cancelled) setStatsLoading(false);
+      }
+    }
+
+    loadStats();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
