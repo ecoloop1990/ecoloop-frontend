@@ -70,7 +70,8 @@ function Login() {
     if (emailValue && emailValue !== email) setEmail(emailValue);
     const pass = String(passwordInputRef.current?.value ?? password ?? "");
     if (!emailValue) next.email = "Email address is required.";
-    else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(emailValue)) next.email = "Please enter a valid email address.";
+    // NOTE: Don't double-escape in regex literals; this must use \s and \. (not \\s / \\.)
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) next.email = "Please enter a valid email address.";
     if (!pass) next.password = "Password is required.";
     setErrors(next);
     if (next.email || next.password) return;
