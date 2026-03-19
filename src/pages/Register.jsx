@@ -48,7 +48,13 @@ function getUserFriendlyMessage(rawMessage, field, status) {
   if (status === 409 || msg.includes("already exists") || msg.includes("user already exists")) return USER_ALREADY_EXISTS_MSG;
   // Field-specific mappings
   if (f === "email" || msg.includes("email")) {
-    if (msg.includes("already") || msg.includes("exists") || msg.includes("taken")) return USER_ALREADY_EXISTS_MSG;
+    // Backend wording varies: "already exists", "in use", "already registered", "taken", etc.
+    const looksLikeDuplicate =
+      msg.includes("already") &&
+      (msg.includes("exist") || msg.includes("in use") || msg.includes("registered") || msg.includes("used") || msg.includes("taken"));
+    const looksLikeDuplicateAlt =
+      msg.includes("exists") || msg.includes("exist") || msg.includes("in use") || msg.includes("taken") || msg.includes("already registered");
+    if (looksLikeDuplicate || looksLikeDuplicateAlt) return USER_ALREADY_EXISTS_MSG;
     if (msg.includes("invalid") || msg.includes("valid")) return "Please enter a valid email address.";
     if (msg.includes("required")) return "Email address is required.";
   }
@@ -159,9 +165,9 @@ function Register() {
       if (!(err.details && Array.isArray(err.details) && err.details.length)) {
         // Some backends return a single message without field details (e.g. 409 user exists).
         const maybeEmailMsg = getUserFriendlyMessage(rawMessage, "email", status);
-        if (maybeEmailMsg && maybeEmailMsg !== getFriendlyMessage(status ?? null, rawMessage)) {
-          setErrors((prev) => ({ ...prev, email: maybeEmailMsg }));
-        }
+      if (maybeEmailMsg === USER_ALREADY_EXISTS_MSG) {
+        setErrors((prev) => ({ ...prev, email: maybeEmailMsg }));
+      }
       }
       if (err.details && Array.isArray(err.details)) {
         const next = { ...initialErrors };

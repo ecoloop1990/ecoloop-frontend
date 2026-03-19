@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { setAuthSession } from "../utils/auth";
@@ -52,6 +52,7 @@ function Login() {
   const navigate = useNavigate();
   const showToast = useToast();
   const [showPassword, setShowPassword] = useState(false);
+  const emailInputRef = useRef(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -62,17 +63,18 @@ function Login() {
     e.preventDefault();
     setError("");
     const next = { email: "", password: "" };
-    const emailTrim = email.trim();
+    const emailValue = String(emailInputRef.current?.value ?? email ?? "").trim();
+    if (emailValue && emailValue !== email) setEmail(emailValue);
     const pass = password;
-    if (!emailTrim) next.email = "Email address is required.";
-    else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(emailTrim)) next.email = "Please enter a valid email address.";
+    if (!emailValue) next.email = "Email address is required.";
+    else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(emailValue)) next.email = "Please enter a valid email address.";
     if (!pass) next.password = "Password is required.";
     setErrors(next);
     if (next.email || next.password) return;
 
     setSubmitting(true);
     try {
-      const data = await loginUserApi({ email: emailTrim, password: pass });
+      const data = await loginUserApi({ email: emailValue, password: pass });
       const token = data.token ?? data.accessToken;
       if (!token || !data.user) {
         setError("The server did not return a valid session. Please try again or contact support.");
@@ -149,11 +151,13 @@ function Login() {
               <span className="register-input-wrap">
                 <span className="register-input-icon" aria-hidden="true"><IconEnvelope /></span>
                 <input
+                  ref={emailInputRef}
                   type="email"
                   name="email"
                   placeholder="name@company.com"
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); setError(""); setErrors((p) => ({ ...p, email: "" })); }}
+                  onBlur={(e) => { setEmail(e.target.value); }}
                   autoComplete="email"
                   aria-invalid={!!errors.email}
                   aria-describedby={errors.email ? "login-email-error" : undefined}
