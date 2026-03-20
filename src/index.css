@@ -6261,9 +6261,17 @@ button.producer-metric-card:hover {
 }
 
 .review-listing-type {
-  margin: 0 0 1rem;
+  margin: 0 0 0.5rem;
   font-size: 0.9rem;
   color: #6b7280;
+}
+
+.review-listing-description {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #374151;
+  white-space: pre-wrap;
 }
 
 .review-listing-meta {

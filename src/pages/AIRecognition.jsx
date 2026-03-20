@@ -378,12 +378,11 @@ export default function AIRecognition() {
                       ← Back
                     </Link>
                     <Link
-                      to="/seller/create-listing/material-details"
+                      to="/seller/create-listing"
                       className="btn btn-secondary ai-recognition-proceed-btn"
                       onClick={() => {
                         try {
                           sessionStorage.setItem("ecoloop_create_listing_manual", "true");
-                          sessionStorage.removeItem("ecoloop_create_listing_upload");
                           sessionStorage.removeItem("ecoloop_create_listing_scan_result");
                         } catch (_) {}
                       }}

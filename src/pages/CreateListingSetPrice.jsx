@@ -5,6 +5,7 @@ import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 const ALLOW_NEGOTIATION_KEY = "ecoloop_create_listing_allow_negotiation";
 const PRICE_STORAGE_KEY = "ecoloop_create_listing_price";
 const SCAN_RESULT_STORAGE_KEY = "ecoloop_create_listing_scan_result";
+const CURRENCY_STORAGE_KEY = "ecoloop_create_listing_currency";
 
 function getStoredScanResult() {
   if (typeof sessionStorage === "undefined") return null;
@@ -17,11 +18,11 @@ function getStoredScanResult() {
   }
 }
 
-function formatPriceRange(priceMin, priceMax) {
+function formatPriceRange(priceMin, priceMax, currencySymbol) {
   const min = Number(priceMin);
   const max = Number(priceMax);
   if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return null;
-  return `₦${Math.round(min).toLocaleString("en-NG")} – ₦${Math.round(max).toLocaleString("en-NG")}`;
+  return `${currencySymbol}${Math.round(min).toLocaleString("en-NG")} – ${currencySymbol}${Math.round(max).toLocaleString("en-NG")}`;
 }
 
 const IconGrid9 = () => (
@@ -108,6 +109,11 @@ export default function CreateListingSetPrice() {
     if (typeof sessionStorage === "undefined") return "165000";
     return sessionStorage.getItem(PRICE_STORAGE_KEY) || "165000";
   });
+  const [currency, setCurrency] = useState(() => {
+    if (typeof sessionStorage === "undefined") return "NGN";
+    return sessionStorage.getItem(CURRENCY_STORAGE_KEY) || "NGN";
+  });
+  const currencySymbol = currency === "USD" ? "$" : currency === "GBP" ? "£" : "₦";
 
   useEffect(() => {
     if (typeof sessionStorage !== "undefined") {
@@ -119,6 +125,11 @@ export default function CreateListingSetPrice() {
       sessionStorage.setItem(PRICE_STORAGE_KEY, price);
     }
   }, [price]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && currency !== undefined) {
+      sessionStorage.setItem(CURRENCY_STORAGE_KEY, currency);
+    }
+  }, [currency]);
 
   const priceNumber = Number(price);
   const canContinue = Number.isFinite(priceNumber) && priceNumber > 0;
@@ -137,13 +148,13 @@ export default function CreateListingSetPrice() {
     const scan = getStoredScanResult();
     const priceMin = scan?.priceMin ?? scan?.minPrice ?? scan?.suggestedPriceLow ?? scan?.market_price_min;
     const priceMax = scan?.priceMax ?? scan?.maxPrice ?? scan?.suggestedPriceHigh ?? scan?.market_price_max;
-    const rangeText = formatPriceRange(priceMin, priceMax);
+    const rangeText = formatPriceRange(priceMin, priceMax, currencySymbol);
     const demandNote = typeof scan?.demandNote === "string" && scan.demandNote.trim() ? scan.demandNote.trim() : null;
     return {
       rangeText: rangeText ?? null,
       demandNote: demandNote ?? (rangeText ? "Use the range above as a guide based on current market data for this material." : "Complete the scan step to see AI-generated price suggestions."),
     };
-  }, []);
+  }, [currencySymbol]);
 
   return (
     <div className="seller-layout seller-layout-create">
@@ -265,7 +276,7 @@ export default function CreateListingSetPrice() {
               </span>
             )}
             <div className={"set-price-input-row" + (showPriceError && !canContinue ? " set-price-input-row-invalid" : "")}>
-              <span className="set-price-currency">₦</span>
+              <span className="set-price-currency" aria-hidden="true" />
               <input
                 type="text"
                 className="set-price-input"
@@ -277,8 +288,15 @@ export default function CreateListingSetPrice() {
                 aria-describedby={showPriceError && !canContinue ? "price-error" : undefined}
               />
               <div className="material-details-select-wrap set-price-unit-wrap">
-                <select className="material-details-select set-price-unit-select" aria-label="Unit">
-                  <option>per ton</option>
+                <select
+                  className="material-details-select set-price-unit-select"
+                  aria-label="Currency"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                >
+                  <option value="NGN">Naira (₦)</option>
+                  <option value="USD">Dollar ($)</option>
+                  <option value="GBP">Pounds (£)</option>
                 </select>
                 <IconChevronDown />
               </div>

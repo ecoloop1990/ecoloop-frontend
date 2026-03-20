@@ -113,8 +113,23 @@ export default function CreateListing() {
   const [price, setPrice] = useState(() =>
     typeof sessionStorage !== "undefined" ? sessionStorage.getItem(PRICE_STORAGE_KEY) || "" : ""
   );
+  const [currency, setCurrency] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.currency) || "NGN" : "NGN"
+  );
   const [allowNegotiation, setAllowNegotiation] = useState(() =>
     typeof sessionStorage !== "undefined" && sessionStorage.getItem(ALLOW_NEGOTIATION_KEY) === "true"
+  );
+  const [description, setDescription] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.description) || "" : ""
+  );
+  const [listingState, setListingState] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.listingState) || "" : ""
+  );
+  const [location, setLocation] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.location) || "" : ""
+  );
+  const [notes, setNotes] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.notes) || "" : ""
   );
   const [scanLoading, setScanLoading] = useState(false);
   const [scanError, setScanError] = useState(null);
@@ -153,9 +168,29 @@ export default function CreateListing() {
       sessionStorage.setItem(PRICE_STORAGE_KEY, price);
   }, [price]);
   useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && currency !== undefined)
+      sessionStorage.setItem(STORAGE_KEYS.currency, currency);
+  }, [currency]);
+  useEffect(() => {
     if (typeof sessionStorage !== "undefined")
       sessionStorage.setItem(ALLOW_NEGOTIATION_KEY, allowNegotiation ? "true" : "false");
   }, [allowNegotiation]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && description !== undefined)
+      sessionStorage.setItem(STORAGE_KEYS.description, description);
+  }, [description]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && listingState !== undefined)
+      sessionStorage.setItem(STORAGE_KEYS.listingState, listingState);
+  }, [listingState]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && location !== undefined)
+      sessionStorage.setItem(STORAGE_KEYS.location, location);
+  }, [location]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && notes !== undefined)
+      sessionStorage.setItem(STORAGE_KEYS.notes, notes);
+  }, [notes]);
 
   const runScan = useCallback(async (imageDataUrl) => {
     if (!imageDataUrl || typeof imageDataUrl !== "string") return;
@@ -163,7 +198,7 @@ export default function CreateListing() {
     setScanError(null);
     setScanResult(null);
     try {
-      const result = await analyzeListingImage(imageDataUrl, materialType);
+      const result = await analyzeListingImage(imageDataUrl);
       setScanResult(result);
       if (result.materialType) setMaterialType(String(result.materialType).trim());
       if (result.priceMin != null && Number.isFinite(result.priceMin) && !price)
@@ -174,7 +209,7 @@ export default function CreateListing() {
     } finally {
       setScanLoading(false);
     }
-  }, [materialType, price]);
+  }, [price]);
   const retryScan = useCallback(() => {
     const img = previewUrl || (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null);
     if (img) runScan(img);
@@ -191,9 +226,13 @@ export default function CreateListing() {
 
   useEffect(() => {
     if (!isManual && previewUrl && typeof previewUrl === "string" && previewUrl.startsWith("data:")) {
-      runScan(previewUrl);
+      // Require image + title + price before running AI scan.
+      const cleanTitleLocal = String(title || "").trim();
+      const titleOkLocal = cleanTitleLocal.length >= 3 && cleanTitleLocal.length <= 200;
+      const priceNumLocal = parseFloat(String(price || "").replace(/[^0-9.]/g, "")) || 0;
+      if (titleOkLocal && priceNumLocal > 0) runScan(previewUrl);
     }
-  }, [isManual, previewUrl, runScan]);
+  }, [isManual, previewUrl, runScan, title, price]);
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -254,10 +293,17 @@ export default function CreateListing() {
   const priceNum = parseFloat(String(price).replace(/[^0-9.]/g, "")) || 0;
   const titleLengthOk = cleanTitle.length >= 3 && cleanTitle.length <= 200;
   const materialTypeLengthOk = cleanMaterialType.length >= 3 && cleanMaterialType.length <= 200;
+  const cleanDescription = description.trim();
+  const cleanListingState = listingState.trim();
+  const descriptionOk = cleanDescription.length >= 3 && cleanDescription.length <= 2000;
+  const listingStateOk = cleanListingState.length >= 2 && cleanListingState.length <= 100;
+  const canRunAiScan = titleLengthOk && Number.isFinite(priceNum) && priceNum > 0;
   const canContinueAi =
     canContinueUpload &&
     titleLengthOk &&
     materialTypeLengthOk &&
+    descriptionOk &&
+    listingStateOk &&
     quantityOk &&
     Number.isFinite(priceNum) &&
     priceNum > 0;
@@ -281,11 +327,11 @@ export default function CreateListing() {
     try {
       if (typeof sessionStorage !== "undefined") {
         sessionStorage.setItem("ecoloop_create_listing_manual", "true");
-        sessionStorage.removeItem("ecoloop_create_listing_upload");
         sessionStorage.removeItem(SCAN_RESULT_STORAGE_KEY);
       }
     } catch (_) {}
-    navigate("/seller/create-listing/material-details");
+    // Always route to the Upload page first for manual flow.
+    navigate("/seller/create-listing");
   };
 
   return (
@@ -458,22 +504,62 @@ export default function CreateListing() {
                   )}
                 </div>
                 <div className="material-details-field">
-                  <label className="material-details-label">Material Type</label>
-                  <div
-                    className="material-details-input material-details-input-readonly"
-                    aria-label="Material type (from AI scan)"
-                  >
-                    {scanResult?.materialType ?? materialType ? (
-                      <span className="material-details-readonly-value">{scanResult?.materialType || materialType}</span>
-                    ) : (
-                      <span className="material-details-readonly-placeholder">Material type will appear here after you run AI Scan</span>
-                    )}
-                  </div>
-                  {showUploadError && (!materialTypeLengthOk) && (
+                  <label className="material-details-label">Description</label>
+                  <textarea
+                    className="material-details-input material-details-textarea"
+                    rows={4}
+                    placeholder="Describe the material, condition, and any relevant details for buyers."
+                    aria-label="Listing description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                  />
+                  {showUploadError && !descriptionOk && (
                     <span className="register-field-error" role="alert">
-                      Upload an image and run AI Scan to detect material type.
+                      {cleanDescription.length === 0
+                        ? "Description is required"
+                        : cleanDescription.length < 3
+                          ? "Description must be at least 3 characters"
+                          : "Description must be at most 2000 characters"}
                     </span>
                   )}
+                </div>
+                <div className="material-details-field">
+                  <label className="material-details-label">State</label>
+                  <input
+                    type="text"
+                    className="material-details-input"
+                    placeholder="e.g., Lagos"
+                    aria-label="State or region"
+                    value={listingState}
+                    onChange={(e) => setListingState(e.target.value)}
+                  />
+                  {showUploadError && !listingStateOk && (
+                    <span className="register-field-error" role="alert">
+                      {cleanListingState.length === 0 ? "State is required" : "State must be between 2 and 100 characters"}
+                    </span>
+                  )}
+                </div>
+                <div className="material-details-field">
+                  <label className="material-details-label">Location</label>
+                  <input
+                    type="text"
+                    className="material-details-input"
+                    placeholder="e.g., City, area, or landmark"
+                    aria-label="Pickup or material location"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                  />
+                </div>
+                <div className="material-details-field">
+                  <label className="material-details-label">Notes</label>
+                  <textarea
+                    className="material-details-input material-details-textarea"
+                    rows={3}
+                    placeholder="Optional: pick-up windows, loading help, contact preferences, etc."
+                    aria-label="Additional notes for buyers"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
                 </div>
                 <div className="material-details-field">
                   <label className="material-details-label">Quantity Available</label>
@@ -501,7 +587,7 @@ export default function CreateListing() {
               <div className="create-listing-card set-price-card">
                 <label className="material-details-label">Set Your Asking Price</label>
                 <div className="set-price-input-row">
-                  <span className="set-price-currency">₦</span>
+                  <span className="set-price-currency" aria-hidden="true" />
                   <input
                     type="text"
                     className="set-price-input"
@@ -511,8 +597,15 @@ export default function CreateListing() {
                     aria-label="Asking price"
                   />
                   <div className="material-details-select-wrap set-price-unit-wrap">
-                    <select className="material-details-select set-price-unit-select" aria-label="Unit">
-                      <option>per ton</option>
+                    <select
+                      className="material-details-select set-price-unit-select"
+                      aria-label="Currency"
+                      value={currency}
+                      onChange={(e) => setCurrency(e.target.value)}
+                    >
+                      <option value="NGN">Naira (₦)</option>
+                      <option value="USD">Dollar ($)</option>
+                      <option value="GBP">Pounds (£)</option>
                     </select>
                     <IconChevronDown />
                   </div>
@@ -522,6 +615,25 @@ export default function CreateListing() {
                   <span className="set-price-checkbox-label">Allow potential buyers to negotiate or send counter-offers</span>
                 </label>
               </div>
+              {!scanLoading && !scanError && !scanResult && (previewUrl || fileName) && (
+                <div style={{ marginTop: "0.75rem" }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={!canRunAiScan}
+                    aria-disabled={!canRunAiScan}
+                    onClick={() => {
+                      if (!canRunAiScan) {
+                        setScanError("Please enter a valid title and price before running AI scan.");
+                        return;
+                      }
+                      runScan(previewUrl || sessionStorage.getItem("ecoloop_create_listing_upload"));
+                    }}
+                  >
+                    Scan
+                  </button>
+                </div>
+              )}
               <div className="create-listing-card ai-recognition-results-card">
                 <h3 className="ai-recognition-results-title">
                   <IconSpark className="ai-recognition-results-icon" /> AI Scan
@@ -548,9 +660,9 @@ export default function CreateListing() {
                   </>
                 )}
                 {!scanLoading && !scanError && !scanResult && (previewUrl || fileName) && (
-                  <button type="button" className="btn btn-secondary" onClick={() => runScan(previewUrl || sessionStorage.getItem("ecoloop_create_listing_upload"))}>
-                    Run AI Scan
-                  </button>
+                  <p className="ai-recognition-scan-placeholder">
+                    {canRunAiScan ? "Click the Scan button above to run AI analysis." : "Image, title, and price are required before AI scan shows results."}
+                  </p>
                 )}
                 {!scanLoading && !scanError && !scanResult && !previewUrl && !fileName && (
                   <p className="ai-recognition-scan-placeholder">Upload an image above to run AI scan.</p>
@@ -563,7 +675,7 @@ export default function CreateListing() {
             <div className="register-form-errors create-listing-field-errors" role="alert">
               {isManual
                 ? "Please upload an image to continue."
-                : "Please complete all fields: upload an image, title, material type, quantity (min 100 kg or 1 piece), and price."}
+                : "Please complete all fields: upload an image, title, description, state, quantity (min 100 kg or 1 piece), price, and a successful AI Scan (for material type)."}
             </div>
           )}
           <p className="material-details-support">

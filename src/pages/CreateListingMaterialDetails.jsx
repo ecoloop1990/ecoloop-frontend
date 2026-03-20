@@ -84,6 +84,18 @@ export default function CreateListingMaterialDetails() {
   const [unit, setUnit] = useState(() =>
     typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.unit) || "tons" : "tons"
   );
+  const [description, setDescription] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.description) || "" : ""
+  );
+  const [listingState, setListingState] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.listingState) || "" : ""
+  );
+  const [location, setLocation] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.location) || "" : ""
+  );
+  const [notes, setNotes] = useState(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.notes) || "" : ""
+  );
 
   useEffect(() => {
     if (typeof sessionStorage !== "undefined") {
@@ -100,21 +112,47 @@ export default function CreateListingMaterialDetails() {
       if (unit !== undefined) sessionStorage.setItem(STORAGE_KEYS.unit, unit);
     }
   }, [unit]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && description !== undefined)
+      sessionStorage.setItem(STORAGE_KEYS.description, description);
+  }, [description]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && listingState !== undefined)
+      sessionStorage.setItem(STORAGE_KEYS.listingState, listingState);
+  }, [listingState]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && location !== undefined)
+      sessionStorage.setItem(STORAGE_KEYS.location, location);
+  }, [location]);
+  useEffect(() => {
+    if (typeof sessionStorage !== "undefined" && notes !== undefined)
+      sessionStorage.setItem(STORAGE_KEYS.notes, notes);
+  }, [notes]);
 
   const cleanMaterialType = materialType.trim();
   const quantityNumber = parseFloat(String(quantity).replace(/,/g, "")) || 0;
   const qtyKg = unit === "kg" ? quantityNumber : unit === "tons" ? quantityNumber * 1000 : quantityNumber;
   const quantityOk = unit === "pcs" ? (Number.isFinite(quantityNumber) && quantityNumber >= 1) : (Number.isFinite(qtyKg) && qtyKg >= 100);
+  const cleanDescription = description.trim();
+  const cleanListingState = listingState.trim();
+  const descriptionOk = cleanDescription.length >= 3 && cleanDescription.length <= 2000;
+  const listingStateOk = cleanListingState.length >= 2 && cleanListingState.length <= 100;
   const canContinue =
     cleanMaterialType.length >= 3 &&
     cleanMaterialType.length <= 200 &&
-    quantityOk;
+    quantityOk &&
+    descriptionOk &&
+    listingStateOk;
   const [showFieldErrors, setShowFieldErrors] = useState(false);
 
   const materialTypeInvalid =
     showFieldErrors &&
     (cleanMaterialType.length === 0 || cleanMaterialType.length < 3 || cleanMaterialType.length > 200);
   const quantityInvalid = showFieldErrors && (!quantity.trim() || (unit === "pcs" ? !Number.isFinite(quantityNumber) || quantityNumber < 1 : !Number.isFinite(qtyKg) || qtyKg < 100));
+  const descriptionInvalid =
+    showFieldErrors && (cleanDescription.length === 0 || cleanDescription.length < 3 || cleanDescription.length > 2000);
+  const listingStateInvalid =
+    showFieldErrors && (cleanListingState.length === 0 || cleanListingState.length < 2 || cleanListingState.length > 100);
 
   const handleContinue = () => {
     if (canContinue) {
@@ -243,10 +281,61 @@ export default function CreateListingMaterialDetails() {
               {materialTypeInvalid && (
                 <span id="material-type-error" className="register-field-error" role="alert">
                   {cleanMaterialType.length === 0
-                    ? "Title is required"
-                    : "Title must be between 3 and 200 characters"}
+                    ? "Material type is required"
+                    : "Material type must be between 3 and 200 characters"}
                 </span>
               )}
+            </div>
+            <div className="material-details-field">
+              <label className="material-details-label">Description</label>
+              <textarea
+                className={"material-details-textarea material-details-input" + (descriptionInvalid ? " material-details-input-invalid" : "")}
+                rows={4}
+                placeholder="Describe the material, condition, and any relevant details for buyers."
+                aria-label="Listing description"
+                aria-invalid={descriptionInvalid}
+                aria-describedby={descriptionInvalid ? "description-error" : undefined}
+                value={description}
+                onChange={(e) => { setDescription(e.target.value); setShowFieldErrors(false); }}
+              />
+              {descriptionInvalid && (
+                <span id="description-error" className="register-field-error" role="alert">
+                  {cleanDescription.length === 0
+                    ? "Description is required"
+                    : cleanDescription.length < 3
+                      ? "Description must be at least 3 characters"
+                      : "Description must be at most 2000 characters"}
+                </span>
+              )}
+            </div>
+            <div className="material-details-field">
+              <label className="material-details-label">State</label>
+              <input
+                type="text"
+                className={"material-details-input" + (listingStateInvalid ? " material-details-input-invalid" : "")}
+                placeholder="e.g., Lagos"
+                aria-label="State or region"
+                aria-invalid={listingStateInvalid}
+                aria-describedby={listingStateInvalid ? "listing-state-error" : undefined}
+                value={listingState}
+                onChange={(e) => { setListingState(e.target.value); setShowFieldErrors(false); }}
+              />
+              {listingStateInvalid && (
+                <span id="listing-state-error" className="register-field-error" role="alert">
+                  {cleanListingState.length === 0 ? "State is required" : "State must be between 2 and 100 characters"}
+                </span>
+              )}
+            </div>
+            <div className="material-details-field">
+              <label className="material-details-label">Location</label>
+              <input
+                type="text"
+                className="material-details-input"
+                placeholder="e.g., City, area, or landmark"
+                aria-label="Pickup or material location"
+                value={location}
+                onChange={(e) => { setLocation(e.target.value); setShowFieldErrors(false); }}
+              />
             </div>
             <div className="material-details-field">
               <label className="material-details-label">Quantity Available</label>
@@ -288,14 +377,16 @@ export default function CreateListingMaterialDetails() {
             </div>
             <div className="material-details-field">
               <label className="material-details-label material-details-label-optional">
-                Notes (Optional)
+                Notes (optional)
                 <span className="material-details-optional-tag">OPTIONAL</span>
               </label>
               <textarea
                 className="material-details-textarea"
-                placeholder="Describe the condition, packaging, or purity of the waste..."
-                rows={4}
+                placeholder="Pick-up windows, loading help, contact preferences, etc."
+                rows={3}
                 aria-label="Notes (optional)"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
               />
             </div>
           </div>

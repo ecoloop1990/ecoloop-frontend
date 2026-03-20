@@ -159,8 +159,11 @@ export default function Marketplace() {
       .then((res) => {
         if (cancelled) return;
         const status = (s) => (s || "").toUpperCase();
-        // Only published listings are treated as active/visible in the marketplace
-        const list = (res.listings || []).filter((l) => status(l.status) === "PUBLISHED");
+        // Backend may mark visible listings as either PUBLISHED or ACTIVE.
+        const list = (res.listings || []).filter((l) => {
+          const s = status(l.status);
+          return s === "PUBLISHED" || s === "ACTIVE";
+        });
         setApiListings(list.map((l) => apiListingToMarketplaceCard(l, imgHDPE)));
       })
       .catch(() => {
@@ -274,7 +277,7 @@ export default function Marketplace() {
                 </span>
                 <div className="marketplace-nav-dropdown-menu">
                   <Link to="/seller/create-listing" className="marketplace-nav-dropdown-option" onClick={() => { try { sessionStorage.removeItem("ecoloop_create_listing_manual"); } catch (_) {} }}>AI Scan</Link>
-                  <Link to="/seller/create-listing/material-details" className="marketplace-nav-dropdown-option" onClick={() => { try { sessionStorage.setItem("ecoloop_create_listing_manual", "true"); sessionStorage.removeItem("ecoloop_create_listing_upload"); sessionStorage.removeItem("ecoloop_create_listing_scan_result"); } catch (_) {} }}>Manual Entry</Link>
+                  <Link to="/seller/create-listing" className="marketplace-nav-dropdown-option" onClick={() => { try { sessionStorage.setItem("ecoloop_create_listing_manual", "true"); sessionStorage.removeItem("ecoloop_create_listing_scan_result"); } catch (_) {} }}>Manual Entry</Link>
                 </div>
               </div>
               <Link to="/seller/inventory" className="marketplace-nav-item">

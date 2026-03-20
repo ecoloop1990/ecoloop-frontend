@@ -475,8 +475,9 @@ export async function analyzeListingImage(imageDataUrl, materialType) {
  * POST /api/v1/listings/ai (CREATE LISTING USING AI Scan)
  * Content-Type: multipart/form-data
  * Body: image * (binary), title * (string), description (string), price * (number), currency (string), state (string), location (string), notes (string), allowNegotiation (optional)
+ * - quantity (number), unit (string), materialType (string) are also sent when provided.
  * Responses: 201 AI listing created successfully | 400 Image missing | 502 AI analysis failed (no links in response)
- * @param {object} payload - { image: File|Blob|string (data URL), title: string, description?: string, price: number, currency?: string, state?: string, location?: string, notes?: string, allowNegotiation?: boolean }
+ * @param {object} payload - { image: File|Blob|string (data URL), title: string, description?: string, price: number, currency?: string, state?: string, location?: string, notes?: string, materialType?: string, quantity?: number, unit?: string, allowNegotiation?: boolean }
  * @returns {Promise<object>} Response body (listing/id optional)
  */
 export async function createListingAi(payload) {
@@ -505,6 +506,15 @@ export async function createListingAi(payload) {
   form.append("state", String(payload.state ?? "Lagos").trim());
   form.append("location", String(payload.location ?? "").trim());
   form.append("notes", String(payload.notes ?? "").trim());
+  if (payload.materialType != null) {
+    form.append("materialType", String(payload.materialType ?? "").trim());
+  }
+  if (payload.quantity != null) {
+    form.append("quantity", String(Number(payload.quantity) || 0));
+  }
+  if (payload.unit != null) {
+    form.append("unit", String(payload.unit ?? "").trim());
+  }
   if (payload.allowNegotiation === true) {
     form.append("allowNegotiation", "true");
   }

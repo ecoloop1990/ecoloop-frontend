@@ -87,7 +87,6 @@ const STEPS_MANUAL = [
   { num: 4, label: "Review", completed: true },
 ];
 
-const NOTES_STORAGE_KEY = "ecoloop_create_listing_notes";
 const DRAFTS_STORAGE_KEY = "ecoloop_inventory_drafts";
 const DEFAULT_NOTES = "Material is already sorted and baled. Pick-up required between 8 AM and 4 PM. Loading assistance available on site with forklift. Please confirm vehicle size before dispatch.";
 
@@ -118,7 +117,9 @@ export default function CreateListingReview() {
   const [publishError, setPublishError] = useState("");
   const [specialInstructions, setSpecialInstructions] = useState(() => {
     if (typeof sessionStorage === "undefined") return DEFAULT_NOTES;
-    return sessionStorage.getItem(NOTES_STORAGE_KEY) || DEFAULT_NOTES;
+    const raw = sessionStorage.getItem(STORAGE_KEYS.notes);
+    if (raw != null) return raw;
+    return DEFAULT_NOTES;
   });
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [notesEditDraft, setNotesEditDraft] = useState("");
@@ -131,7 +132,7 @@ export default function CreateListingReview() {
   const saveNotes = () => {
     const trimmed = notesEditDraft.trim() || DEFAULT_NOTES;
     setSpecialInstructions(trimmed);
-    if (typeof sessionStorage !== "undefined") sessionStorage.setItem(NOTES_STORAGE_KEY, trimmed);
+    if (typeof sessionStorage !== "undefined") sessionStorage.setItem(STORAGE_KEYS.notes, trimmed);
     setIsEditingNotes(false);
   };
   const cancelEditingNotes = () => {
@@ -143,20 +144,28 @@ export default function CreateListingReview() {
     if (typeof sessionStorage !== "undefined") {
       sessionStorage.setItem("ecoloop_create_listing_draft_saved_at", new Date().toISOString());
     }
+    const currency =
+      typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.currency) || "NGN").trim().toUpperCase() : "NGN";
     const allowNegotiation = typeof sessionStorage !== "undefined" && sessionStorage.getItem("ecoloop_create_listing_allow_negotiation") === "true";
     const quantity = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.quantity) || String(quantityTons) : String(quantityTons);
     const unit = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.unit) || "tons" : "tons";
     const imageDataUrl = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null;
+    const descDraft = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.description) || "").trim() : "";
+    const stateDraft = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.listingState) || "").trim() : "";
+    const locationDraft = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.location) || "").trim() : "";
     const draft = {
       title: titleFromFlow || "Listing",
-      description: specialInstructions,
+      description: descDraft || specialInstructions,
+      listingState: stateDraft,
+      location: locationDraft,
+      notes: specialInstructions,
       quantityDisplay,
       quantityTons,
       quantity,
       unit,
       materialType: materialType || "PLASTIC",
       price: Number.isFinite(priceFromStorage) && priceFromStorage > 0 ? priceFromStorage : 165000,
-      currency: "NGN",
+      currency,
       allowNegotiation,
       imageDataUrl: imageDataUrl && typeof imageDataUrl === "string" && imageDataUrl.startsWith("data:") ? imageDataUrl : null,
     };
@@ -185,6 +194,10 @@ export default function CreateListingReview() {
     ? String(sessionStorage.getItem("ecoloop_create_listing_price") || "")
     : "";
   const priceFromStorage = parseFloat(rawPriceFromStorage.replace(/[^0-9.]/g, ""));
+  const currency = typeof sessionStorage !== "undefined"
+    ? (sessionStorage.getItem(STORAGE_KEYS.currency) || "NGN").trim().toUpperCase()
+    : "NGN";
+  const currencySymbol = currency === "USD" ? "$" : currency === "GBP" ? "£" : "₦";
   const allowNegotiationFromStorage = typeof sessionStorage !== "undefined" && sessionStorage.getItem("ecoloop_create_listing_allow_negotiation") === "true";
   const weightKg = Math.round(quantityTons * 1000) || 5000;
   const cleanMaterialType = (materialType || "").trim();
@@ -194,6 +207,12 @@ export default function CreateListingReview() {
   const cleanTitleFromStorage = rawTitleFromStorage.trim();
   const titleFromFlow = cleanTitleFromStorage || cleanMaterialType;
   const imagePreview = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null;
+  const listingDescriptionPreview =
+    typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.description) || "").trim() : "";
+  const listingStatePreview =
+    typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.listingState) || "").trim() : "";
+  const listingLocationPreview =
+    typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.location) || "").trim() : "";
   const impactStepName = isManual ? "Quantity step" : "Input Details";
   const impactStepPath = isManual ? "/seller/create-listing/material-details" : "/seller/create-listing";
 
@@ -206,10 +225,14 @@ export default function CreateListingReview() {
       const image = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null;
       const allowNegotiation = typeof sessionStorage !== "undefined" && sessionStorage.getItem("ecoloop_create_listing_allow_negotiation") === "true";
       const title = titleFromFlow;
-      const description = specialInstructions;
+      const description =
+        typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.description) || "").trim() : "";
+      const state =
+        typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.listingState) || "").trim() : "";
+      const location =
+        typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.location) || "").trim() : "";
+      const notes = specialInstructions.trim();
       const price = priceFromStorage;
-      const currency = "NGN";
-      const state = "Lagos";
       const materialTypeStr = (materialType || "PLASTIC").trim().toUpperCase();
       const rawUnit = (typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.unit) || "tons") : "tons").toLowerCase();
       const rawQty = typeof sessionStorage !== "undefined" ? parseFloat(String(sessionStorage.getItem(STORAGE_KEYS.quantity) || "").replace(/[^0-9.]/g, "")) || 0 : 0;
@@ -224,11 +247,42 @@ export default function CreateListingReview() {
         titleFromFlow,
         title,
         price,
+        currency,
         hasImage: Boolean(image),
+        quantityForApi,
+        unitForApi,
+        state,
+        location,
+        notesPreview: notes ? `${notes.slice(0, 40)}${notes.length > 40 ? "..." : ""}` : "",
       });
 
       if (!image || !title || !Number.isFinite(price) || price <= 0) {
         setPublishError("Image, Title, Material Type, and Price are required to publish. Please go back and complete these fields.");
+        return;
+      }
+      if (!description || description.length < 3) {
+        setPublishError("Description is required (at least 3 characters). Go back and complete the listing form.");
+        return;
+      }
+      if (!state || state.length < 2) {
+        setPublishError("State is required. Go back and complete the listing form.");
+        return;
+      }
+
+      // Validate quantity for backend payload.
+      const quantityOkForApi =
+        rawUnit === "pcs"
+          ? Number.isFinite(quantityForApi) && quantityForApi >= 1
+          : rawUnit === "kg"
+            ? Number.isFinite(quantityForApi) && quantityForApi >= 100
+            : Number.isFinite(quantityForApi) && quantityForApi >= 0.1; // tons
+      if (!quantityOkForApi) {
+        setPublishError("Quantity is required. Please go back and complete the quantity step.");
+        return;
+      }
+
+      if (!materialTypeStr || materialTypeStr.length < 3) {
+        setPublishError("Material type is required. Please go back and complete the material step.");
         return;
       }
 
@@ -241,8 +295,11 @@ export default function CreateListingReview() {
           price,
           currency,
           state,
-          location: "",
-          notes: description,
+          location,
+          notes,
+          materialType: materialTypeStr,
+          quantity: quantityForApi,
+          unit: unitForApi,
           allowNegotiation,
         });
       } else {
@@ -256,7 +313,8 @@ export default function CreateListingReview() {
           price,
           currency,
           state,
-          notes: description,
+          location,
+          notes,
         });
       }
       const listingId = data.listing?.id ?? data.id ?? data.listingId;
@@ -399,7 +457,22 @@ export default function CreateListingReview() {
               </button>
               <h2 className="review-listing-name">{titleFromFlow || "Listing"}</h2>
               <p className="review-listing-type">{(cleanMaterialType || "Material")} • Recyclable</p>
+              {listingDescriptionPreview ? (
+                <p className="review-listing-description">{listingDescriptionPreview}</p>
+              ) : null}
               <div className="review-listing-meta">
+                {listingStatePreview ? (
+                  <div className="review-listing-meta-item">
+                    <span className="review-listing-meta-label">STATE</span>
+                    <span className="review-listing-meta-value">{listingStatePreview}</span>
+                  </div>
+                ) : null}
+                {listingLocationPreview ? (
+                  <div className="review-listing-meta-item">
+                    <span className="review-listing-meta-label">LOCATION</span>
+                    <span className="review-listing-meta-value">{listingLocationPreview}</span>
+                  </div>
+                ) : null}
                 <div className="review-listing-meta-item">
                   <span className="review-listing-meta-label">QUANTITY</span>
                   <span className="review-listing-meta-value">{quantityDisplay}</span>
@@ -410,7 +483,9 @@ export default function CreateListingReview() {
                     {Number.isFinite(priceFromStorage) && priceFromStorage > 0
                       ? (() => {
                           const unitLabel = (typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.unit) || "tons") : "tons").toLowerCase();
-                          return isManual ? `₦${Number(priceFromStorage).toLocaleString()} / ${unitLabel}` : `₦${Number(priceFromStorage).toLocaleString()} total`;
+                          return isManual
+                            ? `${currencySymbol}${Number(priceFromStorage).toLocaleString()} / ${unitLabel}`
+                            : `${currencySymbol}${Number(priceFromStorage).toLocaleString()} total`;
                         })()
                       : "—"}
                   </span>
@@ -429,7 +504,7 @@ export default function CreateListingReview() {
             <div className="review-section-header">
               <span className="review-section-title">
                 <IconDoc className="review-section-icon" />
-                SPECIAL INSTRUCTIONS
+                NOTES
               </span>
               {!isEditingNotes ? (
                 <button type="button" className="review-edit-notes" onClick={startEditingNotes}>

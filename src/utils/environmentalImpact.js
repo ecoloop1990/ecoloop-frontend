@@ -9,6 +9,11 @@ const STORAGE_KEYS = {
   quantity: "ecoloop_create_listing_quantity",
   unit: "ecoloop_create_listing_unit",
   materialType: "ecoloop_create_listing_material_type",
+  description: "ecoloop_create_listing_description",
+  listingState: "ecoloop_create_listing_state",
+  location: "ecoloop_create_listing_location",
+  currency: "ecoloop_create_listing_currency",
+  notes: "ecoloop_create_listing_notes",
 };
 
 /** Default quantity in tons if not set */
