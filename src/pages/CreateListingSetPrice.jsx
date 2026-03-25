@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 
 const ALLOW_NEGOTIATION_KEY = "ecoloop_create_listing_allow_negotiation";
 const PRICE_STORAGE_KEY = "ecoloop_create_listing_price";
@@ -159,7 +160,7 @@ export default function CreateListingSetPrice() {
   return (
     <div className="seller-layout seller-layout-create">
       <aside className="producer-sidebar seller-sidebar-white">
-        <Link to="/" className="producer-sidebar-logo">
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className="producer-sidebar-logo">
           <img src={ecoLoopLogo} alt="EcoLoop" />
         </Link>
         <nav className="producer-sidebar-nav">

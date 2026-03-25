@@ -1,10 +1,13 @@
 import { Link } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
-import { getAuthToken } from "../utils/auth";
+import { getAuthToken, getAuthUser } from "../utils/auth";
 import { useToast } from "../contexts/ToastContext";
 
 function Navbar() {
   const isLoggedIn = Boolean(getAuthToken());
+  const user = getAuthUser();
+  const isBuyer = (user?.userType ?? user?.role) === "buyer";
+  const dashboardHref = isBuyer ? "/buyer/dashboard" : "/seller/dashboard";
   const showToast = useToast();
 
   const handleMarketplaceClick = (e) => {
@@ -37,8 +40,14 @@ function Navbar() {
         )}
       </nav>
       <div className="navbar-actions">
-        <Link to="/login" className="btn btn-outline">Sign in</Link>
-        <Link to="/register" className="btn btn-primary">Sign up</Link>
+        {isLoggedIn ? (
+          <Link to={dashboardHref} className="btn btn-primary">Go to dashboard</Link>
+        ) : (
+          <>
+            <Link to="/login" className="btn btn-outline">Sign in</Link>
+            <Link to="/register" className="btn btn-primary">Sign up</Link>
+          </>
+        )}
       </div>
     </header>
   );

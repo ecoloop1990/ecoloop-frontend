@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import AvatarMenu from "../components/AvatarMenu";
 import GlobalSearchBar from "../components/GlobalSearchBar";
 import placeholderBottle from "../assets/inventory/hdpe-plastic.png";
@@ -154,7 +155,7 @@ export default function AIRecognition() {
   return (
     <div className="seller-layout ai-recognition-layout">
       <aside className="producer-sidebar ai-scan-sidebar">
-        <Link to="/" className="producer-sidebar-logo">
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className="producer-sidebar-logo">
           <img src={ecoLoopLogo} alt="Eco loop" />
         </Link>
         <nav className="producer-sidebar-nav">

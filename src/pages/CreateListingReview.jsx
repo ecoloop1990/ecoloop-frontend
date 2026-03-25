@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import AvatarMenu from "../components/AvatarMenu";
 import { createListingManual, createListingAi } from "../services/listingsApi";
 import {
@@ -180,10 +181,13 @@ export default function CreateListingReview() {
   const materialType = getMaterialTypeFromStorage();
   const hasQuantity = hasQuantityInStorage();
   const hasMaterialType = (materialType || "").trim().length > 0;
-  const rawUnitFromStorage = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.unit) || "tons").toLowerCase() : "tons";
+  const rawUnitFromStorage = typeof sessionStorage !== "undefined"
+    ? (sessionStorage.getItem(STORAGE_KEYS.unit) || "tons").toLowerCase()
+    : "tons";
+  const rawUnitFromStorageSafe = rawUnitFromStorage === "pcs" ? "kg" : rawUnitFromStorage;
   const rawQuantityFromStorage = typeof sessionStorage !== "undefined" ? parseFloat(String(sessionStorage.getItem(STORAGE_KEYS.quantity) || "").replace(/[^0-9.]/g, "")) || 0 : 0;
-  const quantityDisplay = rawUnitFromStorage === "pcs"
-    ? `${Math.round(rawQuantityFromStorage)} PCS`
+  const quantityDisplay = rawUnitFromStorageSafe === "kg"
+    ? `${Math.round(rawQuantityFromStorage)} kg`
     : quantityTons >= 1
       ? `${quantityTons.toFixed(1)} Tons`
       : `${Math.round(quantityTons * 1000)} kg`;
@@ -235,9 +239,10 @@ export default function CreateListingReview() {
       const price = priceFromStorage;
       const materialTypeStr = (materialType || "PLASTIC").trim().toUpperCase();
       const rawUnit = (typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.unit) || "tons") : "tons").toLowerCase();
+      const rawUnitSafe = rawUnit === "pcs" ? "kg" : rawUnit;
       const rawQty = typeof sessionStorage !== "undefined" ? parseFloat(String(sessionStorage.getItem(STORAGE_KEYS.quantity) || "").replace(/[^0-9.]/g, "")) || 0 : 0;
-      const quantityForApi = rawUnit === "pcs" ? Math.round(rawQty) : rawUnit === "kg" ? weightKg : Number(quantityTons.toFixed(1));
-      const unitForApi = rawUnit === "pcs" ? "pcs" : rawUnit === "kg" ? "kg" : "tons";
+      const quantityForApi = rawUnitSafe === "kg" ? weightKg : Number(quantityTons.toFixed(1));
+      const unitForApi = rawUnitSafe === "kg" ? "kg" : "tons";
 
       // Debug logs to verify what we send to backend (remove after debugging)
       // eslint-disable-next-line no-console
@@ -271,11 +276,9 @@ export default function CreateListingReview() {
 
       // Validate quantity for backend payload.
       const quantityOkForApi =
-        rawUnit === "pcs"
-          ? Number.isFinite(quantityForApi) && quantityForApi >= 1
-          : rawUnit === "kg"
-            ? Number.isFinite(quantityForApi) && quantityForApi >= 100
-            : Number.isFinite(quantityForApi) && quantityForApi >= 0.1; // tons
+        rawUnitSafe === "kg"
+          ? Number.isFinite(quantityForApi) && quantityForApi >= 100
+          : Number.isFinite(quantityForApi) && quantityForApi >= 0.1; // tons
       if (!quantityOkForApi) {
         setPublishError("Quantity is required. Please go back and complete the quantity step.");
         return;
@@ -341,7 +344,7 @@ export default function CreateListingReview() {
   return (
     <div className="seller-layout seller-layout-create seller-layout-review">
       <aside className="producer-sidebar seller-sidebar seller-sidebar-green seller-sidebar-with-plan">
-        <Link to="/" className="producer-sidebar-logo">
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className="producer-sidebar-logo">
           <img src={ecoLoopLogo} alt="EcoLoop" />
         </Link>
         <nav className="producer-sidebar-nav">

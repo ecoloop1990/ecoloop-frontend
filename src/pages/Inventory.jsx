@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import { getListings, updateListingStatus } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
 import { getListingImageUrl } from "../utils/apiConfig";
@@ -297,7 +298,7 @@ export default function Inventory() {
   return (
     <div className="seller-layout producer-dashboard-layout">
       <aside className="producer-sidebar inventory-sidebar">
-        <Link to="/" className="producer-sidebar-logo">
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className="producer-sidebar-logo">
           <img src={ecoLoopLogo} alt="Eco loop" />
         </Link>
         <nav className="producer-sidebar-nav">

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
 import GlobalSearchBar from "../components/GlobalSearchBar";
@@ -329,7 +330,7 @@ export default function SellerTransactions() {
   return (
     <div className="seller-layout producer-dashboard-layout seller-transactions-layout">
       <aside className="producer-sidebar">
-        <Link to="/" className="producer-sidebar-logo">
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className="producer-sidebar-logo">
           <img src={ecoLoopLogo} alt="Eco loop" />
         </Link>
         <nav className="producer-sidebar-nav">

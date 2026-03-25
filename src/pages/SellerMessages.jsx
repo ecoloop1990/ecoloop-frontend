@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { useState, useEffect, useMemo, useRef } from "react";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import AvatarMenu from "../components/AvatarMenu";
 import { getListings } from "../services/listingsApi";
 import { getProducerLevelFromListings } from "../utils/producerLevel";
@@ -232,7 +233,7 @@ export default function SellerMessages() {
   return (
     <div className={isProducer ? "messages-layout messages-layout-producer" : "messages-layout"}>
       <aside className={isProducer ? "producer-sidebar messages-sidebar" : "buyer-sidebar messages-sidebar"}>
-        <Link to="/" className={isProducer ? "producer-sidebar-logo" : "buyer-sidebar-logo"}>
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className={isProducer ? "producer-sidebar-logo" : "buyer-sidebar-logo"}>
           <img src={ecoLoopLogo} alt="Eco loop" />
         </Link>
         <nav className={isProducer ? "producer-sidebar-nav" : "buyer-sidebar-nav"}>

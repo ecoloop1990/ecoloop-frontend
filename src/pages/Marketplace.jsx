@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import AvatarMenu from "../components/AvatarMenu";
 import imgHDPE from "../assets/services/hdpe.png";
 import { useToast } from "../contexts/ToastContext";
@@ -133,6 +134,7 @@ const FILTERS = [
 ];
 
 export default function Marketplace() {
+  const navigate = useNavigate();
   const { fullName, initials } = getFullNameAndInitials();
   const user = getAuthUser();
   const userTypeRaw = (user?.userType ?? user?.role ?? "").toString().toLowerCase();
@@ -146,6 +148,7 @@ export default function Marketplace() {
   const [activeFilterId, setActiveFilterId] = useState("all");
   const [apiListings, setApiListings] = useState([]);
   const [listingsLoading, setListingsLoading] = useState(false);
+  const RECENT_ORDERS_KEY = "ecoloop_recent_orders";
 
   useEffect(() => {
     let cancelled = false;
@@ -233,9 +236,27 @@ export default function Marketplace() {
     if (!Number.isFinite(qty) || qty <= 0) return;
     setOrdering(true);
     try {
-      await createTransaction({ listingId: orderModal.id, quantity: qty });
+      const tx = await createTransaction({ listingId: orderModal.id, quantity: qty });
+      const orderForList = {
+        id: String(tx?.transaction?.id || tx?.id || `temp-${Date.now()}`),
+        materialName: orderModal.title || "Material",
+        buyerName: typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Buyer") : "Buyer",
+        quantityOrdered: `${Math.round(qty)} kg`,
+        priceText: orderModal.price || "—",
+        orderDate: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+        status: "Pending",
+      };
+      if (typeof window !== "undefined") {
+        try {
+          const raw = window.localStorage.getItem(RECENT_ORDERS_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          const next = [orderForList, ...(Array.isArray(parsed) ? parsed : [])].slice(0, 50);
+          window.localStorage.setItem(RECENT_ORDERS_KEY, JSON.stringify(next));
+        } catch (_) {}
+      }
       showToast("Order created successfully.");
       closeOrder();
+      navigate("/buyer/orders");
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Could not create order. Please try again.";
       showToast(msg);
@@ -247,7 +268,7 @@ export default function Marketplace() {
   return (
     <div className="seller-layout marketplace-layout">
       <aside className="marketplace-sidebar">
-        <Link to="/" className="marketplace-sidebar-logo">
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className="marketplace-sidebar-logo">
           <img src={ecoLoopLogo} alt="Eco loop" />
         </Link>
         <nav className="marketplace-sidebar-nav">

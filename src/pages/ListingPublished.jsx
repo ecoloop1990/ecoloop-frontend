@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import { LISTING_PUBLISHED } from "../utils/successMessages";
 import AvatarMenu from "../components/AvatarMenu";
 
@@ -62,7 +63,7 @@ export default function ListingPublished() {
   return (
     <div className="seller-layout confirmation-layout">
       <aside className="producer-sidebar seller-sidebar seller-sidebar-confirm">
-        <Link to="/" className="producer-sidebar-logo">
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className="producer-sidebar-logo">
           <img src={ecoLoopLogo} alt="Eco loop" />
         </Link>
         <nav className="producer-sidebar-nav">

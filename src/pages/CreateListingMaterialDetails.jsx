@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import { STORAGE_KEYS } from "../utils/environmentalImpact";
 import AvatarMenu from "../components/AvatarMenu";
 
@@ -82,7 +83,14 @@ export default function CreateListingMaterialDetails() {
     typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.quantity) || "" : ""
   );
   const [unit, setUnit] = useState(() =>
-    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.unit) || "tons" : "tons"
+    typeof sessionStorage !== "undefined"
+      ? (() => {
+        const raw = sessionStorage.getItem(STORAGE_KEYS.unit) || "tons";
+        const u = String(raw).toLowerCase();
+        // Backend rejects `unit=pcs`; only allow kg/tons.
+        return u === "pcs" ? "kg" : (u || "tons");
+      })()
+      : "tons"
   );
   const [description, setDescription] = useState(() =>
     typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.description) || "" : ""
@@ -131,8 +139,8 @@ export default function CreateListingMaterialDetails() {
 
   const cleanMaterialType = materialType.trim();
   const quantityNumber = parseFloat(String(quantity).replace(/,/g, "")) || 0;
-  const qtyKg = unit === "kg" ? quantityNumber : unit === "tons" ? quantityNumber * 1000 : quantityNumber;
-  const quantityOk = unit === "pcs" ? (Number.isFinite(quantityNumber) && quantityNumber >= 1) : (Number.isFinite(qtyKg) && qtyKg >= 100);
+  const qtyKg = unit === "kg" ? quantityNumber : quantityNumber * 1000; // unit is kg or tons
+  const quantityOk = Number.isFinite(qtyKg) && qtyKg >= 100;
   const cleanDescription = description.trim();
   const cleanListingState = listingState.trim();
   const descriptionOk = cleanDescription.length >= 3 && cleanDescription.length <= 2000;
@@ -148,7 +156,7 @@ export default function CreateListingMaterialDetails() {
   const materialTypeInvalid =
     showFieldErrors &&
     (cleanMaterialType.length === 0 || cleanMaterialType.length < 3 || cleanMaterialType.length > 200);
-  const quantityInvalid = showFieldErrors && (!quantity.trim() || (unit === "pcs" ? !Number.isFinite(quantityNumber) || quantityNumber < 1 : !Number.isFinite(qtyKg) || qtyKg < 100));
+  const quantityInvalid = showFieldErrors && (!quantity.trim() || !Number.isFinite(qtyKg) || qtyKg < 100);
   const descriptionInvalid =
     showFieldErrors && (cleanDescription.length === 0 || cleanDescription.length < 3 || cleanDescription.length > 2000);
   const listingStateInvalid =
@@ -166,7 +174,7 @@ export default function CreateListingMaterialDetails() {
   return (
     <div className="seller-layout seller-layout-create">
       <aside className="producer-sidebar seller-sidebar-white seller-sidebar-with-plan">
-        <Link to="/" className="producer-sidebar-logo">
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className="producer-sidebar-logo">
           <img src={ecoLoopLogo} alt="EcoLoop" />
         </Link>
         <nav className="producer-sidebar-nav">
@@ -359,19 +367,16 @@ export default function CreateListingMaterialDetails() {
                   >
                     <option value="tons">TONS</option>
                     <option value="kg">KG</option>
-                    <option value="pcs">PCS</option>
                   </select>
                   <IconChevronDown />
                 </div>
               </div>
-              <p className="material-details-hint">{unit === "pcs" ? "Minimum 1 piece." : "Minimum listing requirement is 100 kg."}</p>
+              <p className="material-details-hint">Minimum listing requirement is 100 kg.</p>
               {quantityInvalid && (
                 <span id="quantity-error" className="register-field-error" role="alert">
                   {!quantity.trim()
                     ? "Quantity is required."
-                    : unit === "pcs"
-                      ? (!Number.isFinite(quantityNumber) || quantityNumber < 1 ? "Quantity must be at least 1 piece." : "")
-                      : (!Number.isFinite(qtyKg) || qtyKg < 100 ? "Quantity must be at least 100 kg." : "")}
+                    : (!Number.isFinite(qtyKg) || qtyKg < 100 ? "Quantity must be at least 100 kg." : "")}
                 </span>
               )}
             </div>

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import { useState, useEffect } from "react";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { getListings, updateListingStatus } from "../services/listingsApi";
@@ -230,7 +231,7 @@ export default function ProducerDashboard() {
   return (
     <div className="seller-layout producer-dashboard-layout">
       <aside className="producer-sidebar">
-        <Link to="/" className="producer-sidebar-logo">
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className="producer-sidebar-logo">
           <img src={ecoLoopLogo} alt="Eco loop" />
         </Link>
         <nav className="producer-sidebar-nav">

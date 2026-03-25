@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
+import BuyerSidebar from "../components/BuyerSidebar";
 import { getMyTransactions } from "../services/transactionsApi";
 import { getMarketplaceListings, getListingsFeed } from "../services/listingsApi";
 import { getCo2Savings } from "../utils/environmentalImpact";
@@ -9,17 +9,11 @@ import { getListingImageUrl } from "../utils/apiConfig";
 import { saveBuyerSearch, getBuyerPreferredTerms, scoreRecommendation } from "../utils/buyerBehavior";
 import { computeBuyerProgressLevel } from "../utils/buyerProgress";
 
-const IconGrid = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-);
 const IconBag = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
 );
 const IconOrder = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
-);
-const IconUser = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
 );
 const IconSearch = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -450,39 +444,15 @@ export default function BuyerDashboard() {
 
   return (
     <div className="buyer-layout">
-      <aside className="buyer-sidebar">
-        <Link to="/" className="buyer-sidebar-logo">
-          <img src={ecoLoopLogo} alt="Eco loop" />
-        </Link>
-        <nav className="buyer-sidebar-nav">
-          <Link to="/buyer/dashboard" className="buyer-nav-item buyer-nav-item-active">
-            <IconGrid /> <span>Dashboard</span>
-          </Link>
-          <Link to="/marketplace" className="buyer-nav-item">
-            <IconBag /> <span>My Marketplace</span>
-          </Link>
-          <Link to="/buyer/orders" className="buyer-nav-item">
-            <IconOrder /> <span>Orders</span>
-          </Link>
-          <Link to="/buyer/account" className="buyer-nav-item">
-            <IconUser /> <span>Account Settings</span>
-          </Link>
-        </nav>
-        <div className="buyer-progress">
-          <div className="buyer-progress-label">PROGRESS LEVEL</div>
-          <div className="buyer-progress-bar-wrap">
-            <div className="buyer-progress-bar-inner">
-              <span className="buyer-progress-tier">
-                {pulseLoading ? "—" : `Tier ${progressLevel.tierNum}: ${progressLevel.tierName}`}
-              </span>
-              <div
-                className="buyer-progress-fill"
-                style={{ width: pulseLoading ? "0%" : `${progressLevel.fillPct}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      </aside>
+      <BuyerSidebar
+        active="dashboard"
+        progress={{
+          loading: pulseLoading,
+          tierNum: progressLevel.tierNum,
+          tierName: progressLevel.tierName,
+          fillPct: progressLevel.fillPct,
+        }}
+      />
 
       <div className="buyer-main">
         <header className="seller-topbar seller-topbar-gray seller-topbar-with-breadcrumb buyer-dashboard-topbar">

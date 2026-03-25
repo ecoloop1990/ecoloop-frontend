@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import { getListings } from "../services/listingsApi";
 import { getProducerLevelFromListings } from "../utils/producerLevel";
 import { getFullNameAndInitials } from "../utils/userDisplay";
@@ -150,7 +151,7 @@ export default function AccountSettings() {
   return (
     <div className={isBuyer ? "buyer-layout account-settings-layout" : "seller-layout producer-dashboard-layout account-settings-layout"}>
       <aside className={isBuyer ? "buyer-sidebar" : "producer-sidebar"}>
-        <Link to="/" className={isBuyer ? "buyer-sidebar-logo" : "producer-sidebar-logo"}>
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className={isBuyer ? "buyer-sidebar-logo" : "producer-sidebar-logo"}>
           <img src={ecoLoopLogo} alt="Eco loop" />
         </Link>
         <nav className={isBuyer ? "buyer-sidebar-nav" : "producer-sidebar-nav"}>
@@ -211,7 +212,7 @@ export default function AccountSettings() {
             <GlobalSearchBar />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
-              <span className="seller-topbar-user-role">{roleLabel}</span>
+              {!isBuyer && <span className="seller-topbar-user-role">{roleLabel}</span>}
             </div>
             <AvatarMenu accountPath={accountPath} variant="seller-topbar" />
           </div>
@@ -272,10 +273,12 @@ export default function AccountSettings() {
                         placeholder="John Doe"
                       />
                     </label>
-                    <div className="account-settings-field">
-                      <span className="account-settings-field-label">User Role</span>
-                      <span className="account-settings-role-link">{roleLabel}</span>
-                    </div>
+                    {!isBuyer && (
+                      <div className="account-settings-field">
+                        <span className="account-settings-field-label">User Role</span>
+                        <span className="account-settings-role-link">{roleLabel}</span>
+                      </div>
+                    )}
                     <div className="account-settings-field account-settings-field-with-badge">
                       <span className="account-settings-field-label">Email Address</span>
                       <span className="account-settings-input-wrap">

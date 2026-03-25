@@ -15,6 +15,7 @@ function LandingPage() {
   const user = getAuthUser();
   const isBuyer = (user?.userType ?? user?.role) === "buyer";
   const isContactHash = location.hash === "#contact" || location.hash === "contact";
+  const fromSidebarLogo = location.state?.fromSidebarLogo === true;
 
   useEffect(() => {
     if (isContactHash) {
@@ -25,7 +26,7 @@ function LandingPage() {
     }
   }, [isContactHash]);
 
-  if (token && user && !isContactHash) {
+  if (token && user && !isContactHash && !fromSidebarLogo) {
     return <Navigate to={isBuyer ? "/buyer/dashboard" : "/seller/dashboard"} replace />;
   }
 

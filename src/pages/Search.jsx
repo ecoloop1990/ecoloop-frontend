@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import AvatarMenu from "../components/AvatarMenu";
 import { getListings } from "../services/listingsApi";
@@ -119,7 +120,7 @@ export default function Search() {
   return (
     <div className="seller-layout producer-dashboard-layout">
       <aside className="producer-sidebar">
-        <Link to="/" className="producer-sidebar-logo">
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className="producer-sidebar-logo">
           <img src={ecoLoopLogo} alt="EcoLoop" />
         </Link>
         <nav className="producer-sidebar-nav">

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import AvatarMenu from "../components/AvatarMenu";
 import { useToast } from "../contexts/ToastContext";
 import { createConversation, addMessageToConversation, getConversationsForBuyer, getUnreadCount, markConversationAsRead } from "../utils/contactMessages";
@@ -144,7 +145,7 @@ export default function BuyerMessages() {
   return (
     <div className="messages-layout">
       <aside className="buyer-sidebar messages-sidebar">
-        <Link to="/" className="buyer-sidebar-logo">
+        <Link to="/" state={SIDEBAR_LOGO_HOME_STATE} className="buyer-sidebar-logo">
           <img src={ecoLoopLogo} alt="Eco loop" />
         </Link>
         <nav className="buyer-sidebar-nav">
