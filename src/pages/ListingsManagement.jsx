@@ -408,7 +408,12 @@ export default function ListingsManagement() {
                   >
                     <td>
                       <div className="listings-table-item">
-                        <img src={row.thumb} alt="" className="listings-table-thumb" />
+                        <div className="listings-table-thumb-wrap">
+                          <img src={row.thumb} alt="" className="listings-table-thumb" />
+                          {String(row.status || "").toUpperCase() === "DRAFT" && (
+                            <span className="listings-thumb-badge" aria-label="Draft listing">DRAFT</span>
+                          )}
+                        </div>
                         <div>
                           <div className="listings-table-name">{row.name}</div>
                           <div className="listings-table-sku">SKU: {row.sku}</div>
@@ -419,17 +424,19 @@ export default function ListingsManagement() {
                     <td>{row.quantity} {row.unit}</td>
                     <td><span className="listings-price">₦{row.price} {row.priceUnit}</span></td>
                     <td>
-                      <select
-                        className={`listings-status-select listings-status listings-status-${(statusForDropdown(row.status) === "ACTIVE" ? "active" : statusForDropdown(row.status)).toLowerCase()}`}
-                        value={statusForDropdown(row.status)}
-                        onChange={(e) => handleStatusChange(row, e.target.value)}
-                        disabled={statusUpdatingId === row.id}
-                        aria-label="Listing status"
-                      >
-                        {STATUS_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>{opt.label}</option>
-                        ))}
-                      </select>
+                      {String(row.status || "").toUpperCase() === "DRAFT" ? null : (
+                        <select
+                          className={`listings-status-select listings-status listings-status-${(statusForDropdown(row.status) === "ACTIVE" ? "active" : statusForDropdown(row.status)).toLowerCase()}`}
+                          value={statusForDropdown(row.status)}
+                          onChange={(e) => handleStatusChange(row, e.target.value)}
+                          disabled={statusUpdatingId === row.id}
+                          aria-label="Listing status"
+                        >
+                          {STATUS_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                          ))}
+                        </select>
+                      )}
                     </td>
                     <td>{row.created}</td>
                     <td>

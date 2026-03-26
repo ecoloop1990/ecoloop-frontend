@@ -89,7 +89,13 @@ function apiListingToMarketplaceCard(listing, defaultImg) {
   const priceNum = Number(listing.price) ?? 0;
   const priceStr = priceNum >= 1000 ? `₦${(priceNum / 1000).toFixed(0)}K` : `₦${priceNum}`;
   const seller = listing.sellerName || (typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Seller") : "Seller");
-  const sellerPhone = listing.sellerPhone ?? listing.sellerPhoneNumber ?? listing.seller?.phone ?? "";
+  const sellerPhone =
+    listing.sellerPhone ??
+    listing.sellerPhoneNumber ??
+    listing.seller?.phoneNumber ??
+    listing.seller?.phone ??
+    listing.seller?.phone_number ??
+    "";
   const location = listing.location ?? listing.state ?? "—";
   const listed = listing.createdAt || listing.listedAt || listing.listed;
   const listedStr = listed ? (() => {
@@ -376,6 +382,7 @@ export default function Marketplace() {
               >
                 <div className="marketplace-card-image-wrap">
                   <img src={item.img} alt="" className="marketplace-card-image" />
+                  <span className="marketplace-card-seller-badge">{item.seller}</span>
                   <span className="marketplace-card-price">{item.price}</span>
                   <div className="marketplace-card-bottom-left">
                     <span className="marketplace-card-quantity">{item.quantity}</span>

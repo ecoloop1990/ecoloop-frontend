@@ -90,7 +90,6 @@ export default function AccountSettings() {
   const user = getAuthUser();
   const userTypeRaw = (user?.userType ?? user?.role ?? (location.pathname.startsWith("/buyer") ? "buyer" : "seller")).toString().toLowerCase();
   const isBuyer = userTypeRaw === "buyer";
-  const roleLabel = isBuyer ? "Buyer" : "Waste Producer";
   const { fullName, initials } = getFullNameAndInitials();
   const [activeSub, setActiveSub] = useState("profile");
   const [formFullName, setFormFullName] = useState("");
@@ -212,7 +211,6 @@ export default function AccountSettings() {
             <GlobalSearchBar />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
-              {!isBuyer && <span className="seller-topbar-user-role">{roleLabel}</span>}
             </div>
             <AvatarMenu accountPath={accountPath} variant="seller-topbar" />
           </div>
@@ -273,12 +271,6 @@ export default function AccountSettings() {
                         placeholder="John Doe"
                       />
                     </label>
-                    {!isBuyer && (
-                      <div className="account-settings-field">
-                        <span className="account-settings-field-label">User Role</span>
-                        <span className="account-settings-role-link">{roleLabel}</span>
-                      </div>
-                    )}
                     <div className="account-settings-field account-settings-field-with-badge">
                       <span className="account-settings-field-label">Email Address</span>
                       <span className="account-settings-input-wrap">

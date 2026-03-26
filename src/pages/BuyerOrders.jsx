@@ -44,14 +44,32 @@ function formatDate(dateInput) {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+function currencySymbol(code) {
+  const c = String(code || "").toUpperCase();
+  if (c === "NGN" || c === "NAIRA") return "₦";
+  if (c === "USD" || c === "DOLLAR") return "$";
+  if (c === "GBP" || c === "POUND" || c === "POUNDS") return "£";
+  return "₦";
+}
+
+function formatMoney(value, symbol = "₦") {
+  const n = Number(value) || 0;
+  if (n <= 0) return "—";
+  return symbol + n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
+
 function transactionToOrderRow(t) {
   const qtyKg = parseQuantityToKg(t?.quantity);
+  const symbol = currencySymbol(t?.currency ?? t?.listing?.currency);
+  const total = Number(t?.totalAmount ?? t?.totalPrice ?? t?.amount ?? t?.price ?? 0) || 0;
+  const fallbackUnitPrice = Number(t?.listing?.price ?? 0) || 0;
+  const priceValue = total > 0 ? total : fallbackUnitPrice;
   return {
     id: String(t?.id ?? `${t?.listingId ?? "tx"}_${t?.createdAt ?? Date.now()}`),
     materialName: t?.listing?.title || t?.listing?.materialType || "Material",
     buyerName: typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Buyer") : "Buyer",
     quantityOrdered: formatQuantity(qtyKg),
-    priceText: Number(t?.totalPrice || t?.amount || 0) > 0 ? `$${Number(t?.totalPrice || t?.amount || 0).toLocaleString()}` : "—",
+    priceText: formatMoney(priceValue, symbol),
     orderDate: formatDate(t?.createdAt),
     status: normalizeStatus(t?.status),
   };

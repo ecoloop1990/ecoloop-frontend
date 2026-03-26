@@ -165,25 +165,43 @@ export default function SellerTransactions() {
 
   useEffect(() => {
     let cancelled = false;
-    setError("");
-    setLoading(true);
-    getMyTransactions("seller")
-      .then(({ transactions: list, count }) => {
+    let pollId = null;
+
+    const fetchTxs = async ({ silent = false } = {}) => {
+      try {
+        if (!silent) {
+          setError("");
+          setLoading(true);
+        }
+        const { transactions: list, count } = await getMyTransactions("seller");
         if (cancelled) return;
         const txs = Array.isArray(list) ? list : [];
         setTransactions(txs);
         setTotalCount(typeof count === "number" ? count : txs.length);
-      })
-      .catch((err) => {
+      } catch (err) {
         if (cancelled) return;
         const status = err && typeof err.status === "number" ? err.status : null;
         const raw = err instanceof Error ? err.message : "Failed to load transactions";
         setError(getFriendlyMessage(status, raw, "transactions"));
         setTransactions([]);
         setTotalCount(0);
-      })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      } finally {
+        if (!cancelled && !silent) setLoading(false);
+      }
+    };
+
+    fetchTxs({ silent: false });
+
+    // Keep the list fresh so new buyer orders appear as Pending.
+    pollId = window.setInterval(() => {
+      if (document?.hidden) return;
+      fetchTxs({ silent: true });
+    }, 15000);
+
+    return () => {
+      cancelled = true;
+      if (pollId) window.clearInterval(pollId);
+    };
   }, []);
 
   const rows = useMemo(() => {
@@ -370,7 +388,6 @@ export default function SellerTransactions() {
             <GlobalSearchBar />
             <div className="seller-topbar-user">
               <span className="seller-topbar-user-name">{fullName}</span>
-              <span className="seller-topbar-user-role">Producer Account</span>
             </div>
             <AvatarMenu accountPath="/seller/account" variant="seller-topbar" />
           </div>
