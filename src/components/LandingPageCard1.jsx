@@ -4,10 +4,10 @@ import cardImg from "../assets/img2.svg";
 import { getMyTransactions } from "../services/transactionsApi";
 import { getAuthToken } from "../utils/auth";
 
-const HERO_STATS_FALLBACK = {
-  tonsRecycled: 2500,
-  revenueNaira: 48_000_000,
-  co2SavedTons: 5200,
+const HERO_STATS_INITIAL = {
+  tonsRecycled: 0,
+  revenueNaira: 0,
+  co2SavedTons: 0,
 };
 
 const CO2_KG_PER_TON = 500;
@@ -57,14 +57,14 @@ function scrollToSection(id) {
 }
 
 function LandingPageCard1() {
-  const [stats, setStats] = useState(HERO_STATS_FALLBACK);
+  const [stats, setStats] = useState(HERO_STATS_INITIAL);
   const [statsLoading, setStatsLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     const token = getAuthToken();
     if (!token) {
-      setStats(HERO_STATS_FALLBACK);
+      setStats(HERO_STATS_INITIAL);
       setStatsLoading(false);
       return () => { cancelled = true; };
     }
@@ -73,27 +73,8 @@ function LandingPageCard1() {
       try {
         setStatsLoading(true);
 
-        const results = await Promise.allSettled([
-          getMyTransactions("buyer"),
-          getMyTransactions("seller"),
-        ]);
-
-        const txs = [];
-        for (const r of results) {
-          if (r.status !== "fulfilled") continue;
-          const list = r.value?.transactions;
-          if (Array.isArray(list)) txs.push(...list);
-        }
-
-        // De-duplicate transactions (some backends may return overlapping sets).
-        const byId = new Map();
-        for (const t of txs) {
-          const id = String(t?.id ?? t?._id ?? t?.transactionId ?? "");
-          if (id) byId.set(id, t);
-        }
-        const unique = byId.size ? Array.from(byId.values()) : txs;
-
-        const completed = unique.filter(
+        const { transactions: sellerTxs } = await getMyTransactions("seller");
+        const completed = (Array.isArray(sellerTxs) ? sellerTxs : []).filter(
           (t) => String(t?.status ?? "").toUpperCase() === "COMPLETED"
         );
 
@@ -104,12 +85,12 @@ function LandingPageCard1() {
 
         if (cancelled) return;
         setStats({
-          tonsRecycled: Math.round(tonsRecycled) || HERO_STATS_FALLBACK.tonsRecycled,
-          revenueNaira: Math.round(revenueNaira) || HERO_STATS_FALLBACK.revenueNaira,
-          co2SavedTons: Math.round(co2SavedTons) || HERO_STATS_FALLBACK.co2SavedTons,
+          tonsRecycled: Math.round(tonsRecycled),
+          revenueNaira: Math.round(revenueNaira),
+          co2SavedTons: Math.round(co2SavedTons),
         });
       } catch (_) {
-        if (!cancelled) setStats(HERO_STATS_FALLBACK);
+        if (!cancelled) setStats(HERO_STATS_INITIAL);
       } finally {
         if (!cancelled) setStatsLoading(false);
       }
