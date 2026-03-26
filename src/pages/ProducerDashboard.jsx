@@ -54,7 +54,7 @@ const IconEye = () => (
 const IconBarChart = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
 );
-const PULSE_BARS_DEFAULT = [35, 45, 40, 55, 65, 75, 90];
+const PULSE_BARS_DEFAULT = [0, 0, 0, 0, 0, 0, 0];
 
 /** Derive bar heights (%) from listing tonnage – each bar = one listing's share of total, up to 7 bars. */
 function getPulseBarsFromListings(rows) {
@@ -97,7 +97,7 @@ function toDashboardRow(apiRow) {
   const status = (apiRow.status ?? "ACTIVE").toUpperCase();
   return {
     id: apiRow.id ?? apiRow._id,
-    img: getListingImageUrl(apiRow, "https://picsum.photos/seed/listing/80/80"),
+    img: getListingImageUrl(apiRow, ""),
     material: title,
     quantity: quantityStr,
     quantityNum,
@@ -447,27 +447,10 @@ export default function ProducerDashboard() {
               <div className="producer-facility-card">
                 <h3 className="producer-facility-title">FACILITY MAP</h3>
                 <div className="producer-facility-map">
-                  <svg viewBox="0 0 200 200" className="producer-facility-radar" aria-hidden="true">
-                    <defs>
-                      <radialGradient id="facility-radar-glow" cx="50%" cy="50%" r="50%">
-                        <stop offset="0%" stopColor="rgba(34, 197, 94, 0.15)" />
-                        <stop offset="100%" stopColor="transparent" />
-                      </radialGradient>
-                    </defs>
-                    {[0, 1, 2, 3, 4, 5].map((i) => (
-                      <circle key={i} cx="100" cy="100" r={20 + i * 25} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
-                    ))}
-                    {[0, 45, 90, 135, 180, 225, 270, 315].map((angle, i) => {
-                      const rad = (angle * Math.PI) / 180;
-                      const x = 100 + 120 * Math.cos(rad);
-                      const y = 100 + 120 * Math.sin(rad);
-                      return <line key={i} x1="100" y1="100" x2={x} y2={y} stroke="rgba(255,255,255,0.1)" strokeWidth="1" />;
-                    })}
-                    <path d="M100 58 L106 78 L100 88 L94 78 Z" fill="#22c55e" stroke="#16a34a" strokeWidth="1" />
-                  </svg>
+                  <div className="buyer-table-empty">No facility map data available.</div>
                 </div>
-                <div className="producer-facility-name">Midwest Processing Hub</div>
-                <div className="producer-facility-address">124 Industrial Way, Chicago IL</div>
+                <div className="producer-facility-name">Facility overview</div>
+                <div className="producer-facility-address">Location data is not available yet.</div>
               </div>
             </div>
           </div>

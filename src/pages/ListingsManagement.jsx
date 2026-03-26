@@ -82,7 +82,7 @@ function normalizeListing(row) {
     priceUnit,
     status: (row.status ?? "ACTIVE").toUpperCase(),
     created,
-    thumb: getListingImageUrl(row, "https://picsum.photos/seed/listing/80/80"),
+    thumb: getListingImageUrl(row, ""),
   };
 }
 

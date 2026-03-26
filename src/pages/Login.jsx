@@ -128,13 +128,6 @@ function Login() {
             Connect, trade, and grow sustainably with verified eco-businesses. Join the circular economy today.
           </p>
         </div>
-        <div className="login-cta-bar">
-          <div className="login-cta-avatars">
-            <img src="https://randomuser.me/api/portraits/women/32.jpg" alt="" className="login-avatar" />
-            <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="" className="login-avatar" />
-            <img src="https://randomuser.me/api/portraits/women/65.jpg" alt="" className="login-avatar" />
-          </div>
-        </div>
           </div>
         </div>
 

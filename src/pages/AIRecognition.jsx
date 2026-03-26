@@ -4,7 +4,6 @@ import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
 import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import AvatarMenu from "../components/AvatarMenu";
 import GlobalSearchBar from "../components/GlobalSearchBar";
-import placeholderBottle from "../assets/inventory/hdpe-plastic.png";
 import { analyzeListingImage } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
 import { STORAGE_KEYS } from "../utils/environmentalImpact";
@@ -71,8 +70,7 @@ export default function AIRecognition() {
   const navigate = useNavigate();
   const isCreateListingFlow = pathname.includes("/seller/create-listing/scan");
   const fileInputRef = useRef(null);
-  const [hasUpload, setHasUpload] = useState(true);
-  const [previewUrl] = useState(placeholderBottle);
+  const [hasUpload, setHasUpload] = useState(false);
   const { fullName, initials } = getFullNameAndInitials();
   const [uploadedImageUrl, setUploadedImageUrl] = useState(() => {
     if (typeof window === "undefined") return null;
@@ -111,12 +109,12 @@ export default function AIRecognition() {
   }, []);
 
   useEffect(() => {
-    const imageUrl = isCreateListingFlow ? uploadedImageUrl : (hasUpload ? previewUrl : null);
+    const imageUrl = isCreateListingFlow ? uploadedImageUrl : (hasUpload ? uploadedImageUrl : null);
     setImageToScan(imageUrl || null);
     if (imageUrl && typeof imageUrl === "string" && imageUrl.startsWith("data:")) {
       runScan(imageUrl);
     }
-  }, [isCreateListingFlow, uploadedImageUrl, hasUpload, previewUrl, runScan]);
+  }, [isCreateListingFlow, uploadedImageUrl, hasUpload, runScan]);
 
   useEffect(() => {
     if (isCreateListingFlow && scanResult != null && typeof sessionStorage !== "undefined") {
@@ -293,7 +291,7 @@ export default function AIRecognition() {
                     </button>
                   </div>
                   <div className="ai-recognition-preview-wrap">
-                    <img src={previewUrl} alt="Uploaded material" className="ai-recognition-preview-img" />
+                    <img src={uploadedImageUrl} alt="Uploaded material" className="ai-recognition-preview-img" />
                     <span className="ai-recognition-preview-badge">1</span>
                   </div>
                 </div>

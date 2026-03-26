@@ -83,7 +83,7 @@ function completedTransactionsToPickups(transactions) {
 }
 
 const CO2_KG_PER_TON = 500;
-const PULSE_BARS_DEFAULT = [40, 55, 45, 65, 70, 80, 82];
+const PULSE_BARS_DEFAULT = [0, 0, 0, 0, 0, 0, 0];
 
 function getPulseBarsFromPickups(pickups) {
   const list = Array.isArray(pickups) ? pickups : [];
@@ -172,13 +172,6 @@ function valuesToPolyline(values, height = 100) {
     .join(" ");
 }
 
-/** Fallback when no transactions from API. */
-const PENDING_PICKUPS_FALLBACK = [
-  { material: "Industrial Polyethylene (HDPE)", quantity: "1200 kg", seller: "GreenTech Manufacturing", rating: 4.5, location: "Ikeja, Lagos - 3.5 km", status: "Pending" },
-  { material: "Scrap Aluminum Mix", quantity: "900 kg", seller: "Metro Metals Corp", rating: 4.0, location: "Apapa, Lagos - 5.8 km", status: "Pending" },
-  { material: "Recycled Cardboard Bales", quantity: "2.4 Tons", seller: "EcoPack Solutions", rating: 5.0, location: "Victoria Island, Lagos - 3.2 km", status: "Pending" },
-];
-
 /** Map API transaction to table row (material, quantity, seller, location, status). */
 function transactionToTableRow(t) {
   const qty = t.quantity;
@@ -216,7 +209,7 @@ function co2DisplayString(quantityTons) {
 /**
  * Map API listing (seller-created) to recommended card. Uses listing fields + AI-generated CO2 (getCo2Savings).
  */
-function listingToRecommendedCard(listing, defaultImg = "https://picsum.photos/seed/listing/400/300") {
+function listingToRecommendedCard(listing, defaultImg = "") {
   const weightKg = listing.weight ?? listing.quantity ?? listing.totalWeight ?? 0;
   const weightNum = typeof weightKg === "number" ? weightKg : (parseFloat(String(weightKg).replace(/[^0-9.]/g, "")) || 0);
   const quantityTons = weightNum >= 100 ? weightNum / 1000 : weightNum;
@@ -240,26 +233,7 @@ function listingToRecommendedCard(listing, defaultImg = "https://picsum.photos/s
   };
 }
 
-/** Fallback when no marketplace listings; CO2 from same AI formula (getCo2Savings). */
-const RECOMMENDED_FALLBACK = [
-  { title: "HDPE Plastic Pellets", previousPrice: 30000, priceNum: 24000, qty: "800 kg", price: "P24,000", seller: "PlantCycle Industries", rating: 4, location: "Ikeja, Lagos - 4.9 km", img: "https://picsum.photos/seed/hdpe2/400/300" },
-  { title: "Steel Scrap MIX", previousPrice: 65000, priceNum: 45000, qty: "1500 kg", price: "P45,000", seller: "Industrial Metal Works", rating: 4, location: "Apapa Industrial - 6.1 km", img: "https://picsum.photos/seed/steel2/400/300" },
-  { title: "Corrugated Cardboard", previousPrice: 15000, priceNum: 12000, qty: "800 kg", price: "P12,000", seller: "EcoCycle Lagos", rating: 3.5, location: "Lekki, Lagos - 3.8 km", img: "https://picsum.photos/seed/card2/400/300" },
-  { title: "Wood Pellets (Grade A)", previousPrice: 75000, priceNum: 22500, qty: "150 pieces", price: "P22,500", seller: "LogistiPal", rating: 4, location: "Ojodu, Lagos - 9.5 km", img: "https://picsum.photos/seed/wood2/400/300" },
-];
-
-/** Fallback when no transaction-based comparison data. */
-const COMPARISON_MATERIALS_FALLBACK = [
-  { name: "HDPE", recycled: 28, virgin: 42 },
-  { name: "Steel", recycled: 35, virgin: 55 },
-  { name: "Cardboard", recycled: 15, virgin: 28 },
-  { name: "Aluminum", recycled: 45, virgin: 72 },
-  { name: "Glass", recycled: 12, virgin: 22 },
-];
-
-const VIRGIN_BENCHMARK_BY_MATERIAL = Object.fromEntries(
-  COMPARISON_MATERIALS_FALLBACK.map((m) => [m.name.toLowerCase(), m.virgin])
-);
+const VIRGIN_BENCHMARK_BY_MATERIAL = {};
 
 /** Normalize listing material type to comparison name (e.g. "HDPE", "Steel"). */
 function normalizeMaterialName(materialType) {
@@ -408,17 +382,11 @@ export default function BuyerDashboard() {
   }, [searchQuery]);
 
   const preferredTerms = getBuyerPreferredTerms(completedTransactionsForRec);
-  const recommendedBase =
-    recommendedListingsFromApi.length > 0
-      ? recommendedListingsFromApi
-      : RECOMMENDED_FALLBACK.map((r) => {
-          const tons = (r.qty || "").toLowerCase().includes("pieces") ? 0.45 : quantityToTons(r.qty);
-          return { ...r, co2: co2DisplayString(tons) };
-        });
+  const recommendedBase = recommendedListingsFromApi;
   const overviewTableRows =
     allTransactions.length > 0
       ? allTransactions.map(transactionToTableRow)
-      : PENDING_PICKUPS_FALLBACK;
+      : [];
   const filteredOverviewItems = overviewTableRows.filter((row) =>
     matchesSearch(searchQuery, row.material, row.quantity, row.seller, row.location, row.status)
   );
@@ -432,7 +400,7 @@ export default function BuyerDashboard() {
     .slice()
     .sort((a, b) => scoreRecommendation(b, preferredTerms) - scoreRecommendation(a, preferredTerms));
   const comparisonFromTransactions = computeComparisonFromTransactions(completedTransactionsForRec);
-  const comparisonBase = comparisonFromTransactions.length > 0 ? comparisonFromTransactions : COMPARISON_MATERIALS_FALLBACK;
+  const comparisonBase = comparisonFromTransactions;
   const filteredComparison = comparisonBase.filter((m) =>
     matchesSearch(searchQuery, m.name)
   );
@@ -508,10 +476,11 @@ export default function BuyerDashboard() {
           <Link to="/marketplace" className="buyer-stat-card buyer-stat-card-link">
             <div className="buyer-stat-icon buyer-stat-icon-purple">
               <IconGlobe />
-              <span className="buyer-stat-badge buyer-stat-badge-up">+0.2t</span>
             </div>
             <div className="buyer-stat-title">Materials Acquired</div>
-            <div className="buyer-stat-value">18.7</div>
+            <div className="buyer-stat-value">
+              {pulseLoading ? "—" : spendingMetrics.materialsSourcedTons.toFixed(1)}
+            </div>
             <div className="buyer-stat-meta">tons</div>
           </Link>
           <div
@@ -520,14 +489,15 @@ export default function BuyerDashboard() {
             className="buyer-stat-card buyer-stat-card-clickable"
             onClick={() => document.getElementById("sustainability")?.scrollIntoView({ behavior: "smooth" })}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); document.getElementById("sustainability")?.scrollIntoView({ behavior: "smooth" }); } }}
-            aria-label="CO2 Impact: 4.2 tons saved. Jump to Sustainability Pulse"
+            aria-label="CO2 Impact. Jump to Sustainability Pulse"
           >
             <div className="buyer-stat-icon buyer-stat-icon-leaf">
               <IconLeaf />
-              <span className="buyer-stat-badge buyer-stat-badge-up">+850kg</span>
             </div>
             <div className="buyer-stat-title">CO2 Impact</div>
-            <div className="buyer-stat-value">4.2</div>
+            <div className="buyer-stat-value">
+              {pulseLoading ? "—" : (pulseMetrics.co2SavedKg / 1000).toFixed(1)}
+            </div>
             <div className="buyer-stat-meta">tons saved</div>
           </div>
         </div>
@@ -668,14 +638,19 @@ export default function BuyerDashboard() {
               <h4 className="buyer-supplier-title">Supplier Network</h4>
               <p className="buyer-supplier-desc">Listings ranked by proximity, material match, and recency.</p>
               <div className="buyer-supplier-map">
-                <img src="https://picsum.photos/seed/map/600/280" alt="Map" />
-                <div className="buyer-supplier-pins" aria-hidden="true">
-                  {supplierFeedLoading ? null : supplierFeed.listings.slice(0, 5).map((_, i) => {
-                    const positions = [{ top: "30%", left: "25%" }, { top: "45%", left: "50%" }, { top: "60%", left: "70%" }, { top: "25%", left: "60%" }, { top: "55%", left: "35%" }];
-                    const pos = positions[i] || positions[0];
-                    return <span key={i} className="buyer-pin" style={pos} />;
-                  })}
-                </div>
+                {supplierFeedLoading ? (
+                  <p className="buyer-table-empty">Loading nearby suppliers…</p>
+                ) : supplierFeed.listings.length === 0 ? (
+                  <p className="buyer-table-empty">No nearby suppliers yet.</p>
+                ) : (
+                  <ul className="buyer-supplier-list">
+                    {supplierFeed.listings.slice(0, 5).map((s, i) => (
+                      <li key={s?.id || i}>
+                        {(s?.seller?.name || s?.sellerName || s?.title || "Supplier")} - {(s?.location || s?.state || "Location unavailable")}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               {supplierFeedError && <p className="buyer-supplier-error" role="alert">{supplierFeedError}</p>}
               <div className="buyer-supplier-meta">Proximity-based feed</div>
