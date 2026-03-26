@@ -16,7 +16,48 @@ function authHeaders() {
   return headers;
 }
 
+function authHeadersOptional() {
+  const token = getAuthToken();
+  const headers = {};
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  return headers;
+}
+
 // --- Add transaction endpoints below (e.g. getTransactions, getTransactionById, updateTransactionStatus) ---
+
+/**
+ * Get all transactions (platform-wide).
+ * GET /api/v1/transactions
+ * 200: { transactions: Array, count: number } (or array payload)
+ * May require authorization depending on backend policy.
+ * @returns {Promise<{ transactions: Array<object>, count: number }>}
+ * @throws {Error} on 4xx/5xx; err.details, err.status set when present
+ */
+export async function getTransactions() {
+  const base = getApiBaseUrl();
+  const url = `${base}/api/v1/transactions`;
+  const res = await fetch(url, {
+    method: "GET",
+    headers: authHeadersOptional(),
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    const details = Array.isArray(data.details) ? data.details : [];
+    const msg = data.error || data.message || (details[0]?.message) || `Failed to load transactions (${res.status})`;
+    const err = new Error(msg);
+    err.details = details;
+    err.status = res.status;
+    throw err;
+  }
+
+  const list = Array.isArray(data)
+    ? data
+    : (Array.isArray(data.transactions) ? data.transactions : []);
+  const count = typeof data.count === "number" ? data.count : list.length;
+  return { transactions: list, count };
+}
 
 /**
  * Get current user's transactions.

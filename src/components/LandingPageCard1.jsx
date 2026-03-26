@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import cardImg from "../assets/img2.svg";
-import { getMyTransactions } from "../services/transactionsApi";
-import { getAuthToken } from "../utils/auth";
+import { getTransactions } from "../services/transactionsApi";
 
 const HERO_STATS_INITIAL = {
   tonsRecycled: 0,
@@ -62,19 +61,13 @@ function LandingPageCard1() {
 
   useEffect(() => {
     let cancelled = false;
-    const token = getAuthToken();
-    if (!token) {
-      setStats(HERO_STATS_INITIAL);
-      setStatsLoading(false);
-      return () => { cancelled = true; };
-    }
 
     async function loadStats() {
       try {
         setStatsLoading(true);
 
-        const { transactions: sellerTxs } = await getMyTransactions("seller");
-        const completed = (Array.isArray(sellerTxs) ? sellerTxs : []).filter(
+        const { transactions: allTxs } = await getTransactions();
+        const completed = (Array.isArray(allTxs) ? allTxs : []).filter(
           (t) => String(t?.status ?? "").toUpperCase() === "COMPLETED"
         );
 
