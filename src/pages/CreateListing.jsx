@@ -361,9 +361,6 @@ export default function CreateListing() {
           <Link to="/seller/transactions" className="producer-nav-item">
             <IconArrows /> <span>Transactions</span>
           </Link>
-          <Link to="/seller/messages" className="producer-nav-item">
-            <IconMessage /> <span>Messages</span>
-          </Link>
           <Link to="/seller/account" className="producer-nav-item">
             <IconGear /> <span>Account Settings</span>
           </Link>

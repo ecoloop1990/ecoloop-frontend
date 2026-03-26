@@ -117,10 +117,10 @@ export default function CreateListingReview() {
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState("");
   const [specialInstructions, setSpecialInstructions] = useState(() => {
-    if (typeof sessionStorage === "undefined") return DEFAULT_NOTES;
+    if (typeof sessionStorage === "undefined") return "";
     const raw = sessionStorage.getItem(STORAGE_KEYS.notes);
-    if (raw != null) return raw;
-    return DEFAULT_NOTES;
+    if (raw != null) return raw; // keep empty string if user cleared notes
+    return "";
   });
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [notesEditDraft, setNotesEditDraft] = useState("");
@@ -131,7 +131,7 @@ export default function CreateListingReview() {
     setIsEditingNotes(true);
   };
   const saveNotes = () => {
-    const trimmed = notesEditDraft.trim() || DEFAULT_NOTES;
+    const trimmed = notesEditDraft.trim();
     setSpecialInstructions(trimmed);
     if (typeof sessionStorage !== "undefined") sessionStorage.setItem(STORAGE_KEYS.notes, trimmed);
     setIsEditingNotes(false);
@@ -273,6 +273,10 @@ export default function CreateListingReview() {
         setPublishError("State is required. Go back and complete the listing form.");
         return;
       }
+      if (isManual && (!location || location.length < 2)) {
+        setPublishError("Location is required for manual listings. Go back and complete the listing form.");
+        return;
+      }
 
       // Validate quantity for backend payload.
       const quantityOkForApi =
@@ -290,7 +294,7 @@ export default function CreateListingReview() {
       }
 
       let data;
-      if (image && image.startsWith("data:")) {
+      if (!isManual) {
         data = await createListingAi({
           image,
           title,
@@ -359,9 +363,6 @@ export default function CreateListingReview() {
           </Link>
           <Link to="/seller/transactions" className="producer-nav-item">
             <IconArrows /> <span>Transactions</span>
-          </Link>
-          <Link to="/seller/messages" className="producer-nav-item">
-            <IconMessage /> <span>Messages</span>
           </Link>
           <Link to="/seller/account" className="producer-nav-item">
             <IconGear /> <span>Account Settings</span>

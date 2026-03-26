@@ -143,14 +143,17 @@ export default function CreateListingMaterialDetails() {
   const quantityOk = Number.isFinite(qtyKg) && qtyKg >= 100;
   const cleanDescription = description.trim();
   const cleanListingState = listingState.trim();
+  const cleanLocation = location.trim();
   const descriptionOk = cleanDescription.length >= 3 && cleanDescription.length <= 2000;
   const listingStateOk = cleanListingState.length >= 2 && cleanListingState.length <= 100;
+  const locationOk = cleanLocation.length >= 2 && cleanLocation.length <= 200;
   const canContinue =
     cleanMaterialType.length >= 3 &&
     cleanMaterialType.length <= 200 &&
     quantityOk &&
     descriptionOk &&
-    listingStateOk;
+    listingStateOk &&
+    locationOk;
   const [showFieldErrors, setShowFieldErrors] = useState(false);
 
   const materialTypeInvalid =
@@ -161,6 +164,8 @@ export default function CreateListingMaterialDetails() {
     showFieldErrors && (cleanDescription.length === 0 || cleanDescription.length < 3 || cleanDescription.length > 2000);
   const listingStateInvalid =
     showFieldErrors && (cleanListingState.length === 0 || cleanListingState.length < 2 || cleanListingState.length > 100);
+  const locationInvalid =
+    showFieldErrors && (cleanLocation.length === 0 || cleanLocation.length < 2 || cleanLocation.length > 200);
 
   const handleContinue = () => {
     if (canContinue) {
@@ -189,9 +194,6 @@ export default function CreateListingMaterialDetails() {
           </Link>
           <Link to="/seller/transactions" className="producer-nav-item">
             <IconArrows /> <span>Transactions</span>
-          </Link>
-          <Link to="/seller/messages" className="producer-nav-item">
-            <IconMessage /> <span>Messages</span>
           </Link>
           <Link to="/seller/account" className="producer-nav-item">
             <IconGear /> <span>Account Settings</span>
@@ -338,12 +340,19 @@ export default function CreateListingMaterialDetails() {
               <label className="material-details-label">Location</label>
               <input
                 type="text"
-                className="material-details-input"
+                className={"material-details-input" + (locationInvalid ? " material-details-input-invalid" : "")}
                 placeholder="e.g., City, area, or landmark"
                 aria-label="Pickup or material location"
+                aria-invalid={locationInvalid}
+                aria-describedby={locationInvalid ? "location-error" : undefined}
                 value={location}
                 onChange={(e) => { setLocation(e.target.value); setShowFieldErrors(false); }}
               />
+              {locationInvalid && (
+                <span id="location-error" className="register-field-error" role="alert">
+                  {cleanLocation.length === 0 ? "Location is required" : "Location must be between 2 and 200 characters"}
+                </span>
+              )}
             </div>
             <div className="material-details-field">
               <label className="material-details-label">Quantity Available</label>
