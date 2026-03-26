@@ -7,12 +7,11 @@ import HowItWorksSection from "../components/HowItWorksSection";
 import ServicesSection from "../components/ServicesSection";
 import ContactSection from "../components/ContactSection";
 import FooterSection from "../components/FooterSection";
-import { getAuthToken, getAuthUser } from "../utils/auth";
+import { useAuth } from "../hooks/useAuth.js";
 
 function LandingPage() {
   const location = useLocation();
-  const token = getAuthToken();
-  const user = getAuthUser();
+  const { token, user } = useAuth();
   const isBuyer = (user?.userType ?? user?.role) === "buyer";
   const isContactHash = location.hash === "#contact" || location.hash === "contact";
 

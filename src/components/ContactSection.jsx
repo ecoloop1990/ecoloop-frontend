@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { getAuthToken } from "../utils/auth";
-import { useToast } from "../contexts/ToastContext";
+import { useAuth } from "../hooks/useAuth.js";
 
 const CONTACT_EMAIL = "hello@ecoloopas.com";
 
@@ -31,19 +30,13 @@ const IconYouTube = () => (
 );
 
 function ContactSection() {
-  const isLoggedIn = Boolean(getAuthToken());
-  const showToast = useToast();
+  const { isAuthenticated, user } = useAuth();
+  const marketHref = user?.userType === "seller" ? "/seller/dashboard" : "/buyer/marketplace";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [looking, setLooking] = useState("");
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
-
-  const handleMarketplaceClick = (e) => {
-    if (isLoggedIn) return;
-    e.preventDefault();
-    showToast("Please Sign Up or Sign In to view our Marketplace");
-  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -56,7 +49,6 @@ function ContactSection() {
     const mailto = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
     window.location.href = mailto;
     setSubmitted(true);
-    showToast("Message submitted successfully! We'll get back to you soon.");
     setName("");
     setEmail("");
     setLooking("");
@@ -66,21 +58,19 @@ function ContactSection() {
   return (
     <section id="contact" className="section contact-section" aria-label="Contact">
       <div className="contact-section-top">
-        {isLoggedIn ? (
-          <Link to="/marketplace" className="contact-marketplace-btn">
+        {isAuthenticated ? (
+          <Link to={marketHref} className="contact-marketplace-btn">
             <IconGrid />
             Go to Marketplace
           </Link>
         ) : (
-          <button
-            type="button"
+          <Link
             className="contact-marketplace-btn contact-marketplace-btn-inactive"
-            onClick={handleMarketplaceClick}
             aria-label="Go to Marketplace – sign in or sign up to access"
           >
             <IconGrid />
             Go to Marketplace
-          </button>
+          </Link>
         )}
       </div>
       <div className="contact-container">

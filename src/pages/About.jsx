@@ -68,7 +68,7 @@ const MISSION_CARDS = [
 ];
 
 const HOW_IT_WORKS = [
-  { icon: IconDoc, title: "Producers list materials", description: "Easy upload of waste profiles and quantities" },
+  { icon: IconDoc, title: "Sellers list materials", description: "Easy upload of waste profiles and quantities" },
   { icon: IconChart, title: "AI analyzes waste", description: "Smart categorization for optimal matching" },
   { icon: IconSearch, title: "Buyers discover matches", description: "Real-time alerts for needed raw materials" },
   { icon: IconShield, title: "Secure transactions", description: "Trusted checkout and logistics support" },
@@ -102,7 +102,7 @@ export default function About() {
         <section className="about-section about-who">
           <h2 className="about-heading about-heading-green">Who We Are</h2>
           <p className="about-text about-text-center">
-            EcoLoop is a digital marketplace that connects industrial waste producers with recyclers and artisans. The platform uses <span className="about-text-green">AI-powered recognition</span> and smart matching to promote sustainability and reduce environmental impact. We bridge the gap between waste and resources, fostering a cleaner future for global industry.
+            EcoLoop is a digital marketplace that connects industrial waste sellers with recyclers and artisans. The platform uses <span className="about-text-green">AI-powered recognition</span> and smart matching to promote sustainability and reduce environmental impact. We bridge the gap between waste and resources, fostering a cleaner future for global industry.
           </p>
         </section>
 
