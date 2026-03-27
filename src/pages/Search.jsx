@@ -7,6 +7,7 @@ import { getListings } from "../services/listingsApi";
 import { getMyTransactions } from "../services/transactionsApi";
 import { getConversationsForProducer } from "../utils/contactMessages";
 import GlobalSearchBar from "../components/GlobalSearchBar";
+import { includeListingUnlessNonDraftZeroPrice } from "../utils/listingVisibility";
 
 const IconGrid9 = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="10" y="3" width="5" height="5" rx="0.5"/><rect x="17" y="3" width="4" height="5" rx="0.5"/><rect x="3" y="10" width="5" height="5" rx="0.5"/><rect x="10" y="10" width="5" height="5" rx="0.5"/><rect x="17" y="10" width="4" height="5" rx="0.5"/><rect x="3" y="17" width="5" height="4" rx="0.5"/><rect x="10" y="17" width="5" height="4" rx="0.5"/><rect x="17" y="17" width="4" height="4" rx="0.5"/></svg>
@@ -62,10 +63,12 @@ export default function Search() {
         .then((r) => {
           if (cancelled) return [];
           const raw = Array.isArray(r.listings) ? r.listings : [];
-          return raw.filter((l) => {
-            const s = String(l.status || "").toUpperCase();
-            return s === "PUBLISHED" || s === "DRAFT" || s === "ACTIVE";
-          });
+          return raw
+            .filter((l) => {
+              const s = String(l.status || "").toUpperCase();
+              return s === "PUBLISHED" || s === "DRAFT" || s === "ACTIVE";
+            })
+            .filter(includeListingUnlessNonDraftZeroPrice);
         })
         .catch(() => (cancelled ? [] : [])),
       getMyTransactions("seller").then((r) => (cancelled ? [] : (r.transactions || []))).catch(() => (cancelled ? [] : [])),

@@ -6,6 +6,7 @@ import AvatarMenu from "../components/AvatarMenu";
 import imgHDPE from "../assets/services/hdpe.png";
 import { useToast } from "../contexts/ToastContext";
 import { getMarketplaceListings } from "../services/listingsApi";
+import { includeListingUnlessNonDraftZeroPrice } from "../utils/listingVisibility";
 import { getListingImageUrl } from "../utils/apiConfig";
 import { createTransaction } from "../services/transactionsApi";
 import { saveBuyerSearch, saveBuyerListingClick } from "../utils/buyerBehavior";
@@ -171,7 +172,8 @@ export default function Marketplace() {
         // Backend may mark visible listings as either PUBLISHED or ACTIVE.
         const list = (res.listings || []).filter((l) => {
           const s = status(l.status);
-          return s === "PUBLISHED" || s === "ACTIVE";
+          if (!(s === "PUBLISHED" || s === "ACTIVE")) return false;
+          return includeListingUnlessNonDraftZeroPrice(l);
         });
         setApiListings(list.map((l) => apiListingToMarketplaceCard(l, imgHDPE)));
       })

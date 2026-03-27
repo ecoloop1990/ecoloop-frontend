@@ -1,17 +1,14 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import ecoLoopLogo from "../assets/brand/ecoloop-logo.png";
+import hdpePlasticImg from "../assets/inventory/hdpe-plastic.png";
 import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import { getListings, updateListingStatus } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
 import { getListingImageUrl } from "../utils/apiConfig";
+import { includeListingUnlessNonDraftZeroPrice } from "../utils/listingVisibility";
 import AvatarMenu from "../components/AvatarMenu";
 import GlobalSearchBar from "../components/GlobalSearchBar";
-import { STORAGE_KEYS } from "../utils/environmentalImpact";
-
-const DRAFTS_STORAGE_KEY = "ecoloop_inventory_drafts";
-const NOTES_STORAGE_KEY = "ecoloop_create_listing_notes";
-const ALLOW_NEGOTIATION_KEY = "ecoloop_create_listing_allow_negotiation";
 const CO2_KG_PER_TON = 500;
 
 const INVENTORY_STATUS_OPTIONS = [
@@ -29,41 +26,6 @@ function statusKeyFromApi(apiStatus) {
   return "ACTIVE";
 }
 
-const UPLOAD_STORAGE_KEY = "ecoloop_create_listing_upload";
-const PRICE_STORAGE_KEY = "ecoloop_create_listing_price";
-const TITLE_STORAGE_KEY = "ecoloop_create_listing_title";
-
-/** Restore draft data to sessionStorage so the Review page shows the draft when we navigate there. */
-function restoreDraftToSessionStorage(draft) {
-  if (typeof sessionStorage === "undefined") return;
-  sessionStorage.setItem(STORAGE_KEYS.quantity, draft.quantity ?? String(draft.quantityTons ?? "5"));
-  sessionStorage.setItem(STORAGE_KEYS.unit, draft.unit ?? "tons");
-  sessionStorage.setItem(STORAGE_KEYS.materialType, draft.materialType ?? "PLASTIC");
-  sessionStorage.setItem(ALLOW_NEGOTIATION_KEY, draft.allowNegotiation ? "true" : "false");
-  sessionStorage.setItem(NOTES_STORAGE_KEY, draft.description ?? "");
-  if (draft.imageDataUrl && typeof draft.imageDataUrl === "string") {
-    sessionStorage.setItem(UPLOAD_STORAGE_KEY, draft.imageDataUrl);
-  } else {
-    sessionStorage.removeItem(UPLOAD_STORAGE_KEY);
-  }
-  if (draft.price != null && Number.isFinite(draft.price)) {
-    sessionStorage.setItem(PRICE_STORAGE_KEY, String(draft.price));
-  }
-  if (draft.title && typeof draft.title === "string") {
-    sessionStorage.setItem(TITLE_STORAGE_KEY, draft.title.trim());
-  }
-}
-
-function getSavedDrafts() {
-  if (typeof localStorage === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(DRAFTS_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
 function getFullNameAndInitials() {
   const fullName = typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Producer") : "Producer";
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -72,11 +34,6 @@ function getFullNameAndInitials() {
     : (fullName.trim()[0] || "P").toUpperCase();
   return { fullName, initials };
 }
-import steelScrapImg from "../assets/inventory/steel-scrap.png";
-import hdpePlasticImg from "../assets/inventory/hdpe-plastic.png";
-import cardboardBoxesImg from "../assets/inventory/cardboard-boxes.png";
-import woodPalletsImg from "../assets/inventory/wood-pallets.png";
-import glassBottlesImg from "../assets/inventory/glass-bottles.png";
 
 const IconGrid9 = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="10" y="3" width="5" height="5" rx="0.5"/><rect x="17" y="3" width="4" height="5" rx="0.5"/><rect x="3" y="10" width="5" height="5" rx="0.5"/><rect x="10" y="10" width="5" height="5" rx="0.5"/><rect x="17" y="10" width="4" height="5" rx="0.5"/><rect x="3" y="17" width="5" height="4" rx="0.5"/><rect x="10" y="17" width="5" height="4" rx="0.5"/><rect x="17" y="17" width="4" height="4" rx="0.5"/></svg>
@@ -121,7 +78,9 @@ const IconEllipsisV = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
 );
 function listingToCard(listing, img) {
-  const statusKey = statusKeyFromApi(listing.status);
+  const apiStatus = String(listing.status || "").toUpperCase();
+  const isDraft = apiStatus === "DRAFT";
+  const statusKey = isDraft ? "DRAFT" : statusKeyFromApi(listing.status);
 
   const title = listing.title || listing.name || "—";
   const quantity = listing.quantity ?? listing.totalWeight ?? listing.weight;
@@ -147,37 +106,13 @@ function listingToCard(listing, img) {
     views,
     co2: co2Str,
     img: getListingImageUrl(listing, img),
-    isDraft: false,
-  };
-}
-
-function draftToCard(draft, img) {
-  const savedAt = draft.savedAt ? new Date(draft.savedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
-  const tons = Number(draft.quantityTons) || 0;
-  const co2Kg = Math.round(tons * CO2_KG_PER_TON);
-  const co2Str = co2Kg >= 1000 ? `${(co2Kg / 1000).toFixed(1)} Tons CO₂` : `${co2Kg} kg CO₂`;
-  const priceNum = Number(draft.price) || 0;
-  const priceStr = priceNum >= 1000 ? (priceNum / 1000).toFixed(0) + "K" : String(priceNum);
-  return {
-    id: draft.id,
-    name: draft.title || "Draft listing",
-    statusKey: null,
-    weight: draft.quantityDisplay || "—",
-    price: priceStr,
-    location: "—",
-    listed: savedAt,
-    views: 0,
-    co2: co2Str,
-    img,
-    isDraft: true,
+    isDraft,
   };
 }
 
 export default function Inventory() {
-  const navigate = useNavigate();
   const { fullName, initials } = getFullNameAndInitials();
   const [listings, setListings] = useState([]);
-  const [drafts, setDrafts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("all");
@@ -192,26 +127,23 @@ export default function Inventory() {
       .then((res) => {
         const updated = res.listing;
         setListings((prev) =>
-          prev.map((l) =>
-            String(l.id) === String(listingId)
-              ? { ...l, ...(updated && typeof updated === "object" ? updated : {}), status: newStatus }
-              : l
-          )
+          prev
+            .map((l) =>
+              String(l.id) === String(listingId)
+                ? { ...l, ...(updated && typeof updated === "object" ? updated : {}), status: newStatus }
+                : l
+            )
+            .filter(includeListingUnlessNonDraftZeroPrice)
         );
       })
       .catch(() => {})
       .finally(() => setStatusUpdatingId(null));
   };
 
-  const handleEditDraft = (draftId) => {
-    const rawDraft = drafts.find((d) => d.id === draftId);
-    if (!rawDraft) return;
-    restoreDraftToSessionStorage(rawDraft);
-    navigate("/seller/create-listing/review");
-  };
-
   useEffect(() => {
-    setDrafts(getSavedDrafts());
+    try {
+      localStorage.removeItem("ecoloop_inventory_drafts");
+    } catch (_) {}
   }, []);
 
   useEffect(() => {
@@ -246,15 +178,17 @@ export default function Inventory() {
       const { listingId, status, listing } = e.detail || {};
       if (!listingId || !status) return;
       setListings((prev) =>
-        prev.map((l) =>
-          String(l.id) === String(listingId)
-            ? {
-                ...l,
-                ...(listing && typeof listing === "object" ? listing : {}),
-                status: String(listing?.status || status).toUpperCase(),
-              }
-            : l
-        )
+        prev
+          .map((l) =>
+            String(l.id) === String(listingId)
+              ? {
+                  ...l,
+                  ...(listing && typeof listing === "object" ? listing : {}),
+                  status: String(listing?.status || status).toUpperCase(),
+                }
+              : l
+          )
+          .filter(includeListingUnlessNonDraftZeroPrice)
       );
     };
     window.addEventListener("ecoloop-listing-status-updated", onListingStatusSynced);
@@ -262,12 +196,10 @@ export default function Inventory() {
   }, []);
 
   let publishedCards = [];
-  let draftCards = [];
   let allItems = [];
   try {
-    publishedCards = listings.map((l) => listingToCard(l, hdpePlasticImg));
-    draftCards = drafts.map((d) => draftToCard(d, cardboardBoxesImg));
-    allItems = [...publishedCards, ...draftCards];
+    publishedCards = listings.filter(includeListingUnlessNonDraftZeroPrice).map((l) => listingToCard(l, hdpePlasticImg));
+    allItems = publishedCards;
   } catch (e) {
     console.error("Inventory card mapping error", e);
   }
@@ -416,7 +348,7 @@ export default function Inventory() {
             {loading ? (
               <p className="inventory-subtitle">Loading inventory…</p>
             ) : filteredItems.length === 0 ? (
-              <p className="inventory-subtitle">No items match this filter. Publish listings from Create Listing or save drafts on the Review page.</p>
+              <p className="inventory-subtitle">No items match this filter. Publish listings from Create Listing, or open drafts saved on the server from Listings.</p>
             ) : (
               <div className="inventory-grid">
                 {filteredItems.map((item) => (
@@ -453,15 +385,6 @@ export default function Inventory() {
                         <span className="inventory-card-meta-item"><IconEye /> {item.views} views</span>
                         <span className="inventory-card-meta-item"><IconCO2 /> {item.co2}</span>
                       </div>
-                      {item.isDraft && (
-                        <button
-                          type="button"
-                          className="inventory-card-edit-draft"
-                          onClick={() => handleEditDraft(item.id)}
-                        >
-                          Continue editing
-                        </button>
-                      )}
                     </div>
                   </article>
                 ))}

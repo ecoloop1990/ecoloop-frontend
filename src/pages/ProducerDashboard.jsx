@@ -6,6 +6,7 @@ import { getListings, updateListingStatus } from "../services/listingsApi";
 import { getProducerLevel } from "../utils/producerLevel";
 import { getDisplayName } from "../utils/userDisplay";
 import { getListingImageUrl } from "../utils/apiConfig";
+import { includeListingUnlessNonDraftZeroPrice } from "../utils/listingVisibility";
 import AvatarMenu from "../components/AvatarMenu";
 import GlobalSearchBar from "../components/GlobalSearchBar";
 
@@ -165,11 +166,13 @@ export default function ProducerDashboard() {
       .then((res) => {
         const nextStatus = String(res.listing?.status ?? newStatus).toUpperCase();
         setDashboardListings((prev) => {
-          const next = prev.map((r) =>
-            String(r.id) === String(rowId)
-              ? { ...r, status: nextStatus, statusKey: statusKeyFromApi(nextStatus) }
-              : r
-          );
+          const next = prev
+            .map((r) =>
+              String(r.id) === String(rowId)
+                ? { ...r, status: nextStatus, statusKey: statusKeyFromApi(nextStatus) }
+                : r
+            )
+            .filter(includeListingUnlessNonDraftZeroPrice);
           setMetrics(computeMetrics(next));
           return next;
         });
@@ -190,7 +193,7 @@ export default function ProducerDashboard() {
       .then((res) => {
         if (cancelled) return;
         const raw = res.listings && Array.isArray(res.listings) ? res.listings : [];
-        const rows = raw.length ? raw.map(toDashboardRow) : [];
+        const rows = raw.length ? raw.filter(includeListingUnlessNonDraftZeroPrice).map(toDashboardRow) : [];
         setDashboardListings(rows);
         setMetrics(computeMetrics(rows));
       })
@@ -210,11 +213,13 @@ export default function ProducerDashboard() {
       if (!listingId || !status) return;
       const nextStatus = String(status).toUpperCase();
       setDashboardListings((prev) => {
-        const next = prev.map((r) =>
-          String(r.id) === String(listingId)
-            ? { ...r, status: nextStatus, statusKey: statusKeyFromApi(nextStatus) }
-            : r
-        );
+        const next = prev
+          .map((r) =>
+            String(r.id) === String(listingId)
+              ? { ...r, status: nextStatus, statusKey: statusKeyFromApi(nextStatus) }
+              : r
+          )
+          .filter(includeListingUnlessNonDraftZeroPrice);
         setMetrics(computeMetrics(next));
         return next;
       });

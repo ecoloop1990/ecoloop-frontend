@@ -88,25 +88,6 @@ const STEPS_MANUAL = [
   { num: 4, label: "Review", completed: true },
 ];
 
-const DRAFTS_STORAGE_KEY = "ecoloop_inventory_drafts";
-const DEFAULT_NOTES = "Material is already sorted and baled. Pick-up required between 8 AM and 4 PM. Loading assistance available on site with forklift. Please confirm vehicle size before dispatch.";
-
-function getSavedDrafts() {
-  if (typeof localStorage === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(DRAFTS_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveDraftToInventory(draft) {
-  const drafts = getSavedDrafts();
-  drafts.unshift({ ...draft, id: `draft-${Date.now()}`, savedAt: new Date().toISOString() });
-  localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(drafts));
-}
-
 const isManualMode = () => typeof sessionStorage !== "undefined" && sessionStorage.getItem("ecoloop_create_listing_manual") === "true";
 
 export default function CreateListingReview() {
@@ -144,34 +125,6 @@ export default function CreateListingReview() {
   const handleSaveDraft = () => {
     if (typeof sessionStorage !== "undefined") {
       sessionStorage.setItem("ecoloop_create_listing_draft_saved_at", new Date().toISOString());
-    }
-    const currency =
-      typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.currency) || "NGN").trim().toUpperCase() : "NGN";
-    const allowNegotiation = typeof sessionStorage !== "undefined" && sessionStorage.getItem("ecoloop_create_listing_allow_negotiation") === "true";
-    const quantity = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.quantity) || String(quantityTons) : String(quantityTons);
-    const unit = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.unit) || "tons" : "tons";
-    const imageDataUrl = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ecoloop_create_listing_upload") : null;
-    const descDraft = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.description) || "").trim() : "";
-    const stateDraft = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.listingState) || "").trim() : "";
-    const locationDraft = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem(STORAGE_KEYS.location) || "").trim() : "";
-    const draft = {
-      title: titleFromFlow || "Listing",
-      description: descDraft || specialInstructions,
-      listingState: stateDraft,
-      location: locationDraft,
-      notes: specialInstructions,
-      quantityDisplay,
-      quantityTons,
-      quantity,
-      unit,
-      materialType: materialType || "PLASTIC",
-      price: Number.isFinite(priceFromStorage) && priceFromStorage > 0 ? priceFromStorage : 165000,
-      currency,
-      allowNegotiation,
-      imageDataUrl: imageDataUrl && typeof imageDataUrl === "string" && imageDataUrl.startsWith("data:") ? imageDataUrl : null,
-    };
-    if (typeof localStorage !== "undefined") {
-      saveDraftToInventory(draft);
     }
     setDraftSaved(true);
     setTimeout(() => setDraftSaved(false), 3000);

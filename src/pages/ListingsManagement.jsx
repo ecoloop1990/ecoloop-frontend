@@ -5,6 +5,7 @@ import { SIDEBAR_LOGO_HOME_STATE } from "../constants/navigation";
 import { getListings, updateListingStatus } from "../services/listingsApi";
 import { getFriendlyMessage } from "../utils/errorMessages";
 import { getListingImageUrl } from "../utils/apiConfig";
+import { includeListingUnlessNonDraftZeroPrice } from "../utils/listingVisibility";
 import { getFullNameAndInitials } from "../utils/userDisplay";
 import AvatarMenu from "../components/AvatarMenu";
 import GlobalSearchBar from "../components/GlobalSearchBar";
@@ -166,8 +167,12 @@ export default function ListingsManagement() {
     updateListingStatus(id, newStatus)
       .then((res) => {
         const updated = res.listing ? normalizeListing(res.listing) : { ...row, status: newStatus };
-        setListings((prev) => prev.map((r) => (String(r.id) === String(id) ? updated : r)));
-        if (viewItem && String(viewItem.id) === String(id)) setViewItem(updated);
+        setListings((prev) =>
+          prev.map((r) => (String(r.id) === String(id) ? updated : r)).filter(includeListingUnlessNonDraftZeroPrice)
+        );
+        if (viewItem && String(viewItem.id) === String(id)) {
+          setViewItem(includeListingUnlessNonDraftZeroPrice(updated) ? updated : null);
+        }
       })
       .catch(() => {})
       .finally(() => setStatusUpdatingId(null));
@@ -243,9 +248,9 @@ export default function ListingsManagement() {
       .then((res) => {
         if (cancelled) return;
         const raw = res.listings && Array.isArray(res.listings) ? res.listings : [];
-        const normalized = raw.map(normalizeListing);
+        const normalized = raw.filter(includeListingUnlessNonDraftZeroPrice).map(normalizeListing);
         setListings(normalized);
-        setTotalCount(typeof res.count === "number" ? res.count : normalized.length);
+        setTotalCount(normalized.length);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -273,8 +278,12 @@ export default function ListingsManagement() {
         }
         return { ...r, status: String(status).toUpperCase() };
       };
-      setListings((prev) => prev.map(mergeRow));
-      setViewItem((v) => (v ? mergeRow(v) : v));
+      setListings((prev) => prev.map(mergeRow).filter(includeListingUnlessNonDraftZeroPrice));
+      setViewItem((v) => {
+        if (!v) return v;
+        const m = mergeRow(v);
+        return includeListingUnlessNonDraftZeroPrice(m) ? m : null;
+      });
     };
     window.addEventListener("ecoloop-listing-status-updated", onListingStatusSynced);
     return () => window.removeEventListener("ecoloop-listing-status-updated", onListingStatusSynced);
