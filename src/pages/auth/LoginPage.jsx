@@ -67,7 +67,7 @@ export default function LoginPage() {
                 <FormErrorMessage>{errors.password?.message}</FormErrorMessage>
               </FormControl>
 
-              <Button type="submit" colorScheme="green" loading={mutation.isPending} disabled={!isValid}>
+              <Button type="submit" colorScheme="green" isLoading={mutation.isPending} disabled={!isValid}>
                 Sign In
               </Button>
 

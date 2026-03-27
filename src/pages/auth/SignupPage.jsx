@@ -137,7 +137,7 @@ export default function SignupPage() {
               <Button
                 type="submit"
                 colorScheme="green"
-                loading={mutation.isPending}
+                isLoading={mutation.isPending}
                 disabled={!isValid || !termsAccepted}
               >
                 Create Account

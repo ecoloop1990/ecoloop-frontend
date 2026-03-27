@@ -205,7 +205,15 @@ export default function SellerListingsPage() {
               <Box
                 as="form"
                 onSubmit={manualForm.handleSubmit((values) =>
-                  manualMutation.mutate({ ...values, image: fileFromInput(values.image) }),
+                  manualMutation.mutate(
+                    { ...values, image: fileFromInput(values.image) },
+                    {
+                      onSuccess: () => {
+                        setCreateOpen(false);       
+                        manualForm.reset();         
+                      },
+                    }
+                  )
                 )}
               >
                 <Stack spacing={3}>
@@ -306,7 +314,7 @@ export default function SellerListingsPage() {
                   <Button
                     type="submit"
                     colorScheme="green"
-                    loading={manualMutation.isPending}
+                    isLoading={manualMutation.isPending}
                     disabled={!manualForm.formState.isValid}
                   >
                     Submit Manual
@@ -317,7 +325,15 @@ export default function SellerListingsPage() {
               <Box
                 as="form"
                 onSubmit={aiForm.handleSubmit((values) =>
-                  aiMutation.mutate({ ...values, image: fileFromInput(values.image) }),
+                  aiMutation.mutate(
+                    { ...values, image: fileFromInput(values.image) },
+                    {
+                      onSuccess: () => {
+                        setCreateOpen(false);     
+                        aiForm.reset();           
+                      },
+                    }
+                  )
                 )}
               >
                 <Stack spacing={3}>
@@ -382,7 +398,7 @@ export default function SellerListingsPage() {
                   <Button
                     type="submit"
                     colorScheme="green"
-                    loading={aiMutation.isPending}
+                    iaLoading={aiMutation.isPending}
                     disabled={!aiForm.formState.isValid}
                   >
                     Submit AI

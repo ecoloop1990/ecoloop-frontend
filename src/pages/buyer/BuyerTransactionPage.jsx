@@ -14,6 +14,7 @@ import {
   ModalHeader,
   ModalBody,
   Spinner,
+  Image,
   Stack,
   Text,
   Box,
@@ -35,6 +36,7 @@ export default function BuyerTransactionPage() {
 
   const { data: buyerTxData, isLoading: buyerLoading } = useMyTransactions("buyer");
   const { data: sellerTxData, isLoading: sellerLoading } = useMyTransactions("seller");
+ 
 
   const mutation = useCreateTransaction();
   const buyerTransactions = buyerTxData?.transactions || buyerTxData?.data || [];
@@ -57,9 +59,9 @@ export default function BuyerTransactionPage() {
     defaultValues: { listingId: listingIdFromQuery, quantity: 1, notes: "" },
   });
 
-  useEffect(() => {
-    if (mutation.isSuccess) setIsOpen(true);
-  }, [mutation.isSuccess]);
+  // useEffect(() => {
+  //   if (mutation.isSuccess) setIsOpen(true);
+  // }, [mutation.isSuccess]);
   
 
   const sellerPhone = mutation.data?.transaction?.seller?.phoneNumber || "No phone number available";
@@ -146,8 +148,12 @@ export default function BuyerTransactionPage() {
             <CardBody>
               <form
                 onSubmit={handleSubmit((values) => {
-                  mutation.mutate(values);
-                  reset();
+                  mutation.mutate(values, {
+                    onSuccess: () => {
+                      reset();        
+                      setIsOpen(true); 
+                    },
+                  });
                 })}
               >
                 <Stack gap={3}>
@@ -214,7 +220,7 @@ export default function BuyerTransactionPage() {
             </Flex>
           </Card>
 
-          {/* {activeLoading ? (
+          {activeLoading ? (
             <Spinner />
           ) : totalCount === 0 ? (
             <Box borderWidth="1px" borderColor="gray.200" bg="white" borderRadius="lg" p={6}>
@@ -301,7 +307,7 @@ export default function BuyerTransactionPage() {
 
               <Pagination page={safePage} pageSize={pageSize} totalCount={totalCount} onPageChange={setPage} />
             </>
-          )} */}
+          )}
         </Box>
       </Flex>
 

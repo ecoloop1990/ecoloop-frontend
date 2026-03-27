@@ -11,7 +11,7 @@ export default function BuyerTransactionDetailsPage() {
   const buyerTx = buyerData?.transactions || buyerData?.data || [];
   const sellerTx = sellerData?.transactions || sellerData?.data || [];
   const tx = [...buyerTx, ...sellerTx].find((t) => String(t.id ?? t._id) === String(id));
-
+  console.log(tx);
   return (
     <BuyerLayout pageTitle="Transaction Details">
       <Flex gap={3} mb={4} align="center">
@@ -27,7 +27,7 @@ export default function BuyerTransactionDetailsPage() {
         {tx ? (
           <Stack direction={{ base: "column", md: "row" }} gap={5}>
             <Box flex="1">
-              <img
+              <Image
                 src={getListingImageUrl(tx.listing ?? tx.item ?? {}, "")}
                 alt={tx.listing?.title || tx.listingTitle || "Listing"}
                 borderRadius="lg"
