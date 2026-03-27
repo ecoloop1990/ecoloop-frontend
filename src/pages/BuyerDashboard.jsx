@@ -8,6 +8,7 @@ import { getCo2Savings } from "../utils/environmentalImpact";
 import { getListingImageUrl } from "../utils/apiConfig";
 import { saveBuyerSearch, getBuyerPreferredTerms, scoreRecommendation } from "../utils/buyerBehavior";
 import { computeBuyerProgressLevel } from "../utils/buyerProgress";
+import { getListingSellerDisplayName } from "../utils/listingSeller";
 import { includeListingUnlessNonDraftZeroPrice } from "../utils/listingVisibility";
 
 const IconBag = () => (
@@ -226,7 +227,7 @@ function listingToRecommendedCard(listing, defaultImg = "") {
     price: priceStr,
     priceNum,
     previousPrice,
-    seller: listing.sellerName || (typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Seller") : "Seller"),
+    seller: getListingSellerDisplayName(listing),
     rating: listing.rating ?? 4,
     location: listing.location || listing.state || "—",
     co2,

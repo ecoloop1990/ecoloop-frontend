@@ -7,6 +7,7 @@ import imgHDPE from "../assets/services/hdpe.png";
 import { useToast } from "../contexts/ToastContext";
 import { getMarketplaceListings } from "../services/listingsApi";
 import { includeListingUnlessNonDraftZeroPrice } from "../utils/listingVisibility";
+import { getListingSellerDisplayName } from "../utils/listingSeller";
 import { getListingImageUrl } from "../utils/apiConfig";
 import { createTransaction } from "../services/transactionsApi";
 import { saveBuyerSearch, saveBuyerListingClick } from "../utils/buyerBehavior";
@@ -89,7 +90,7 @@ function apiListingToMarketplaceCard(listing, defaultImg) {
   const co2Str = co2Kg >= 1000 ? `${(co2Kg / 1000).toFixed(1)} Tons CO₂ saved` : `${co2Kg} kg CO₂ saved`;
   const priceNum = Number(listing.price) ?? 0;
   const priceStr = priceNum >= 1000 ? `₦${(priceNum / 1000).toFixed(0)}K` : `₦${priceNum}`;
-  const seller = listing.sellerName || (typeof window !== "undefined" ? (localStorage.getItem("ecoloop_fullName") || "Seller") : "Seller");
+  const seller = getListingSellerDisplayName(listing);
   const sellerPhone =
     listing.sellerPhone ??
     listing.sellerPhoneNumber ??
