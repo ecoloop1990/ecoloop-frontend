@@ -3592,6 +3592,54 @@ button {
   border-top: 1px solid #e5e7eb;
 }
 
+.listings-view-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.listings-view-card-wrap {
+  position: relative;
+  width: min(920px, 100%);
+  max-height: calc(100vh - 2.5rem);
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.2);
+  border: 1px solid #e5e7eb;
+  padding: 1.5rem;
+}
+
+.listings-view-heading {
+  margin: 0 0 1rem;
+  padding-right: 2rem;
+}
+
+.listings-view-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: #f3f4f6;
+  color: #374151;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.listings-view-close:hover {
+  background: #e5e7eb;
+}
+
 /* ========== Producer Dashboard ========== */
 .producer-dashboard-layout .producer-sidebar {
   width: 220px;
